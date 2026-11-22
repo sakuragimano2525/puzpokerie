@@ -32,3 +32,11 @@
   background: var(--paper); border: var(--bw) solid var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
 }
 .st-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+/* 天候エフェクト（切／軽量／標準／高） */
+.st-seg { display: flex; gap: 6px; }
+.st-seg button {
+  flex: 1; padding: 9px 0; font: 700 0.85rem var(--ff); color: var(--ink); background: #fff;
+  border: var(--bw) solid var(--ink); border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.st-seg button.on { color: var(--paper); background: var(--ink); }

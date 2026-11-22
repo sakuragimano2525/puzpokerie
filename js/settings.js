@@ -1,5 +1,5 @@
 // ============================================================
-// 設定（音楽・効果音の音量）
+// 設定（音楽・効果音の音量／天候エフェクトの量）
 //   ・ホーム右上の ⚙ から開く
 //   ・値は localStorage に保存（0〜100）
 //   ・全ての <audio>/new Audio() の音量に、ここで決めた倍率を自動でかける
@@ -65,6 +65,8 @@
           '<input type="range" id="st-bgm" min="0" max="100" step="1" aria-label="音楽の音量"></div>' +
         '<div class="st-row"><div class="st-head"><span>🔔 効果音</span><b id="st-se-val"></b></div>' +
           '<input type="range" id="st-se" min="0" max="100" step="1" aria-label="効果音の音量"></div>' +
+        '<div class="st-row"><div class="st-head"><span>🌦 天候エフェクト</span><b id="st-env-val"></b></div>' +
+          '<div class="st-seg" id="st-env-seg"><button type="button" data-lv="0">切</button><button type="button" data-lv="1">軽量</button><button type="button" data-lv="2">標準</button><button type="button" data-lv="3">高</button></div></div>' +
         '<div class="st-foot">' +
           '<button type="button" class="btn btn-sm" id="settings-reset-btn">もとに戻す</button>' +
           '<button type="button" class="btn btn-sm btn-primary" id="settings-close-btn">とじる</button>' +
@@ -78,9 +80,24 @@
       valEl.textContent = input.value;
       input.style.setProperty('--p', input.value + '%');
     }
+    // ---- 天候エフェクト（js/env-fx.js）：切／軽量／標準／高 ----
+    const envSeg = q('st-env-seg');
+    const envLv = () => { try { return window.EnvFx ? EnvFx.getLevel() : 2; } catch (e) { return 2; } };
+    function envSync() {
+      const lv = envLv();
+      envSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.lv === lv));
+      q('st-env-val').textContent = ['切', '軽量', '標準', '高'][lv];
+    }
+    envSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      try { if (window.EnvFx) EnvFx.setLevel(+b.dataset.lv); } catch (e2) {}
+      envSync();
+      try { if (typeof playUiSE === 'function') playUiSE('tap'); } catch (e3) {}
+    });
     function sync() {
       bgm.value = cfg.bgm; se.value = cfg.se;
       paint(bgm, q('st-bgm-val')); paint(se, q('st-se-val'));
+      envSync();
     }
     function open()  { sync(); modal.classList.add('open'); }
     function close() { modal.classList.remove('open'); }
@@ -90,7 +107,9 @@
     // 効果音は、スライダーを離した時に試し聴き
     se.addEventListener('change', () => { try { if (typeof playUiSE === 'function') playUiSE('tap'); } catch (e) {} });
     q('settings-reset-btn').addEventListener('click', () => {
-      GameSettings.set('bgm', DEFAULTS.bgm); GameSettings.set('se', DEFAULTS.se); sync();
+      GameSettings.set('bgm', DEFAULTS.bgm); GameSettings.set('se', DEFAULTS.se);
+      try { if (window.EnvFx) EnvFx.setLevel(2); } catch (e2) {}
+      sync();
       try { if (typeof playUiSE === 'function') playUiSE('tap'); } catch (e) {}
     });
     q('settings-close-btn').addEventListener('click', close);
