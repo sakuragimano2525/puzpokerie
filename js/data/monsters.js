@@ -12030,7 +12030,7 @@ const MONSTER_DATA = {
     },
     soulUpgrades: {
       '2': {
-        desc: 'ID5109がフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを10%軽減。',
+        desc: 'スールがフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを10%軽減。',
         effects: [
           { type: 'monCond', ids: [ 5109 ], pos: 'friend' },
           { type: 'hp', condition: 'type', attr: 'かいふく', value: 1.3 },
@@ -12039,7 +12039,7 @@ const MONSTER_DATA = {
         ]
       },
       '5': {
-        desc: 'ID5109がフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを15%軽減。',
+        desc: 'スールがフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを15%軽減。',
         effects: [
           { type: 'monCond', ids: [ 5109 ], pos: 'friend' },
           { type: 'hp', condition: 'type', attr: 'かいふく', value: 1.3 },
