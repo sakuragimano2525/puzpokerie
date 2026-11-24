@@ -166,7 +166,10 @@
         const def = JSON.parse(JSON.stringify(old.transform));
         const ne = buildEnemyFromDef(def);
         ne._tfFrom = old.name || '';
+        if (old._rk) ne._rk = old._rk;
         enemyList[idx] = ne;
+        // 仲間が倒れたとき：変身前にすでに倒れていた仲間には反応しない
+        if (ne._allyDeadActions) ne._allySeen = enemyList.map((o, i) => (i !== idx && o && o.hp <= 0) ? i : -1).filter(i => i >= 0);
         newIdx.push(idx);
         try { if (window.Zukan && Zukan.noteEnemies) Zukan.noteEnemies([def]); } catch (e) {}
       });

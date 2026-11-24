@@ -138,6 +138,7 @@
           if (v > 1) maxMult = Math.max(maxMult, v);
           break;
         }
+        case 'monCond': break;   // 「○○がリーダー/フレンドの場合発動」は検索タグを増やさない（下に並んだ効果が普通にタグになる）
         case 'expMult': case 'coinMult': add('ext:reward'); break;
         case 'eggDropUp': case 'chipDropUp': add('ext:dropUp'); break;
         default: add('eff:other'); break;

@@ -222,6 +222,7 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   <div id="leaderEffects"></div>
   <div class="actions"><button class="add" data-add="leader">＋ リーダー効果を追加</button><button class="sub" id="autoLsDesc" type="button">効果から説明文を自動生成</button></div>
   <p class="hint">例：「火属性の攻撃1.2倍」→ 効果「属性の攻撃倍率」で属性＝火、倍率＝1.2。複数の効果を重ねられます。</p>
+  <p class="hint">🔵 <b>発動条件</b>：効果「発動条件：指定のモンスターが…」を一番上に足すと、その<b>下に並べた効果</b>が、そのモンスター（IDを入力）がリーダー／フレンドにいる時だけ働きます（上に並べた効果はいつも有効）。「リーダー」だけ・「フレンド」だけ・「どちらか」を選べます。説明文を自動生成すると「○○がリーダー/フレンドの場合発動。」の1文が付き、ゲーム内では<span class="sk-change">青文字</span>になります。</p>
     <details class="soul-upgrade-editor">
       <summary>ソウル強化後のリーダースキル</summary>
       <p class="hint">同じモンスターのジュエルを2個で第1段階、5個で第2段階に自動で切り替わります。名前には2個以上で「S」が付きます。効果は通常のリーダースキルと同じ形式のJSON配列です。説明を空欄のまま保存すると、効果から自動で説明文が作られます。5個（最大強化）が2個と同じなら、「ジュエル2個の効果・説明をそのまま使う」を押すか、5個側の効果JSONを空欄にしてください（空欄なら2個の強化がそのまま使われます）。</p>
@@ -417,7 +418,7 @@ const activeTemplates = {
   orbSpawnBoost2:{label:'○ターンの間、2色のドロップが落ちやすくなる（2色目覚め）',data:{type:'orbSpawnBoost2',attr:'fire',rate:0.1,attr2:'water',rate2:0.1,turns:5},fields:[['attr','1色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒（効果中だけ落ちてくる）|ojama:お邪魔（効果中だけ落ちてくる）'],numF('rate','1色目の上昇率（10%=0.1）'),['attr2','2色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒（効果中だけ落ちてくる）|ojama:お邪魔（効果中だけ落ちてくる）'],numF('rate2','2色目の上昇率（10%=0.1）'),numF('turns','ターン数')]},
   damageHalfHp:{label:'敵のHPを半分にする',data:{type:'damageHalfHp'},fields:[]},
   timeStop:{label:'○秒間、時を止める',data:{type:'timeStop',seconds:5},fields:[numF('seconds','時間停止の秒数（0.5など小数もOK。時計の針・カチカチ音・演出の長さもこの秒数に合わせて変わる）')]},
-  transformRandom:{label:'ランダムで他のモンスターに変身',data:{type:'transformRandom',ids:[1,8]},fields:[['ids','変身先のモンスターID（カンマ区切り。例: 1,8 → フシギダネかカメールのどれかに変身）','idlist']]},
+  transformRandom:{label:'ランダムで他のモンスターに変身',data:{type:'transformRandom',ids:[1,8]},fields:[['ids','変身先のモンスターID（カンマ区切り。例: 1,8 → フシギダネかカメールのどれかに変身）','idlist'],['showInZukan','🔍 図鑑・長押しステータスで、変身先のモンスターの詳細を見られるようにする（変身できるモンスターのLvで表示）','bool']]},
   bindRecover:{label:'バインドを○ターン回復',data:{type:'bindRecover',turns:1},fields:[numF('turns','回復するターン数（大きい数で全回復）')]},
   roulette:{label:'○ターンの間、ルーレットを○つ生成',data:{type:'roulette',turns:3,count:3,sec:'1'},fields:[numF('turns','ターン数'),numF('count','ルーレットの数（盤面のランダムなマスに生成）'),['sec','ルーレットの速さ（針が1周する時間。1周するたびにドロップが 火→水→木→光→闇→回復 の順に変化）','select','2:2秒（低速ルーレット）|1:1秒（ルーレット）|0.5:0.5秒（高速ルーレット）|0.2:0.2秒（超高速ルーレット）']]},
   custom:{label:'カスタムJSON',data:{type:'note'},fields:[['$json','効果JSON','json']]}
@@ -461,7 +462,8 @@ const leaderTemplates = {
   attrRec:{label:'属性の回復力倍率',data:{type:'rec',attr:'light',value:1.5},fields:[attrF('attr','属性'),numF('value','回復力倍率')]},
   typeRec:{label:'タイプの回復力倍率',data:{type:'rec',condition:'type',attr:'かいふく',value:2},fields:[typeF('attr','対象タイプ'),numF('value','回復力倍率')]},
   allRec:{label:'全属性の回復力倍率',data:{type:'rec',value:1.5},fields:[numF('value','回復力倍率')]},
-  dmgReduction:{label:'ダメージ軽減',data:{type:'dmgReduction',value:0.35},fields:[numF('value','軽減率（35%=0.35）')]},
+  dmgReduction:{label:'ダメージ軽減',data:{type:'dmgReduction',value:0.35},fields:[numF('value','軽減率（35%=0.35）')],match:e=>e.type==='dmgReduction'&&!e.condition&&!e.attr},
+  dmgReductionAttr:{label:'○属性から受けるダメージを○%軽減',data:{type:'dmgReduction',attr:'fire',value:0.3},fields:[['attr','属性','select','fire:火|water:水|wood:木|light:光|dark:闇'],numF('value','軽減率（30%=0.3）')],match:e=>e.type==='dmgReduction'&&!e.condition&&!!e.attr},
   attrCombos:{label:'○属性ドロップの○コンボ以上で',data:{type:'atk',condition:'attrCombos',attr:'light',count:2,value:2},fields:[attrF('attr','属性（火・水・木・光・闇・回復・毒・お邪魔）'),numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
   combo:{label:'○コンボ以上で',data:{type:'atk',condition:'combo',count:7,value:2},fields:[numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
   orbConnect:{label:'属性を○個以上つなげて',data:{type:'atk',condition:'orbConnect',attr:'fire',count:5,value:2},fields:[attrF('attr','属性（1つ目）'),['attr2','同時につなげる2つ目の属性（指定なし＝1属性のみ）','attrAny'],numF('count','必要個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
@@ -482,6 +484,7 @@ const leaderTemplates = {
   eraseAnyAtk:{label:'ドロップを消す度に',data:{type:'atk',condition:'eraseAny',value:1.2},fields:[numF('value','攻撃倍率（1回ごと）'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
   exactCountAtk:{label:'属性をちょうど○個消して',data:{type:'atk',condition:'exactCount',attr:'fire',count:4,value:2},fields:[attrF('attr','属性'),numF('count','ちょうどの個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')]},
   connectEachAtk:{label:'○個つなげて消す度に',data:{type:'atk',condition:'connectEach',attr:'fire',count:4,value:1.5,exponential:true},fields:[['attr','属性','attrAny'],numF('count','個数'),['exact','ちょうどの個数のみ','bool'],['exponential','条件の塊の数だけ倍率を累乗','bool'],numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  monCond:{label:'発動条件：指定のモンスターがリーダー/フレンドにいる場合（この下に並べた効果が条件つきになる）',data:{type:'monCond',ids:[6],pos:'either'},fields:[['ids','対象のモンスターID（例: 6。カンマ区切りで複数にすると、どれか1体いればOK）','idlist'],['pos','いる場所','select','either:リーダー/フレンドのどちらか|leader:リーダー|friend:フレンド']]},
   spCapUp:{label:'SPの上限アップ',data:{type:'spCapUp',value:5},fields:[numF('value','SP上限の増加数（1〜10。10なら最大SP20。リーダーとフレンドは足し算で最大+10）')]},
   spCharge:{label:'SPが溜まりやすくなる',data:{type:'spCharge',size:'small'},fields:[['size','効果','select','small:小（4コンボごとに1SP）|medium:中（3コンボごとに1SP）']]},
   noDrop:{label:'落ちコンなし',data:{type:'noDrop',value:true},fields:[]},
@@ -904,7 +907,26 @@ function mergeLeaderEffs(effs){
   }
   return res;
 }
+// 「発動条件」(monCond) の青文字の1文。例：リザードンがリーダー/フレンドの場合発動。（ゲーム内では、この1文が青文字で出る）
+function monCondText(e){
+  const ids=(Array.isArray(e.ids)?e.ids:[]).map(Number).filter(n=>n>0);
+  if(!ids.length) return '';
+  const cur=Number($('monId').value);
+  const nm=id=>(id===cur&&$('monName').value)||(db[id]&&db[id].name)||('ID'+id);
+  const pos={leader:'リーダー',friend:'フレンド'}[e.pos]||'リーダー/フレンド';
+  return `${ids.map(nm).join('か')}が${pos}の場合発動。`;
+}
+// 発動条件(monCond)で区切って、条件の下にある効果は「条件の1文＋改行＋効果」にする（条件より上の効果は今までどおり）
 function describeLeader(effs){
+  const segs=[{gate:'',list:[]}];
+  for(const e of (effs||[])){
+    if(e&&e.type==='monCond'){ const t=monCondText(e); if(t) segs.push({gate:t,list:[]}); continue; }   // IDが空の条件は無視（ゲーム側も同じ）
+    segs[segs.length-1].list.push(e);
+  }
+  if(segs.length===1) return describeLeaderSeg(segs[0].list);
+  return segs.map(sg=>{ const body=describeLeaderSeg(sg.list); return sg.gate?sg.gate+(body?'\n'+body:''):body; }).filter(Boolean).join('\n');
+}
+function describeLeaderSeg(effs){
   effs=mergeLeaderEffs(effs);
   const out=[]; const pre=[];
   for(const e of effs){
@@ -984,7 +1006,9 @@ function describeLeader(effs){
       }
       case 'dmgReduction': {
         const c = {hpFull:'HP満タン時、',hpAbove:e.threshold>=1?'HP満タン時、':`HP${pct(e.threshold)}以上で`,hpBelow:`HP${pct(e.threshold)}以下で`,fourColors:'4色以上同時に消すと',colorCount:`${colorCountText(e)}同時に消すと`,colorCountHeal:`${colorHealText(e.count||5)}同時に消すと`,remainingOrbs:`残りドロップ${e.threshold}個以下で`,cross:`${e.shapeAttr?(ATTR_NAME[e.shapeAttr]||e.shapeAttr)+'ドロップの':''}十字消し${e.exponential?'する度に':'をすると'}`}[e.condition]||'';
-        out.push(`${c}受けるダメージ${pct(e.value)}軽減`); break;
+        if(e.attr&&ATTR_NAME[e.attr]) out.push(`${c}${ATTR_NAME[e.attr]}属性から受けるダメージを${pct(e.value)}軽減`);   // 敵の「いまの」属性で判定（HPが半分を切って副属性になれば副属性で見る）
+        else out.push(`${c}受けるダメージ${pct(e.value)}軽減`);
+        break;
       }
     }
     if(e.type==='atk'&&(e.reduce>0||e.comboAdd>0||e.recValue>0)&&out.length>_n){

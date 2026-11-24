@@ -308,17 +308,25 @@
     return row;
   }
 
-  function fillInfo(id) {
+  // 変身先を見ているときの記録（{ src:変身できるモンスターのID, ids:変身先の一覧, pos:いまの位置 }）。ふだんは null
+  let tfCtx = null;
+
+  // tf … 変身先の詳細を見るときだけ渡す（{ src, ids, pos }）。変身できるモンスターのLvで能力値を出す
+  function fillInfo(id, tf) {
+    tfCtx = tf || null;
     const mon = MONSTER_DATA[id];
     const card = $('zukan-info-card');
     card.innerHTML = '';
     card.dataset.attr = mon.attr;
     const body = el('div', 'zk-info-body');   // ここだけスクロール（下の「とじる」行は固定）
     card.appendChild(body);
-    const st = statusOf(id);
+    const st = tf ? 2 : statusOf(id);   // 変身先は、ゲット前でも色つきで見せる
     const maxLv = maxLvOf(mon);
+    // 変身先：変身できるモンスターの最大Lvで変身したときの能力値（変身先の最大Lvを超える分は最大Lvに丸める＝実際の変身後と同じ）
+    const srcMon = tf ? MONSTER_DATA[tf.src] : null;
+    const hiLv = tf ? Math.max(1, Math.min(maxLvOf(srcMon), maxLv)) : maxLv;
     const lo = calcMonsterStats({ monsterId: id, level: 1 });
-    const hi = calcMonsterStats({ monsterId: id, level: maxLv });
+    const hi = calcMonsterStats({ monsterId: id, level: hiLv });
 
     // 上：絵 + 番号・レア度・名前
     const top = el('div', 'zk-info-top');
@@ -364,7 +372,8 @@
     nameRow.appendChild(el('span', 'zk-info-name', mon.name));
     nameRow.appendChild(typeNode(mon));
     meta.appendChild(nameRow);
-    meta.appendChild(el('span', 'zk-info-state ' + (st === 2 ? 'got' : 'not'), st === 2 ? 'ゲット済み' : 'まだゲットしていない'));
+    if (tf) meta.appendChild(el('span', 'zk-info-state got', `${srcMon.name}の変身先`));
+    else meta.appendChild(el('span', 'zk-info-state ' + (st === 2 ? 'got' : 'not'), st === 2 ? 'ゲット済み' : 'まだゲットしていない'));
     top.appendChild(meta);
     body.appendChild(top);
 
@@ -373,14 +382,17 @@
     const head = el('div', 'zk-stat-head');
     head.appendChild(el('span'));
     head.appendChild(el('b', null, 'Lv1'));
-    const hiHead = el('b', null, `Lv${maxLv}`);
-    if (maxLv !== 99) hiHead.appendChild(el('small', null, '最大'));
+    const hiHead = el('b', null, `Lv${hiLv}`);
+    if (tf) hiHead.appendChild(el('small', null, '変身時'));
+    else if (maxLv !== 99) hiHead.appendChild(el('small', null, '最大'));
     head.appendChild(hiHead);
     stats.appendChild(head);
     stats.appendChild(statRow('hp', 'HP', lo.hp, hi.hp));
     stats.appendChild(statRow('atk', '攻撃力', lo.atk, hi.atk));
     stats.appendChild(statRow('rec', '回復力', lo.rec, hi.rec));
     body.appendChild(stats);
+    if (tf) body.appendChild(el('p', 'tf-note', `※ ${srcMon.name}がLv${maxLvOf(srcMon)}（最大Lv）のときに変身した場合の能力値です。`
+      + (hiLv < maxLvOf(srcMon) ? `（このモンスターの最大Lvが${hiLv}のため、Lv${hiLv}で計算）` : '')));
 
     // スキル
     const sk = mon.skill;
@@ -418,11 +430,40 @@
       }
       body.appendChild(sec);
     }
+    // 変身できるモンスター（モンスターツールで「変身先の詳細を見られるようにする」にチェックした変身スキルだけ）。タップで変身後の詳細
+    if (!tf && typeof getShownTransformIds === 'function') {
+      const tfIds = getShownTransformIds(mon);
+      if (tfIds.length) {
+        const sec = el('div', 'zk-sec tf');
+        const h = el('div', 'zk-sec-head');
+        h.appendChild(el('span', 'zk-sec-label', '変身できるモンスター'));
+        h.appendChild(el('span', 'zk-sec-chip', 'タップで詳細'));
+        sec.appendChild(h);
+        const chips = el('div', 'tf-chips');
+        tfIds.forEach((tid, k) => {
+          const m = MONSTER_DATA[tid];
+          const b = el('button', 'tf-chip');
+          b.type = 'button';
+          b.title = m.name;
+          const im = el('img');
+          im.alt = '';
+          im.draggable = false;
+          im.onerror = () => { im.style.display = 'none'; };
+          im.src = (typeof monsterImg === 'function') ? monsterImg(m) : `m${m.id}.png`;
+          b.appendChild(im);
+          b.appendChild(el('span', null, m.name));
+          b.addEventListener('click', () => fillInfo(tid, { src: id, ids: tfIds, pos: k }));
+          chips.appendChild(b);
+        });
+        sec.appendChild(chips);
+        body.appendChild(sec);
+      }
+    }
     // 入手場所（リーダースキルの下）：進化のチップの入手場所と同じ決まり。
     //   まだ開放していないエリア／ステージ、ドロップが決まっていない場所は出さない（js/game.js の getMonsterSpots）
     {
       let spots = null;
-      try { if (typeof getMonsterSpots === 'function') spots = getMonsterSpots(id); } catch (e) { spots = null; }
+      try { if (!tf && typeof getMonsterSpots === 'function') spots = getMonsterSpots(id); } catch (e) { spots = null; }
       if (spots) {
         const sec = el('div', 'zk-sec spots');
         const h = el('div', 'zk-sec-head');
@@ -450,7 +491,7 @@
 
     // 下の行： ◀ まえ ・ とじる ・ つぎ ▶
     const foot = el('div', 'zk-info-foot');
-    const many = infoList.length > 1;
+    const many = tf ? tf.ids.length > 1 : infoList.length > 1;
     const navBtn = (dir, label, path) => {
       const b = el('button', 'zk-nav');
       b.type = 'button';
@@ -460,10 +501,10 @@
       return b;
     };
     foot.appendChild(many ? navBtn(-1, 'まえのモンスター', 'M15 4 7 12l8 8') : el('span'));
-    const close = el('button', 'btn btn-primary zk-info-close', 'とじる');
+    const close = el('button', 'btn btn-primary zk-info-close', tf ? 'もどる' : 'とじる');
     close.type = 'button';
     close.id = 'zukan-info-close';
-    close.addEventListener('click', closeInfo);
+    close.addEventListener('click', tf ? () => fillInfo(tf.src) : closeInfo);   // 変身先を見ているときは、元のモンスターの詳細へ戻る
     foot.appendChild(close);
     foot.appendChild(many ? navBtn(1, 'つぎのモンスター', 'M9 4l8 8-8 8') : el('span'));
     card.appendChild(foot);
@@ -480,7 +521,15 @@
     fillInfo(infoList[pos]);
   }
   function stepInfo(dir) {
-    if (infoList.length < 2 || !$('zukan-info').classList.contains('show')) return;
+    if (!$('zukan-info').classList.contains('show')) return;
+    if (tfCtx) {   // 変身先を見ているときは、同じモンスターの変身先の中で前後に移る
+      const n = tfCtx.ids.length;
+      if (n < 2) return;
+      const pos = (tfCtx.pos + dir + n) % n;
+      fillInfo(tfCtx.ids[pos], { src: tfCtx.src, ids: tfCtx.ids, pos });
+      return;
+    }
+    if (infoList.length < 2) return;
     const n = infoList.length;
     showInfoAt((infoPos + dir + n) % n);   // 端までいったら反対側へ
   }
@@ -493,7 +542,7 @@
     infoOpenedAt = Date.now();
     $('zukan-info').classList.add('show');
   }
-  function closeInfo() { $('zukan-info').classList.remove('show'); }
+  function closeInfo() { tfCtx = null; $('zukan-info').classList.remove('show'); }
 
   // ── 画面の開閉 ──────────────────────────────────────────────
   function open() {

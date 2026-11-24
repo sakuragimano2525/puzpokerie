@@ -40,6 +40,12 @@
 //     { condition:'orb_has',  orb:'poison', weight:50, skills:[…] }   盤面に毒ドロップがある場合（行動パターンの一員。ある時だけ候補に入る）
 //     { condition:'orb_none', orb:'heal',   skills:[…] }              盤面に回復ドロップがない場合、以下を順に使用（通常の行動より優先。複数あれば上から順）
 //     ※ 判定は敵が行動を選ぶ瞬間の盤面。落ちコンなし中は、補充の前（消して詰めただけ）の盤面で判定します（補充で降ってきたドロップは数えない）。
+//   仲間が倒れたときの行動 敵が2体以上いるバトルで使う。ダンジョン設定ツールの「仲間が倒れたとき」で作る:
+//     { name:'いかり', condition:'ally_dead', ally:0, timing:'now', once:true, skills:[ { type:'attack_buff', rate:2, turn:-1 } ] }
+//       ally   : 倒れた仲間。省略か 'any' はどれか1体、'last' は自分だけになったとき、数字はそのバトルの何体目か 0が1体目、'm1' はランダム用モンスターのキー
+//       timing : 'now' は倒れた直後の敵ターンにすぐ発動 省略時、'next' は次の通常行動の代わりに発動
+//       once   : true で1回だけ 省略時 true
+//       例 敵が A と B の2体で、先に A を倒すと B が攻撃力2倍になる場合は、B の actions に ally:0 の行動を入れる
 //   モンスタードロップ: monsterDrop: { enabled: true, rate: 0.1, monsterId: 25 }
 //     monsterId を省略すると、敵画像（mpXX.png）と同じIDのモンスターが落ちる。
 //   ランダムバトル: random: { floors: 3, monsters: { m1:{敵データ}, m2:{...} },
@@ -223,7 +229,9 @@ const DUNGEON_BGM = {
   "miga-boss": {"field":"azu.mp3","boss":"azu.mp3"},
   "suguha-boss": {"field":"azu.mp3","boss":"boss5.mp3"},
   "kourinh-boss": {"field":"ASTRALboss.mp3","boss":"ASTRALboss2.mp3"},
-  "kourini-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss.mp3"}
+  "kourini-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss.mp3"},
+  "kourinj-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
+  "rydie-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -55929,5 +55937,798 @@ const DUNGEON_DATA = {
         }
       ]
     }
+  },
+  "kourinj-boss": {
+    "bgImg": "dungeon2.png",
+    "bgm": "ASTRALb.mp3",
+    "env": "forest",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "オタチ",
+            "img": "mp161.png",
+            "attr": "light",
+            "hp": 100000,
+            "atk": 3000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "puzzle4",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          },
+          {
+            "name": "クワガノン",
+            "img": "mp738.png",
+            "attr": "light",
+            "hp": 100000,
+            "atk": 30000,
+            "def": 0,
+            "turnInterval": 4,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05,
+              "monsterId": 736
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "フレイムヒール",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "attr_absorb",
+                    "target": "single",
+                    "attr": "fire",
+                    "turn": 99
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": "wood"
+          },
+          {
+            "name": "オタチ",
+            "img": "mp161.png",
+            "attr": "light",
+            "hp": 100000,
+            "atk": 3000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "puzzle4",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ケケンカニ",
+            "img": "mp740.png",
+            "attr": "water",
+            "hp": 250000,
+            "atk": 8000,
+            "def": 5000,
+            "turnInterval": 3,
+            "size": "L",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05,
+              "monsterId": 739
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "アイスハンマー",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "board_change",
+                    "pattern": "spawn",
+                    "to": "water",
+                    "count": 30,
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": ""
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 2
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ドラグーン",
+            "img": "mp5107.png",
+            "attr": "wood",
+            "hp": 1000000,
+            "atk": 4000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle32",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "四尾穿",
+                "condition": "normal",
+                "weight": 34,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage",
+                    "value": 1030,
+                    "repeat": 4
+                  }
+                ]
+              },
+              {
+                "name": "翠天螺旋",
+                "condition": "normal",
+                "weight": 33,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "board_change",
+                    "pattern": "multi",
+                    "to": "water",
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": true,
+                    "orb_light": "",
+                    "orb_dark": true,
+                    "orb_heal": true,
+                    "orb_poison": "",
+                    "orb_ojama": true
+                  }
+                ]
+              },
+              {
+                "name": "翠煌鱗粉",
+                "condition": "normal",
+                "weight": 33,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "board_change",
+                    "pattern": "col",
+                    "to": "wood",
+                    "pos": "random",
+                    "lines": 2,
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": ""
+                  }
+                ]
+              },
+              {
+                "name": "寄生",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "orb_boost",
+                    "attr": "ojama",
+                    "rate": 10,
+                    "attr2": "none",
+                    "rate2": 10,
+                    "turn": 99
+                  }
+                ]
+              },
+              {
+                "name": "いかり",
+                "condition": "hp<=20%",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.05,
+              "count": 1
+            },
+            "subAttr": "dark"
+          }
+        ]
+      }
+    ]
+  },
+  "rydie-boss": {
+    "bgImg": "riza.png",
+    "bgm": "riza.mp3",
+    "env": "forest",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "スール",
+            "img": "mp5109.png",
+            "attr": "light",
+            "hp": 500000,
+            "atk": 6000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "L",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "クイックスラスト",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_ratio",
+                    "basis": "current",
+                    "rate": 50
+                  }
+                ]
+              },
+              {
+                "name": "ファルコンストーム",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "roulette",
+                    "count": 3,
+                    "turn": 1,
+                    "sec": 1
+                  }
+                ]
+              },
+              {
+                "name": "アメジストスパイク",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.1
+                  },
+                  {
+                    "type": "orb_boost",
+                    "attr": "ojama",
+                    "rate": 15,
+                    "attr2": "none",
+                    "rate2": 15,
+                    "turn": 1
+                  }
+                ]
+              },
+              {
+                "name": "ファルコンフォール",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "combo_absorb",
+                    "turn": 1,
+                    "combo": 5
+                  }
+                ]
+              },
+              {
+                "name": "⚠️エフェメラルエッジ",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "腰抜かしちゃえ！",
+                "condition": "ally_dead",
+                "ally": "last",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "heal_self",
+                    "rate": 1
+                  },
+                  {
+                    "type": "attack_buff",
+                    "rate": 1.5,
+                    "turn": -1
+                  },
+                  {
+                    "type": "status_shield",
+                    "turn": 99
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "actionMode": "sequence"
+          },
+          {
+            "name": "リディー",
+            "img": "mp5108.png",
+            "attr": "light",
+            "hp": 1000000,
+            "atk": 3000,
+            "def": 0,
+            "turnInterval": 2,
+            "size": "L",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "バイタルアップ",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_ratio",
+                    "basis": "current",
+                    "rate": 50
+                  },
+                  {
+                    "type": "heal_self",
+                    "rate": 0.2
+                  }
+                ]
+              },
+              {
+                "name": "ゼーレキャンバス",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 1,
+                    "turn": 2
+                  }
+                ]
+              },
+              {
+                "name": "アメジストレイン",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.1
+                  },
+                  {
+                    "type": "orb_boost",
+                    "attr": "poison",
+                    "rate": 15,
+                    "attr2": "none",
+                    "rate2": 15,
+                    "turn": 3
+                  }
+                ]
+              },
+              {
+                "name": "ステンドシールド",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "attr_guard",
+                    "attr": "random",
+                    "rate": 75,
+                    "turn": 3
+                  }
+                ]
+              },
+              {
+                "name": "⚠️カレイドファーブラ",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "dmg_reduce",
+                    "rate": 25,
+                    "turn": -1
+                  },
+                  {
+                    "type": "combo_absorb",
+                    "turn": 1,
+                    "combo": 6
+                  }
+                ]
+              },
+              {
+                "name": "痛いのはダメです！！",
+                "condition": "ally_dead",
+                "ally": "last",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "heal_self",
+                    "rate": 1
+                  },
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  },
+                  {
+                    "type": "status_shield",
+                    "turn": 99
+                  },
+                  {
+                    "type": "action_change",
+                    "interval": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "actionMode": "sequence",
+            "subAttr": ""
+          }
+        ]
+      }
+    ],
+    "random": {
+      "floors": 4,
+      "monsters": {
+        "m1": {
+          "name": "スピアー",
+          "img": "mp15.png",
+          "attr": "wood",
+          "hp": 34350,
+          "atk": 1600,
+          "def": 6000,
+          "turnInterval": 1,
+          "size": "S",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05,
+            "monsterId": 13
+          },
+          "drops": [
+            {
+              "item": "spuzzle_32",
+              "rate": 0.05,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "isBoss": false
+        },
+        "m2": {
+          "name": "ハッサム",
+          "img": "mp212.png",
+          "attr": "wood",
+          "hp": 200000,
+          "atk": 1500,
+          "def": 0,
+          "turnInterval": 1,
+          "size": "M",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05,
+            "monsterId": 123
+          },
+          "drops": [
+            {
+              "item": "spuzzle_32",
+              "rate": 0.05,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "name": "スーパーアップ",
+              "condition": "hp<=50%",
+              "once": true,
+              "skills": [
+                {
+                  "type": "attack_buff",
+                  "rate": 3,
+                  "turn": -1
+                }
+              ]
+            }
+          ]
+        },
+        "m3": {
+          "name": "ヨルノズク",
+          "img": "mp164.png",
+          "attr": "light",
+          "hp": 90000,
+          "atk": 35000,
+          "def": 0,
+          "turnInterval": 4,
+          "size": "M",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05,
+            "monsterId": 163
+          },
+          "drops": [
+            {
+              "item": "spuzzle_42",
+              "rate": 0.1,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "isBoss": false
+        }
+      },
+      "patterns": [
+        {
+          "weight": 45,
+          "enemies": [
+            "m1",
+            "m1"
+          ]
+        },
+        {
+          "weight": 45,
+          "enemies": [
+            "m3"
+          ]
+        },
+        {
+          "weight": 10,
+          "enemies": [
+            "m2"
+          ]
+        }
+      ]
+    },
+    "requireAllAttr": true
   }
 };

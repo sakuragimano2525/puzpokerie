@@ -307,6 +307,22 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'exact4', value: 1.2, exponential: true, reduce: 0.04 },
         { type: 'moveTimeFixed', value: 3000 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【操作時間3秒固定】ドロップをちょうど4個消す度に攻撃1.2倍、受けるダメージ5%軽減。',
+        effects: [
+          { type: 'atk', condition: 'exact4', value: 1.2, exponential: true, reduce: 0.05 },
+          { type: 'moveTimeFixed', value: 3000 }
+        ]
+      },
+      '5': {
+        desc: '【操作時間3.5秒固定】ドロップをちょうど4個消す度に攻撃1.2倍、受けるダメージ5%軽減。',
+        effects: [
+          { type: 'atk', condition: 'exact4', value: 1.2, exponential: true, reduce: 0.05 },
+          { type: 'moveTimeFixed', value: 3500 }
+        ]
+      }
     }
   },
   16: {
@@ -4101,6 +4117,22 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'cross', value: 1.3, exponential: true },
         { type: 'hp', condition: 'type', attr: '神秘', value: 0.01 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '十字消しする度に攻撃1.35倍。',
+        effects: [
+          { type: 'atk', condition: 'cross', value: 1.35, exponential: true },
+          { type: 'hp', condition: 'type', attr: '神秘', value: 0.01 }
+        ]
+      },
+      '5': {
+        desc: '十字消しする度に攻撃1.4倍。',
+        effects: [
+          { type: 'atk', condition: 'cross', value: 1.4, exponential: true },
+          { type: 'hp', condition: 'type', attr: '神秘', value: 0.01 }
+        ]
+      }
     }
   },
   213: {
@@ -4234,6 +4266,13 @@ const MONSTER_DATA = {
       name: 'ハイシールド',
       desc: 'HP満タン時、受けるダメージ50%軽減。',
       effects: [ { type: 'atk', condition: 'hpFull', value: 1, reduce: 0.5 } ]
+    },
+    soulUpgrades: {
+      '2': { desc: 'HP満タン時、受けるダメージ55%軽減。', effects: [ { type: 'atk', condition: 'hpFull', value: 1, reduce: 0.55 } ] },
+      '5': {
+        desc: 'HP満タン時、受けるダメージ55%軽減。\n水属性の攻撃1.2倍。',
+        effects: [ { type: 'atk', condition: 'hpFull', value: 1, reduce: 0.55 }, { type: 'atk', attr: 'water', value: 1.2 } ]
+      }
     }
   },
   225: {
@@ -5242,7 +5281,17 @@ const MONSTER_DATA = {
       desc: '水と木ドロップを火ドロップに変化。',
       effects: [ { type: 'orbConvert', from: 'water', to: 'fire' }, { type: 'orbConvert', from: 'wood', to: 'fire' } ]
     },
-    leaderSkill: { name: '火のルーン・大', desc: '火属性の回復力2.2倍。', effects: [ { type: 'rec', attr: 'fire', value: 2.2 } ] }
+    leaderSkill: { name: '火のルーン・大', desc: '火属性の回復力2.2倍。', effects: [ { type: 'rec', attr: 'fire', value: 2.2 } ] },
+    soulUpgrades: {
+      '2': {
+        desc: '火属性の回復力2.2倍。\n木属性から受けるダメージを10%軽減。',
+        effects: [ { type: 'rec', attr: 'fire', value: 2.2 }, { type: 'dmgReduction', attr: 'wood', value: 0.1 } ]
+      },
+      '5': {
+        desc: '火属性の回復力2.5倍。\n木属性から受けるダメージを10%軽減。',
+        effects: [ { type: 'rec', attr: 'fire', value: 2.5 }, { type: 'dmgReduction', attr: 'wood', value: 0.1 } ]
+      }
+    }
   },
   684: {
     id: 684,
@@ -5334,8 +5383,8 @@ const MONSTER_DATA = {
     skill: {
       name: 'きりさきクロー',
       sp: 4,
-      desc: '敵単体に10,000の固定ダメージ。',
-      effects: [ { type: 'damageAll', target: 'single', value: 10000 } ]
+      desc: '敵単体に20,000の固定ダメージ。',
+      effects: [ { type: 'damageAll', target: 'single', value: 20000 } ]
     },
     leaderSkill: {
       name: 'ウォーターコンボ・大',
@@ -5355,10 +5404,10 @@ const MONSTER_DATA = {
     stats: { hp: { min: 430, max: 2870 }, atk: { min: 300, max: 2020 }, rec: { min: 25, max: 71 } },
     skill: {
       name: '山麓崩壊',
-      sp: 5,
-      desc: '敵単体に75,000の固定ダメージ。',
+      sp: 3,
+      desc: '敵単体に100,000の固定ダメージ。',
       condition: { type: 'orbBoost', attr: 'water' },
-      effects: [ { type: 'damageAll', target: 'single', value: 75000 } ]
+      effects: [ { type: 'damageAll', target: 'single', value: 100000 } ]
     },
     leaderSkill: {
       name: 'ロッククロー',
@@ -6540,7 +6589,14 @@ const MONSTER_DATA = {
       desc: '最左の縦1列を光ドロップに変化。',
       effects: [ { type: 'orbChangeLine', dir: 'col', index: 0, count: 1, attr: 'light' } ]
     },
-    leaderSkill: { name: '新緑のソウル', desc: '木属性の攻撃1.8倍。', effects: [ { type: 'atk', attr: 'wood', value: 1.8 } ] }
+    leaderSkill: { name: '新緑のソウル', desc: '木属性の攻撃1.8倍。', effects: [ { type: 'atk', attr: 'wood', value: 1.8 } ] },
+    soulUpgrades: {
+      '2': { desc: '木属性の攻撃2倍。', effects: [ { type: 'atk', attr: 'wood', value: 2 } ] },
+      '5': {
+        desc: '木と光属性の攻撃2倍。',
+        effects: [ { type: 'atk', attr: 'wood', value: 2 }, { type: 'atk', attr: 'light', value: 2 } ]
+      }
+    }
   },
   739: {
     id: 739,
@@ -6579,6 +6635,22 @@ const MONSTER_DATA = {
       name: 'メガトンパンチ-B',
       desc: 'HP満タン時、攻撃1.5倍。\n7コンボ以上で攻撃1.5倍。',
       effects: [ { type: 'atk', condition: 'hpFull', value: 1.5 }, { type: 'atk', condition: 'combo', count: 7, value: 1.5 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'HP満タン時、攻撃1.6倍。\n7コンボ以上で攻撃1.6倍。',
+        effects: [
+          { type: 'atk', condition: 'hpFull', value: 1.6 },
+          { type: 'atk', condition: 'combo', count: 7, value: 1.6 }
+        ]
+      },
+      '5': {
+        desc: 'HP満タン時、攻撃1.7倍。\n7コンボ以上で攻撃1.7倍。',
+        effects: [
+          { type: 'atk', condition: 'hpFull', value: 1.7 },
+          { type: 'atk', condition: 'combo', count: 7, value: 1.7 }
+        ]
+      }
     }
   },
   741: {
@@ -6700,11 +6772,11 @@ const MONSTER_DATA = {
     leaderSkill: {
       name: 'よわよわ〜',
       desc: 'チームの総レア度が30以上の場合、全パラメータが1.6倍。',
-      effects: [ { type: 'rarity', condition: 'allSame', value: 1.6 } ]
+      effects: [ { type: 'rarity', condition: 'allSame', value: 1.5 } ]
     },
     soulUpgrades: {
-      '2': { desc: 'チームの総レア度が30以上の場合、全パラメータが1.65倍。', effects: [ { type: 'rarity', condition: 'allSame', value: 1.7 } ] },
-      '5': { desc: 'チームの総レア度が30以上の場合、全パラメータが1.7倍。', effects: [ { type: 'rarity', condition: 'allSame', value: 1.8 } ] }
+      '2': { desc: 'チームの総レア度が30以上の場合、全パラメータが1.65倍。', effects: [ { type: 'rarity', condition: 'allSame', value: 1.6 } ] },
+      '5': { desc: 'チームの総レア度が30以上の場合、全パラメータが1.7倍。', effects: [ { type: 'rarity', condition: 'allSame', value: 1.7 } ] }
     }
   },
   747: {
@@ -11867,6 +11939,163 @@ const MONSTER_DATA = {
       '5': {
         desc: '闇属性の攻撃2.1倍。\n悪魔タイプの回復力2.1倍。',
         effects: [ { type: 'atk', attr: 'dark', value: 2.1 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.8 } ]
+      }
+    }
+  },
+  5107: {
+    id: 5107,
+    name: 'ドラグーン',
+    rarity: 5,
+    attr: 'wood',
+    sub: 'dark',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 15000,
+    stats: { hp: { min: 300, max: 3050 }, atk: { min: 300, max: 1950 }, rec: { min: 20, max: 200 } },
+    skill: {
+      name: '四尾穿',
+      sp: 2,
+      desc: '【4ターン後に発動】左上に木ドロップを十字の形に生成。\nスキル2に変化。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 4,
+          desc: '左上に木ドロップを十字の形に生成',
+          effects: [ { type: 'orbChangeCross', row: 1, col: 1, attr: 'wood' } ]
+        }
+      ],
+      stages: [
+        {
+          name: '翅刃旋風',
+          sp: 8,
+          lace: true,
+          desc: '20ターンの間、自分の属性が火属性に変化。\n20ターンの間、自分の攻撃力が2倍。\nスキル1に変化。',
+          effects: [
+            { type: 'attrChange', target: 'self', attr: 'fire', turns: 20, includeSelf: true },
+            { type: 'selfAtkBuff', target: 'self', value: 1.5, turns: 20 }
+          ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: '翠翅竜',
+      desc: '木と闇属性の攻撃1.8倍。',
+      effects: [ { type: 'atk', attr: 'wood', value: 1.8 }, { type: 'atk', attr: 'dark', value: 1.8 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '木と闇属性の攻撃2倍。',
+        effects: [ { type: 'atk', attr: 'wood', value: 2 }, { type: 'atk', attr: 'dark', value: 2 } ]
+      },
+      '5': {
+        desc: '木と闇属性の攻撃2.2倍。',
+        effects: [ { type: 'atk', attr: 'wood', value: 2.2 }, { type: 'atk', attr: 'dark', value: 2.2 } ]
+      }
+    }
+  },
+  5108: {
+    id: 5108,
+    name: 'リディー',
+    rarity: 1,
+    attr: 'light',
+    sub: 'water',
+    type: 'かいふく',
+    maxLevel: 99,
+    baseExp: 500,
+    stats: { hp: { min: 120, max: 2500 }, atk: { min: 20, max: 800 }, rec: { min: 300, max: 800 } },
+    skill: {
+      name: 'ゼーレキャンバス',
+      sp: 3,
+      desc: 'HPを最大HPの50%回復。\n1ターンの間、かいふくタイプの攻撃が1.5倍。',
+      yumekawa: true,
+      effects: [
+        { type: 'heal', value: 0.5 },
+        { type: 'atkBuff', monType: 'かいふく', value: 1.5, turns: 1 },
+        { type: 'atkBuff', monType: 'バランス', value: 0.0001, turns: 99 },
+        { type: 'atkBuff', monType: 'こうげき', value: 0.001, turns: 99 },
+        { type: 'atkBuff', monType: 'たいりょく', value: 0.0001, turns: 99 },
+        { type: 'atkBuff', monType: '悪魔', value: 0.0001, turns: 99 }
+      ]
+    },
+    leaderSkill: {
+      name: '賢く優しい姉',
+      desc: 'スールがフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.3倍。\n闇属性から受けるダメージを10%軽減。',
+      effects: [
+        { type: 'monCond', ids: [ 5109 ], pos: 'friend' },
+        { type: 'hp', condition: 'type', attr: 'かいふく', value: 1.3 },
+        { type: 'dmgReduction', attr: 'dark', value: 0.05 },
+        { type: 'atk', condition: 'lShapes', value: 1.3, exponential: true }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'ID5109がフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを10%軽減。',
+        effects: [
+          { type: 'monCond', ids: [ 5109 ], pos: 'friend' },
+          { type: 'hp', condition: 'type', attr: 'かいふく', value: 1.3 },
+          { type: 'dmgReduction', attr: 'dark', value: 0.1 },
+          { type: 'atk', condition: 'lShapes', value: 1.35, exponential: true }
+        ]
+      },
+      '5': {
+        desc: 'ID5109がフレンドの場合発動。\nかいふくタイプのHP1.3倍。L字消しする度に攻撃1.35倍。\n闇属性から受けるダメージを15%軽減。',
+        effects: [
+          { type: 'monCond', ids: [ 5109 ], pos: 'friend' },
+          { type: 'hp', condition: 'type', attr: 'かいふく', value: 1.3 },
+          { type: 'dmgReduction', attr: 'dark', value: 0.1 },
+          { type: 'atk', condition: 'lShapes', value: 1.35, exponential: true }
+        ]
+      }
+    }
+  },
+  5109: {
+    id: 5109,
+    name: 'スール',
+    rarity: 1,
+    attr: 'none',
+    sub: 'light',
+    type: 'かいふく',
+    maxLevel: 99,
+    baseExp: 25000,
+    stats: { hp: { min: 500, max: 3100 }, atk: { min: 3000, max: 9000 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: 'ファルコンストーム',
+      sp: 3,
+      desc: '敵単体に攻撃力×15倍の光属性攻撃。\n3ターンの間、自分の攻撃力が2倍。',
+      yumekawa: true,
+      effects: [
+        { type: 'damageSelfAtkMult', target: 'single', value: 10, attr: 'light' },
+        { type: 'selfAtkBuff', target: 'self', value: 1.3, turns: 3, includeSelf: true }
+      ]
+    },
+    leaderSkill: {
+      name: 'とても元気な妹',
+      desc: 'リディーがリーダーの場合発動。\n光属性から受けるダメージを5%軽減。\nL字消しする度に攻撃1.3倍、受けるダメージ3%軽減。',
+      effects: [
+        { type: 'monCond', ids: [ 5108 ], pos: 'leader' },
+        { type: 'dmgReduction', attr: 'light', value: 0.05 },
+        { type: 'atk', condition: 'lShapes', value: 1.3, exponential: true, reduce: 0.03 },
+        { type: 'eggDropUp', value: 0.5 },
+        { type: 'chipDropUp', value: 0.5 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'リディーがリーダーの場合発動。\n光属性から受けるダメージを10%軽減。\nL字消しする度に攻撃1.3倍、受けるダメージ3%軽減。',
+        effects: [
+          { type: 'monCond', ids: [ 5108 ], pos: 'leader' },
+          { type: 'dmgReduction', attr: 'light', value: 0.1 },
+          { type: 'atk', condition: 'lShapes', value: 1.3, exponential: true, reduce: 0.03 }
+        ]
+      },
+      '5': {
+        desc: 'リディーがリーダーの場合発動。\n光属性から受けるダメージを10%軽減。\nL字消しする度に攻撃1.35倍、受けるダメージ3%軽減。',
+        effects: [
+          { type: 'monCond', ids: [ 5108 ], pos: 'leader' },
+          { type: 'dmgReduction', attr: 'light', value: 0.1 },
+          { type: 'atk', condition: 'lShapes', value: 1.33, exponential: true, reduce: 0.03 }
+        ]
       }
     }
   }

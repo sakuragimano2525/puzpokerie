@@ -179,3 +179,14 @@ img.stat-ic { display: inline-block; flex-shrink: 0; width: 1.4em; height: 1.4em
 /* スキル説明文の中に入れる画像（js/skill-text.js） */
 .sk-ic { height: 1.25em; width: auto; vertical-align: -0.28em; margin: 0 .05em; pointer-events: none; }
 .sk-ic.sk-z { height: 1.5em; vertical-align: -0.4em; }
+
+/* 変身できるモンスター（図鑑の詳細・モンスター詳細で共用）：タップで変身後の詳細が見られる */
+.tf-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 3px; }
+.tf-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px 3px 4px; font: 900 0.72rem/1.2 var(--ff); color: var(--ink); background: var(--sky); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.06s, box-shadow 0.06s; }
+.tf-chip:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+.tf-chip img { width: 30px; height: 30px; flex-shrink: 0; object-fit: contain; background: #fff; border: 1.5px solid var(--ink); border-radius: 50%; }
+.tf-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-note { margin: 0; font: 700 0.68rem/1.4 var(--ff); color: var(--ink-3); }
+.zk-sec.tf .zk-sec-label::before { background: #e6d9ff; }
+#md-tf-section { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+#md-tf-label { font: 900 0.74rem/1.3 var(--ff); color: var(--ink); }

@@ -112,6 +112,40 @@ function teamRarityOk(eff, uids) {
   }
   return false;
 }
+// ============================================================
+// ★ リーダースキルの発動条件「○○がリーダー／フレンドの場合発動」（type:'monCond'） ★
+//   { type:'monCond', ids:[6], pos:'either' }
+//     ids … 対象のモンスターID（複数書いたら、どれか1体いればOK）
+//     pos … 'leader'＝リーダー枠にいる ／ 'friend'＝フレンド枠にいる ／ 'either'（省略時）＝リーダーかフレンドのどちらかにいる
+//   効果リストの中に置くと、その「下に並んだ効果」だけが条件つきになる（上に並べた効果はいつも有効）。
+//   条件を満たさない間、下の効果は無いものとして扱う。条件を複数並べたら、全部満たす必要がある。ids が空なら条件なし。
+//   リーダースキルの効果は、必ず lsEffs(モンスター) 経由で読む（直接 leaderSkill.effects を読むと条件が効かない）。
+//   uids を渡すとそのチームで判定（編成画面は currentTeam）。省略時はいまのパーティ partyUids。
+// ============================================================
+function monCondOk(c, uids) {
+  const ids = (Array.isArray(c.ids) ? c.ids : [c.ids]).map(Number).filter(n => n > 0);
+  if (!ids.length) return true;
+  const team = uids || partyUids;
+  const at = idx => {
+    const u = team[idx];
+    if (u === null || u === undefined) return false;
+    const en = box.find(b => b.uid === u);
+    return !!en && ids.includes(Number(en.monsterId));
+  };
+  if (c.pos === 'leader') return at(0);
+  if (c.pos === 'friend') return at(5);
+  return at(0) || at(5);
+}
+function lsEffs(mon, uids) {
+  const effs = mon && mon.leaderSkill && mon.leaderSkill.effects;
+  if (!Array.isArray(effs) || !effs.some(e => e && e.type === 'monCond')) return effs;   // 条件なし（ほとんどのモンスター）はそのまま返す
+  const out = []; let on = true;
+  for (const e of effs) {
+    if (e && e.type === 'monCond') { if (on && !monCondOk(e, uids)) on = false; continue; }
+    if (on) out.push(e);
+  }
+  return out;
+}
 // レア度系の効果が、このモンスター（属性・タイプ）に効くか
 // ============================================================
 // ★ 属性変化スキル（○ターンの間、自分の属性が○属性に変化） ★
@@ -689,7 +723,7 @@ function leaderHasEffect(type) {
     if (partyUids.length <= idx || partyUids[idx] === null) return false;
     const e = box.find(b => b.uid === partyUids[idx]);
     const m = e && MONSTER_DATA[e.monsterId];
-    return !!(m && m.leaderSkill && m.leaderSkill.effects && m.leaderSkill.effects.some(x => x.type === type));
+    return !!(m && m.leaderSkill && lsEffs(m) && lsEffs(m).some(x => x.type === type));
   });
 }
 // ── リーダー／フレンドの「報酬・ドロップ」系スキル ──
@@ -701,7 +735,7 @@ function lsEffectValues(type) {
     if (partyUids.length <= idx || partyUids[idx] === null) return;
     const e = box.find(b => b.uid === partyUids[idx]);
     const m = e && MONSTER_DATA[e.monsterId];
-    const effs = m && m.leaderSkill && m.leaderSkill.effects;
+    const effs = m && m.leaderSkill && lsEffs(m);
     if (!Array.isArray(effs)) return;
     for (const x of effs) if (x && x.type === type) { const v = Number(x.value); if (isFinite(v)) out.push(v); }
   });
@@ -1436,8 +1470,8 @@ function applyPlayerDamage(rawDmg, enemy) {
       const e = box.find(b => b.uid === partyUids[idx]);
       if (e) {
         const m = MONSTER_DATA[e.monsterId];
-        if (m && m.leaderSkill && m.leaderSkill.effects) {
-          lsEffects.push(...m.leaderSkill.effects);
+        if (m && m.leaderSkill && lsEffs(m)) {
+          lsEffects.push(...lsEffs(m));
         }
       }
     }
@@ -1544,6 +1578,20 @@ function compileEnemyActions(enemyDef) {
       compiled._orbNoneActions.push({
         name: action.name || '特殊',
         orb: action.orb || 'fire',
+        skills,
+        fn: buildEnemyActionFn(skills, compiled)
+      });
+      continue;
+    }
+    // 仲間が倒れたとき：倒れた仲間が条件に合うと発動する（ally: 'any'=誰か／'last'=自分だけになった／数字=バトルの何体目か／'m1'=ランダムの敵キー）
+    //   timing: 'now'=倒れた直後の敵ターンにすぐ（割り込み）／'next'=次の通常行動の代わりに使う
+    if (cond === 'ally_dead') {
+      compiled._allyDeadActions = compiled._allyDeadActions || [];
+      compiled._allyDeadActions.push({
+        name: action.name || '特殊',
+        ally: (action.ally === undefined || action.ally === null || action.ally === '') ? 'any' : action.ally,
+        timing: action.timing === 'next' ? 'next' : 'now',
+        once: action.once !== false,
         skills,
         fn: buildEnemyActionFn(skills, compiled)
       });
@@ -2056,6 +2104,9 @@ function buildEnemyFromDef(e) {
       healUsed: false,
       preemptiveDone: false,
       _hpCondUsed: {},
+      _allyDeadUsed: {},   // 仲間が倒れたとき：1回だけの行動を使ったか（行動の番号ごと）
+      _allySeen: [],       // 仲間が倒れたとき：すでに見た（反応した）倒れた仲間の番号
+      _allyPend: [],       // 仲間が倒れたとき：次の通常行動の代わりに使う行動の番号
       _dropChecked: false,
       exp: e.exp || 0,
       coin: e.coin || 0
@@ -3696,7 +3747,7 @@ function showEnemyHitEffect(x, y, enemy, hitIdx, totalHits, selectedAction, isPr
   [0, 5].forEach(idx => {
     if (partyUids.length > idx && partyUids[idx] !== null) {
       const e = box.find(b => b.uid === partyUids[idx]);
-      if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && m.leaderSkill.effects) lsEffects.push(...m.leaderSkill.effects); }
+      if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && lsEffs(m)) lsEffects.push(...lsEffs(m)); }
     }
   });
   if (lsEffects.length > 0) {
@@ -4047,6 +4098,39 @@ async function processEnemyTurns() {
   }
 }
 
+// ★仲間が倒れたとき★ この敵が、新しく倒れた仲間に反応する行動を集める。
+//   戻り値：「すぐ」発動する行動の配列。「次の行動の代わり」の行動は enemy._allyPend に予約する。
+//   ・倒れた仲間の記録は enemy._allySeen（同じ仲間の死に二度は反応しない。生き返ったら数え直す）
+//   ・once の行動は enemy._allyDeadUsed に使用済みを記録
+function collectAllyDeathReactions(enemy) {
+  const list = enemy._allyDeadActions;
+  if (!list || !list.length || enemy._chest) return [];
+  const self = enemyList.indexOf(enemy);
+  const dead = [];
+  enemyList.forEach((o, i) => { if (i !== self && o && !o._chest && o.hp <= 0) dead.push(i); });
+  const seen = Array.isArray(enemy._allySeen) ? enemy._allySeen : [];
+  const fresh = dead.filter(i => !seen.includes(i));
+  enemy._allySeen = dead.slice();
+  if (!fresh.length) return [];
+  const aloneNow = !enemyList.some((o, i) => i !== self && o && o.hp > 0);   // 生きている仲間がもういない
+  const used = enemy._allyDeadUsed || (enemy._allyDeadUsed = {});
+  const pend = enemy._allyPend || (enemy._allyPend = []);
+  const nowList = [];
+  list.forEach((a, ai) => {
+    if (a.once && used[ai]) return;
+    let hit = false;
+    if (a.ally === 'last') hit = aloneNow;
+    else if (a.ally === 'any') hit = true;
+    else if (typeof a.ally === 'string' && /^m\d+$/.test(a.ally)) hit = fresh.some(i => enemyList[i]._rk === a.ally);
+    else { const n = Number(a.ally); hit = Number.isFinite(n) && fresh.includes(n); }
+    if (!hit) return;
+    if (a.once) used[ai] = true;
+    if (a.timing === 'next') { if (!pend.includes(ai)) pend.push(ai); }
+    else nowList.push(a);
+  });
+  return nowList;
+}
+
 // 1体分の行動。プレイヤーのHPが尽きたら true を返す
 async function runOneEnemyTurn(enemy) {
   // 【〇コンボしろ】の判定：前の行動で出された指定を、直前のプレイヤーのターンで守れたか
@@ -4072,6 +4156,24 @@ async function runOneEnemyTurn(enemy) {
   }
   purgeSuperGutIcons();                                  // 発動済みの tc.png が画面に残っていたら外す
   { const w = _sgFxUntil - performance.now(); if (w > 0) await sleep(w); }   // 超根性の演出が終わってから、割り込みのカットインへ
+  // ★仲間が倒れたとき★ 倒れた仲間を見て、条件に合う特別な行動を出す（すぐ＝割り込み／次の行動の代わり＝予約）
+  if (enemy._allyDeadActions) {
+    const nowList = collectAllyDeathReactions(enemy);
+    if (nowList.length) {
+      for (const ra of nowList) {
+        enemy._acting = true; updateEnemyTurnBadge();
+        await showEnemyAttackEffect(enemy, ra.name, ra, false, true);   // 特別な行動は、ダメージ技だけでも必ずスキルウインドウを出す
+        ra.fn(enemy);
+        updatePlayerHP();
+        updateEnemyUI();
+        if (playerCurrentHP <= 0) { triggerGameOver(); return true; }
+      }
+      enemy.turnProgress = 0;      // 割り込みで行動したので、行動カウントは数え直す（HP条件の割り込みと同じ）
+      enemy._due = false;
+      clearEnemyDelay(enemy);
+      return false;
+    }
+  }
   if (enemy._hpConditions) {
     const hpRatio = enemy.hp / enemy.maxHp;
     for (const cond of enemy._hpConditions) {
@@ -4112,8 +4214,13 @@ async function runOneEnemyTurn(enemy) {
 
   const actions = enemy.actions || [{ name: '通常攻撃', weight: 100, fn: (e) => applyPlayerDamage(e.atk || 0, e) }];
   let selected = null;
+  // ★ 仲間が倒れたとき（次の行動の代わり）：予約された特別な行動を、通常の行動の代わりに使う ★
+  if (enemy._allyPend && enemy._allyPend.length && enemy._allyDeadActions) {
+    const pa = enemy._allyDeadActions[enemy._allyPend.shift()];
+    if (pa) selected = pa;
+  }
   // ★ 盤面に〇ドロップがない場合、以下を順に使用（いまの盤面で判定。条件を満たすものがあれば通常の行動より優先） ★
-  const noneList = (enemy._orbNoneActions || []).filter(a => !boardHasOrb(a.orb));
+  const noneList = selected ? [] : (enemy._orbNoneActions || []).filter(a => !boardHasOrb(a.orb));
   if (noneList.length) {
     const n = enemy._orbNoneSeq || 0; enemy._orbNoneSeq = n + 1;
     selected = noneList[n % noneList.length];
@@ -4665,8 +4772,8 @@ function calcTotalHP() {
       const entry = box.find(b => b.uid === partyUids[idx]);
       if (entry) {
         const mon = MONSTER_DATA[entry.monsterId];
-        if (mon && mon.leaderSkill && mon.leaderSkill.effects) {
-          for (const eff of mon.leaderSkill.effects) {
+        if (mon && mon.leaderSkill && lsEffs(mon)) {
+          for (const eff of lsEffs(mon)) {
             if (eff.type === 'hp') hpEffects.push(eff);
           }
         }
@@ -5589,7 +5696,7 @@ function updateTeRarity() {
     if (uid === null || uid === undefined) return;
     const en = box.find(b => b.uid === uid);
     const m = en && MONSTER_DATA[en.monsterId];
-    for (const e of ((m && m.leaderSkill && m.leaderSkill.effects) || [])) {
+    for (const e of (lsEffs(m, currentTeam) || [])) {
       if (!e || !isRarityCond(e.condition)) continue;
       if (String(e.condition).slice(7) === 'partyCount') continue;   // 隠し効果は表示しない
       const key = [e.condition, e.threshold, e.rarity, e.count].join('|');   // HP/攻撃/回復に展開された同じ条件は1つにまとめる
@@ -6464,6 +6571,12 @@ function openMonsterDetail(boxIdx, fromScreen, fromList) {
   document.getElementById('monster-detail').style.display = 'flex';
 }
 function closeMonsterDetail() {
+  if (detailPreview && detailPreview.returnTo) {   // 変身後の詳細を見ていたとき：画面は閉じずに、元のモンスターの詳細へ戻る
+    const r = detailPreview.returnTo;
+    detailPreview = r.detailPreview; detailBoxIndex = r.detailBoxIndex; detailFromScreen = r.detailFromScreen; detailFromList = r.detailFromList;
+    renderMonsterDetail();
+    return;
+  }
   document.getElementById('monster-detail').style.display = 'none';
   if (detailPreview) {   // 仮表示：閉じるだけ（下の画面はそのまま。ボタンの表示も元に戻す）
     detailPreview = null;
@@ -6477,7 +6590,13 @@ function closeMonsterDetail() {
 }
 
 function renderMonsterDetail() {
-  const entry = detailPreview ? (detailPreview.entry || { uid: 'preview', monsterId: detailPreview.ids[detailPreview.pos], level: 1, exp: 0 }) : box[detailBoxIndex];
+  let entry;
+  if (detailPreview && detailPreview.tfLevel) {   // 変身後の詳細：変身できるモンスターのLvで見せる（変身先の最大Lvを超える分は最大Lvに丸める＝実際の変身後と同じ）
+    const _id = detailPreview.ids[detailPreview.pos];
+    const _m = MONSTER_DATA[_id];
+    const _lv = Math.max(1, Math.min(detailPreview.tfLevel, getMonsterMaxLevel(_m)));
+    entry = { uid: 'preview', monsterId: _id, level: _lv, exp: EXP_CUMULATIVE[_lv - 1] || 0 };
+  } else entry = detailPreview ? (detailPreview.entry || { uid: 'preview', monsterId: detailPreview.ids[detailPreview.pos], level: 1, exp: 0 }) : box[detailBoxIndex];
   if (!entry) return;
   const mon = MONSTER_DATA[entry.monsterId];
   if (!mon) return;
@@ -6587,6 +6706,46 @@ function renderMonsterDetail() {
   const luBtn = document.getElementById('md-levelup-btn'); if (luBtn) luBtn.style.display = detailPreview ? 'none' : '';
   const ttl = document.getElementById('md-title'); if (ttl) ttl.textContent = detailPreview ? (detailPreview.title || 'モンスター詳細（Lv1）') : 'モンスター詳細';
   { const one = !!(detailPreview && detailPreview.ids.length < 2); ['md-prev', 'md-next'].forEach(id => { const b = document.getElementById(id); if (b) b.style.visibility = one ? 'hidden' : ''; }); }   // 1体だけ見るときは左右ボタンを隠す
+  renderDetailTransformList(mon, entry);
+}
+
+// 詳細画面の「変身できるモンスター」欄（変身スキルにチェックが入っているモンスターだけ出る）。
+//   タップすると、変身できるモンスターの Lv のままの変身先の詳細を見られる（戻るボタンで元の詳細へ）。
+function renderDetailTransformList(mon, entry) {
+  const sec = document.getElementById('md-tf-section');
+  const list = document.getElementById('md-tf-list');
+  if (!sec || !list) return;
+  const ids = (detailPreview && detailPreview.tfLevel) ? [] : getShownTransformIds(mon);   // 変身後の詳細の中では、さらに先は出さない
+  list.innerHTML = '';
+  if (!ids.length) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  const lab = document.getElementById('md-tf-label');
+  if (lab) lab.textContent = `🔄 変身できるモンスター（Lv${entry.level}の状態で見られます）`;
+  ids.forEach(id => {
+    const m = MONSTER_DATA[id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tf-chip'; b.title = m.name;
+    const im = document.createElement('img');
+    im.alt = ''; im.draggable = false; im.src = monsterImg(m);
+    im.onerror = () => { im.style.display = 'none'; };
+    const nm = document.createElement('span'); nm.textContent = m.name;
+    b.append(im, nm);
+    b.addEventListener('click', () => previewTransformDetail(entry, ids, id));
+    list.appendChild(b);
+  });
+}
+function previewTransformDetail(srcEntry, ids, id) {
+  if (!srcEntry || !MONSTER_DATA[id]) return;
+  const list = (ids || []).filter(i => MONSTER_DATA[i]);
+  const returnTo = { detailPreview, detailBoxIndex, detailFromScreen, detailFromList };
+  detailPreview = {
+    ids: list, pos: Math.max(0, list.indexOf(id)),
+    tfLevel: Math.max(1, Math.floor(Number(srcEntry.level)) || 1),
+    title: '変身後の詳細', returnTo
+  };
+  detailFromScreen = 'tf-preview';
+  detailFromList = false;
+  renderMonsterDetail();
 }
 
 // 左右ボタンの巡回先：パーティー編成中のモンスターを開いているときはパーティー内（空き枠は飛ばす）、
@@ -7444,7 +7603,7 @@ function lsAllEffects() {
     if (partyUids.length > idx && partyUids[idx] !== null) {
       const e = box.find(b => b.uid === partyUids[idx]);
       const m = e && MONSTER_DATA[e.monsterId];
-      if (m && m.leaderSkill && m.leaderSkill.effects) list.push(...m.leaderSkill.effects);
+      if (m && m.leaderSkill && lsEffs(m)) list.push(...lsEffs(m));
     }
   });
   return list;
@@ -7783,7 +7942,7 @@ function _lsSpEffects() {
     if (typeof partyUids === 'undefined' || partyUids.length <= idx || partyUids[idx] === null || partyUids[idx] === undefined) return;
     const e = box.find(b => b.uid === partyUids[idx]);
     const m = e && MONSTER_DATA[e.monsterId];
-    const effs = m && m.leaderSkill && m.leaderSkill.effects;
+    const effs = m && m.leaderSkill && lsEffs(m);
     if (Array.isArray(effs)) for (const x of effs) if (x && (x.type === 'spCapUp' || x.type === 'spCharge')) out.push(x);
   });
   return out;
@@ -9198,7 +9357,7 @@ function lsEraseSlots(attr) {
     if (partyUids.length <= idx || partyUids[idx] === null) return;
     const en = box.find(b => b.uid === partyUids[idx]);
     const m = en && MONSTER_DATA[en.monsterId];
-    const effs = m && m.leaderSkill && m.leaderSkill.effects;
+    const effs = m && m.leaderSkill && lsEffs(m);
     if (Array.isArray(effs) && effs.some(x => x && x.condition === 'eraseAttr' && x.attr === attr)) out.push(idx);
   });
   return out;
@@ -9705,8 +9864,8 @@ function buildDungeonBattles(d) {
   const out = [];
   for (let i = 0; i < floors; i++) {
     const enemies = (pick().enemies || []).slice(0, 9)
-      .map(k => r.monsters[k]).filter(Boolean)
-      .map(e => JSON.parse(JSON.stringify(e)));
+      .map(k => { const m = r.monsters[k]; if (!m) return null; const c = JSON.parse(JSON.stringify(m)); c._rk = k; return c; })   // _rk＝ランダム用モンスターのキー（仲間が倒れたときの指定に使う）
+      .filter(Boolean);
     if (enemies.length) out.push({ enemies });
   }
   return out.concat(d.battles || []);
@@ -11232,8 +11391,8 @@ function init() {
       const e = box.find(b => b.uid === partyUids[idx]);
       if (e) {
         const m = MONSTER_DATA[e.monsterId];
-        if (m && m.leaderSkill && m.leaderSkill.effects) {
-          for (const eff of m.leaderSkill.effects) {
+        if (m && m.leaderSkill && lsEffs(m)) {
+          for (const eff of lsEffs(m)) {
             if (eff.type === 'moveTimeFixed') moveTimeFixed = eff.value;
             if (eff.type === 'moveTimeAdd') leaderMoveAddMs += Math.round((Number(eff.value) || 0) * 1000);
           }
@@ -11777,8 +11936,8 @@ async function _evaluateInner() {
       const e = box.find(b => b.uid === partyUids[idx]);
       if (e) {
         const m = MONSTER_DATA[e.monsterId];
-        if (m && m.leaderSkill && m.leaderSkill.effects) {
-          for (const eff of m.leaderSkill.effects) {
+        if (m && m.leaderSkill && lsEffs(m)) {
+          for (const eff of lsEffs(m)) {
             if (eff.type === 'moveTimeFixed') moveFixed = eff.value;
             if (eff.type === 'moveTimeAdd') moveAdd += Math.round((Number(eff.value) || 0) * 1000);
           }
@@ -11852,7 +12011,7 @@ async function _evaluateInner() {
       [0, 5].forEach(idx => {
         if (partyUids.length > idx && partyUids[idx] !== null) {
           const e = box.find(b => b.uid === partyUids[idx]);
-          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && m.leaderSkill.effects) lsEffects.push(...m.leaderSkill.effects); }
+          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && lsEffs(m)) lsEffects.push(...lsEffs(m)); }
         }
       });
       // 今消す塊も数えた個数で判定する（そうしないと「4色以上」は、4色目を消した瞬間には成立せず、5個目の塊まで倍率が出ない）
@@ -11955,7 +12114,7 @@ async function _evaluateInner() {
       [0, 5].forEach(idx => {
         if (partyUids.length > idx && partyUids[idx] !== null) {
           const e = box.find(b => b.uid === partyUids[idx]);
-          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && m.leaderSkill.effects) lsEffectsCA.push(...m.leaderSkill.effects); }
+          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && lsEffs(m)) lsEffectsCA.push(...lsEffs(m)); }
         }
       });
       const caCtx = { attr:'none', comboCount:totalCombo, exact4Count, orbCounts:attrCounts, enemyAttr:enemyAttrForCalc(enemyList[0]), crossCount, crossAttrs, lAttrs, poisonCount:attrCounts.poison, fireCombos, lShapes, hpRatio:playerCurrentHP/playerMaxHP, skillUsed:skillUsedThisTurn, darkCombos, healCombos, attrCombos, hasWaterConnect5, hasDarkConnect5, maxConnect, exactAttrCounts, connectSizes };
@@ -11981,8 +12140,8 @@ async function _evaluateInner() {
         const e = box.find(b => b.uid === partyUids[idx]);
         if (e) {
           const m = MONSTER_DATA[e.monsterId];
-          if (m && m.leaderSkill && m.leaderSkill.effects) {
-            for (const eff of m.leaderSkill.effects) {
+          if (m && m.leaderSkill && lsEffs(m)) {
+            for (const eff of lsEffs(m)) {
               if (eff.type === 'noDrop') noDropFlag = true;
             }
           }
@@ -12048,8 +12207,8 @@ async function _evaluateInner() {
           if (partyUids.length > idx && partyUids[idx] !== null) {
             const leaderEntry = box.find(b => b.uid === partyUids[idx]);
             const leader = leaderEntry && MONSTER_DATA[leaderEntry.monsterId];
-            if (leader && leader.leaderSkill && leader.leaderSkill.effects) {
-              for (const eff of leader.leaderSkill.effects) {
+            if (leader && leader.leaderSkill && lsEffs(leader)) {
+              for (const eff of lsEffs(leader)) {
                 if (eff.type === 'rec') recEffects.push(eff);
                 else if (eff.type === 'atk' && eff.recValue > 0) recCondEffects.push(eff);
               }
@@ -12135,7 +12294,7 @@ async function _evaluateInner() {
       [0, 5].forEach(idx => {
         if (partyUids.length > idx && partyUids[idx] !== null) {
           const e = box.find(b => b.uid === partyUids[idx]);
-          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && m.leaderSkill.effects) lse.push(...m.leaderSkill.effects); }
+          if (e) { const m = MONSTER_DATA[e.monsterId]; if (m && m.leaderSkill && lsEffs(m)) lse.push(...lsEffs(m)); }
         }
       });
       // 「満タン／HP〇%以上」系：毒・回復を済ませた今のHP（回復で条件達成でも発動）。回復前に条件を満たしていた場合も従来どおり発動
@@ -12206,8 +12365,8 @@ async function _evaluateInner() {
         if (partyUids.length > idx && partyUids[idx] !== null) {
           const leaderEntry = box.find(b => b.uid === partyUids[idx]);
           const leader = leaderEntry && MONSTER_DATA[leaderEntry.monsterId];
-          if (leader && leader.leaderSkill && leader.leaderSkill.effects) {
-            for (const eff of leader.leaderSkill.effects) {
+          if (leader && leader.leaderSkill && lsEffs(leader)) {
+            for (const eff of lsEffs(leader)) {
               if (eff.type === 'rec') recEffects.push(eff);
               else if (eff.type === 'atk' && eff.recValue > 0) recCondEffects.push(eff);
             }
@@ -12359,8 +12518,8 @@ async function _evaluateInner() {
         const e = box.find(b => b.uid === partyUids[idx]);
         if (e) {
           const m = MONSTER_DATA[e.monsterId];
-          if (m && m.leaderSkill && m.leaderSkill.effects) {
-            for (const eff of m.leaderSkill.effects) {
+          if (m && m.leaderSkill && lsEffs(m)) {
+            for (const eff of lsEffs(m)) {
               if (eff.type === 'hpRecovery') { hpRecoveryEffects.push(eff.value); hpRecoverySlots.push(idx); }
             }
           }
@@ -12536,6 +12695,32 @@ function getMonsterMaxLevel(mon) {
   const v = Math.floor(Number(mon.maxLevel));
   if (v >= 1) return Math.min(v, EXP_CUMULATIVE.length);
   return getMaxLevel(mon.rarity);
+}
+
+// ── 変身先の詳細を見せるモンスターのID一覧 ─────────────────────────────
+// モンスターツールの「ランダムで他のモンスターに変身」で「図鑑・長押しステータスで変身先の詳細を見られるようにする」に
+// チェック（showInZukan:true）を入れたスキルだけが対象。スキル1〜の全段階と、「何かが起こる」の中の変身も拾う。
+// 実際の変身（transformRandom の処理）と同じく、存在しないID・自分自身は除く。
+function getShownTransformIds(mon) {
+  if (!mon || !mon.skill) return [];
+  const out = [];
+  const scan = (effects) => {
+    for (const e of (effects || [])) {
+      if (!e) continue;
+      if (e.type === 'transformRandom') {
+        if (!e.showInZukan) continue;
+        (Array.isArray(e.ids) ? e.ids : []).forEach(v => {
+          const id = Number(v);
+          if (MONSTER_DATA[id] && id !== mon.id && !out.includes(id)) out.push(id);
+        });
+      } else if (e.type === 'randomEvent') {
+        (Array.isArray(e.options) ? e.options : []).forEach(o => scan(Array.isArray(o) ? o : (o && o.effects)));
+      }
+    }
+  };
+  scan(mon.skill.effects);
+  (Array.isArray(mon.skill.stages) ? mon.skill.stages : []).forEach(st => { if (st) scan(st.effects); });
+  return out;
 }
 
 function calcMonsterStats(entry) {
