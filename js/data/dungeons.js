@@ -222,7 +222,8 @@ const DUNGEON_BGM = {
   "hasu-boss": {"field":"hasu.mp3","boss":"hasuboss.mp3"},
   "miga-boss": {"field":"azu.mp3","boss":"azu.mp3"},
   "suguha-boss": {"field":"azu.mp3","boss":"boss5.mp3"},
-  "kourinh-boss": {"field":"ASTRALboss.mp3","boss":"ASTRALboss2.mp3"}
+  "kourinh-boss": {"field":"ASTRALboss.mp3","boss":"ASTRALboss2.mp3"},
+  "kourini-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -55228,7 +55229,7 @@ const DUNGEON_DATA = {
             "drops": [
               {
                 "item": "puzzle14",
-                "rate": 0.05,
+                "rate": 0.03,
                 "count": 1
               }
             ],
@@ -55335,5 +55336,598 @@ const DUNGEON_DATA = {
         ]
       }
     ]
+  },
+  "kourini-boss": {
+    "bgImg": "dungeon9.png",
+    "bgm": "ASTRALb.mp3",
+    "env": "icecave",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "イトマル",
+            "img": "mp167.png",
+            "attr": "wood",
+            "hp": 70000,
+            "atk": 3800,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "spuzzle_3",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "いとをはく",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 1,
+                    "turn": 3
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          },
+          {
+            "name": "フレフワン",
+            "img": "mp683.png",
+            "attr": "fire",
+            "hp": 10000,
+            "atk": 3500,
+            "def": 20000,
+            "turnInterval": 1,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05,
+              "monsterId": 164
+            },
+            "drops": [
+              {
+                "item": "puzzle1",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "ダークヒール",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "attr_absorb",
+                    "target": "single",
+                    "attr": "dark",
+                    "turn": 99
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          },
+          {
+            "name": "イトマル",
+            "img": "mp167.png",
+            "attr": "wood",
+            "hp": 70000,
+            "atk": 3800,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "spuzzle_3",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "オクタン",
+            "img": "mp224.png",
+            "attr": "water",
+            "hp": 300000,
+            "atk": 2000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "L",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05,
+              "monsterId": 223
+            },
+            "drops": [
+              {
+                "item": "puzzle23",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "オクタンほう",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "blind"
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 2
+                  }
+                ],
+                "hpBelow": 50
+              },
+              {
+                "name": "エレメントガード",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "attr_guard",
+                    "attr": "light",
+                    "rate": 50,
+                    "turn": -1
+                  },
+                  {
+                    "type": "attr_guard",
+                    "attr": "dark",
+                    "rate": 50,
+                    "turn": -1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "クマティア",
+            "img": "mp5105.png",
+            "attr": "water",
+            "hp": 600000,
+            "atk": 8000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.2
+            },
+            "drops": [
+              {
+                "item": "puzzle24",
+                "rate": 0.03,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "獄氷刺",
+                "condition": "normal",
+                "weight": 34,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "board_change",
+                    "pattern": "col",
+                    "to": "water",
+                    "pos": "random",
+                    "lines": 2,
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": ""
+                  }
+                ]
+              },
+              {
+                "name": "白凍",
+                "condition": "normal",
+                "weight": 33,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 2,
+                    "turn": 1
+                  }
+                ]
+              },
+              {
+                "name": "白刑",
+                "condition": "normal",
+                "weight": 33,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "board_change",
+                    "pattern": "row",
+                    "to": "ojama",
+                    "pos": "random",
+                    "lines": 1,
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": ""
+                  }
+                ]
+              },
+              {
+                "name": "氷獄",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "board_change",
+                    "pattern": "random_to",
+                    "to": "water",
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": ""
+                  },
+                  {
+                    "type": "status_shield",
+                    "turn": 99
+                  }
+                ]
+              },
+              {
+                "name": "いかり",
+                "condition": "hp<=20%",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.05,
+              "count": 1
+            },
+            "subAttr": "dark"
+          }
+        ]
+      }
+    ],
+    "intrusion": {
+      "rate": 20,
+      "bgm": "ASTRALboss2.mp3",
+      "monsters": [
+        {
+          "name": "ティアノア",
+          "img": "mp5106.png",
+          "attr": "dark",
+          "hp": 900000,
+          "atk": 8000,
+          "def": 0,
+          "turnInterval": 1,
+          "size": "XL",
+          "exp": 50000,
+          "coin": 2500,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.2
+          },
+          "drops": [
+            {
+              "item": "puzzle54",
+              "rate": 0.03,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "獄紫刺",
+              "condition": "normal",
+              "weight": 34,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1.1
+                },
+                {
+                  "type": "board_change",
+                  "pattern": "col",
+                  "to": "dark",
+                  "pos": "random",
+                  "lines": 2,
+                  "counts.fire": 1,
+                  "counts.water": 1,
+                  "counts.wood": 1,
+                  "counts.light": 1,
+                  "counts.dark": 1,
+                  "counts.heal": 1,
+                  "counts.poison": 1,
+                  "counts.ojama": 1,
+                  "orb_fire": "",
+                  "orb_water": "",
+                  "orb_wood": "",
+                  "orb_light": "",
+                  "orb_dark": "",
+                  "orb_heal": "",
+                  "orb_poison": "",
+                  "orb_ojama": ""
+                }
+              ]
+            },
+            {
+              "name": "冥牢砕",
+              "condition": "normal",
+              "weight": 33,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                },
+                {
+                  "type": "blind"
+                }
+              ]
+            },
+            {
+              "name": "紫刑",
+              "condition": "normal",
+              "weight": 33,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                },
+                {
+                  "type": "board_change",
+                  "pattern": "row",
+                  "to": "poison",
+                  "pos": "random",
+                  "lines": 1,
+                  "counts.fire": 1,
+                  "counts.water": 1,
+                  "counts.wood": 1,
+                  "counts.light": 1,
+                  "counts.dark": 1,
+                  "counts.heal": 1,
+                  "counts.poison": 1,
+                  "counts.ojama": 1,
+                  "orb_fire": "",
+                  "orb_water": "",
+                  "orb_wood": "",
+                  "orb_light": "",
+                  "orb_dark": "",
+                  "orb_heal": "",
+                  "orb_poison": "",
+                  "orb_ojama": ""
+                }
+              ]
+            },
+            {
+              "name": "紫獄",
+              "condition": "battle_start",
+              "once": true,
+              "skills": [
+                {
+                  "type": "board_change",
+                  "pattern": "random_to",
+                  "to": "dark",
+                  "counts.fire": 1,
+                  "counts.water": 1,
+                  "counts.wood": 1,
+                  "counts.light": 1,
+                  "counts.dark": 1,
+                  "counts.heal": 1,
+                  "counts.poison": 1,
+                  "counts.ojama": 1,
+                  "orb_fire": "",
+                  "orb_water": "",
+                  "orb_wood": "",
+                  "orb_light": "",
+                  "orb_dark": "",
+                  "orb_heal": "",
+                  "orb_poison": "",
+                  "orb_ojama": ""
+                },
+                {
+                  "type": "status_shield",
+                  "turn": 99
+                },
+                {
+                  "type": "attr_guard",
+                  "attr": "light",
+                  "rate": 50,
+                  "turn": -1
+                }
+              ]
+            },
+            {
+              "name": "いかり",
+              "condition": "hp<=25%",
+              "once": true,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                },
+                {
+                  "type": "attack_buff",
+                  "rate": 2,
+                  "turn": -1
+                }
+              ]
+            }
+          ],
+          "isBoss": false,
+          "ofudaDrop": {
+            "enabled": true,
+            "item": "ohuda1",
+            "rate": 0.05,
+            "count": 1
+          },
+          "subAttr": "water",
+          "bgm": "ASTRALboss2.mp3",
+          "replaceBoss": true
+        }
+      ]
+    }
   }
 };

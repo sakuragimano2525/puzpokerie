@@ -111,6 +111,7 @@ kourine: {both: true, name: 'キングドラ降臨', desc: 'クリアでキン�
 kourinf: {name: '化石ポケモン降臨①', desc: 'カロス地方のポケモンが登場！', bg: 'dungeon13-1.png', hue: 200,stageNames: { boss: '化石ポケモン降臨'} , stageLevels: { boss: '超級' }},
 kouring: {name: 'オンバーン降臨', desc: 'オンバーンが登場！', bg: 'dungeon7.png', hue: 200,stageNames: { boss: 'オンバーン降臨'} , stageLevels: { boss: '地獄級' }},
 kourinh: {both: true,name: 'テラグリジア降臨', desc: '朧夜竜が登場！', bg: 'dungeon17.png', hue: 200,stageNames: { boss: 'テラグリジア降臨'} , stageLevels: { boss: '超級' }},
+kourini: {both: true,name: 'クマティア降臨', desc: '氷獄熊が登場！', bg: 'dungeon9.png', hue: 200,stageNames: { boss: 'クマティア降臨'} , stageLevels: { boss: '超級' }},
 
 denky: {both: true, name: 'イベルタル降臨', desc: 'イベルタルがドロップするチャンス！', bg: 'dungeon16.png', hue: 200,stageNames: { boss: '死の化身'} , stageLevels: { boss: '超級' }},
    ultra: {both: true, name: 'ウルトラホール', desc: 'ウルトラホールドロップするチャンス！', bg: 'ultra.png', hue: 200,stageNames: { boss: 'ウルトラホール'} , stageLevels: { boss: '上級' }},

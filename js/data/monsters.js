@@ -3407,8 +3407,8 @@ const MONSTER_DATA = {
     skill: {
       name: 'しんけいどく',
       sp: 1,
-      desc: '毒ドロップをランダムで3つ生成。',
-      effects: [ { type: 'orbChangeRandom', attr: 'poison', count: 3, message: '☠️ 毒ドロップ生成！' } ]
+      desc: '毒ドロップをランダムで4つ生成。',
+      effects: [ { type: 'orbChangeRandom', attr: 'poison', count: 4, message: '☠️ 毒ドロップ生成！' } ]
     },
     leaderSkill: {
       name: 'どくつかい',
@@ -3422,7 +3422,7 @@ const MONSTER_DATA = {
       },
       '5': { desc: '毒ドロップを消すと攻撃3.5倍、回復力1.5倍。', effects: [ { type: 'atk', condition: 'poison', value: 3, recValue: 1.5 } ] }
     },
-    evolutions: [ { to: 168, materials: [ { item: 'puzzle33', count: 1 }, { item: 'puzzle54', count: 1 } ] } ]
+    evolutions: [ { to: 168, materials: [ { item: 'puzzle32', count: 6 }, { item: 'puzzle54', count: 1 } ] } ]
   },
   168: {
     id: 168,
@@ -11091,7 +11091,7 @@ const MONSTER_DATA = {
     leaderSkill: {
       name: '紅色の運命',
       desc: 'HP75%以上で攻撃2倍。',
-      effects: [ { type: 'atk', condition: 'hpAbove', threshold: 0.75, value: 2 }, { type: 'rec', value: 0.2 } ]
+      effects: [ { type: 'atk', condition: 'hpAbove', threshold: 0.75, value: 2 }, { type: 'rec', value: 0.01 } ]
     },
     soulUpgrades: {
       '2': {
@@ -11100,7 +11100,7 @@ const MONSTER_DATA = {
       },
       '5': {
         desc: 'HP50%以上で攻撃2.1倍。',
-        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 0.6, value: 2 }, { type: 'rec', value: 0.01 } ]
+        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 0.55, value: 2.1 }, { type: 'rec', value: 0.01 } ]
       }
     }
   },
@@ -11730,6 +11730,8 @@ const MONSTER_DATA = {
       name: '夜焔崩',
       sp: 4,
       desc: '火ドロップをランダムで12つ生成。\n水ドロップを毒ドロップに変化。\nスキル2に変化。',
+      cutin: true,
+      lace: true,
       effects: [ { type: 'orbChangeRandom', attr: 'fire', count: 10 }, { type: 'orbConvert', from: 'water', to: 'poison' } ],
       stages: [
         {
@@ -11758,6 +11760,113 @@ const MONSTER_DATA = {
       '5': {
         desc: '火と闇属性の攻撃2.3倍。',
         effects: [ { type: 'atk', attr: 'fire', value: 2.2 }, { type: 'atk', attr: 'dark', value: 2.2 } ]
+      }
+    }
+  },
+  5105: {
+    id: 5105,
+    name: 'クマティア',
+    rarity: 5,
+    attr: 'water',
+    sub: 'dark',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 800, max: 3000 }, atk: { min: 200, max: 2200 }, rec: { min: 10, max: 100 } },
+    skill: {
+      name: '白刑',
+      sp: 3,
+      desc: '【1ターン後に発動】最左の縦1列を水ドロップに変化、\n1ターンの間、自分の攻撃力が3倍。\nスキル2に変化。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 1,
+          desc: '最左の縦1列を水ドロップに変化、1ターンの間、自分の攻撃力が2倍',
+          effects: [
+            { type: 'orbChangeLine', dir: 'col', index: 0, count: 1, attr: 'water' },
+            { type: 'selfAtkBuff', target: 'self', value: 2, turns: 1, includeSelf: true }
+          ]
+        }
+      ],
+      stages: [
+        {
+          name: '『氷獄』',
+          sp: 6,
+          lace: true,
+          desc: '1ターンの間、ダメージを25%軽減。\n水ドロップをランダムで10つ生成。\nスキル1に変化。',
+          effects: [
+            { type: 'dmgReductionBuff', turns: 1, value: 0.25 },
+            { type: 'orbChangeRandom', attr: 'water', count: 9 }
+          ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: '氷獄熊',
+      desc: '水属性の攻撃2倍。\n悪魔タイプの回復力1.8倍。',
+      effects: [ { type: 'atk', attr: 'water', value: 2 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.5 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水属性の攻撃2倍。\n悪魔タイプの回復力2倍。',
+        effects: [ { type: 'atk', attr: 'water', value: 2 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.8 } ]
+      },
+      '5': {
+        desc: '水属性の攻撃2倍。\n悪魔タイプの回復力2.3倍。',
+        effects: [ { type: 'atk', attr: 'water', value: 2 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 2 } ]
+      }
+    }
+  },
+  5106: {
+    id: 5106,
+    name: 'ティアノア',
+    rarity: 5,
+    attr: 'dark',
+    sub: 'water',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 800, max: 3000 }, atk: { min: 100, max: 1600 }, rec: { min: 30, max: 300 } },
+    skill: {
+      name: '紫獄',
+      sp: 3,
+      desc: '【1ターン後に発動】最右の縦1列を闇ドロップに変化、\n1ターンの間、リーダーの攻撃力が3倍。\nスキル2に変化。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 1,
+          desc: '左から5列目の縦1列を闇ドロップに変化、1ターンの間、リーダーの攻撃力が2倍',
+          effects: [
+            { type: 'orbChangeLine', dir: 'col', index: 4, count: 1, attr: 'dark' },
+            { type: 'selfAtkBuff', target: 'leader', value: 2, turns: 1 }
+          ]
+        }
+      ],
+      stages: [
+        {
+          name: '『冥牢砕』',
+          sp: 6,
+          lace: true,
+          desc: '全ドロップをロックし、1ターンの間、悪魔タイプの攻撃が2.5倍。\nスキル1に変化。',
+          effects: [ { type: 'orbLock', target: 'all' }, { type: 'atkBuff', monType: '悪魔', value: 2, turns: 1 } ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: '紫獄熊',
+      desc: '闇属性の攻撃2倍。\n悪魔タイプの回復力1.8倍。',
+      effects: [ { type: 'atk', attr: 'dark', value: 2 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.5 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '闇属性の攻撃2倍。\n悪魔タイプの回復力2倍。',
+        effects: [ { type: 'atk', attr: 'dark', value: 2 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.8 } ]
+      },
+      '5': {
+        desc: '闇属性の攻撃2.1倍。\n悪魔タイプの回復力2.1倍。',
+        effects: [ { type: 'atk', attr: 'dark', value: 2.1 }, { type: 'rec', condition: 'type', attr: '悪魔', value: 1.8 } ]
       }
     }
   }
