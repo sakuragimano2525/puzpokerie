@@ -272,7 +272,9 @@
     if (!document.hidden && (want || alphaMul > 0)) schedule();
   });
   window.addEventListener('resize', () => { if (want || alphaMul > 0) resize(); });
-  setInterval(poll, 250);
+  // バトル画面が出ていないときは間隔をあける（バトル中は今までと同じ 250ms）→ js/power-save.js
+  if (window.PowerSave) PowerSave.every(poll, 250, 1000, () => !!(want || alphaMul > 0 || PowerSave.gameShown()));
+  else setInterval(poll, 250);
 
   window.HasuPetals = {
     cfg: CFG,

@@ -2812,7 +2812,7 @@ function addSoulDamage(enemy, amount, fromPuzzle = false) {
   enemy._soulMax = Math.max(1, enemy.maxHp * 2);
   const dealt = Math.min(amount, enemy._soulMax - (enemy._soulDamage || 0));
   enemy._soulDamage = Math.min(enemy._soulMax, (enemy._soulDamage || 0) + dealt);
-  if (fromPuzzle && amount > 0) enemy._soulTurnHit = true;
+  if (amount > 0) enemy._soulTurnHit = true;   // パズルの攻撃だけでなく、スキル（固定ダメージなど）でゲージを溜めた時も、ターン終わりのソウル判定を行う
   updateEnemyUI();
   return dealt;
 }
@@ -6159,7 +6159,8 @@ function openTeamEdit() {
   searchQuery = '';
   if (teLS) teLS.reset();
   document.querySelectorAll('.te-attr-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.te-type-btn').forEach(b => b.classList.remove('active'));
+  teUpdateTypeBtn();
+  teCloseTypeSheet();
   const inp = document.getElementById('te-search-input');
   if (inp) inp.value = '';
   document.getElementById('team-edit').style.display = 'flex';
@@ -6178,7 +6179,8 @@ function openTeamEditFromDungeonEntry() {
   searchQuery = '';
   if (teLS) teLS.reset();
   document.querySelectorAll('.te-attr-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.te-type-btn').forEach(b => b.classList.remove('active'));
+  teUpdateTypeBtn();
+  teCloseTypeSheet();
   const inp = document.getElementById('te-search-input');
   if (inp) inp.value = '';
   document.getElementById('dungeon-entry').style.display = 'none';
@@ -6809,10 +6811,10 @@ function renderMonsterDetail() {
   document.getElementById('md-hp').textContent = lvStats.hp.toLocaleString();
   document.getElementById('md-atk').textContent = lvStats.atk.toLocaleString();
   document.getElementById('md-rec').textContent = lvStats.rec.toLocaleString();
-  // タイプはアイコンで名前の右に表示（たいりょく=typ1 / こうげき=typ2 / かいふく=typ3 / バランス=typ4）。他のタイプは文字
+  // タイプはアイコンで名前の右に表示（たいりょく=typ1 / こうげき=typ2 / かいふく=typ3 / バランス=typ4 / 神秘=typ5 / 悪魔=typ6 / 神=typ7）。他のタイプは文字
   const typeEl = document.getElementById('md-type');
   if (typeEl) {
-    const TYPE_ICON = { 'たいりょく': 'typ1', 'こうげき': 'typ2', 'かいふく': 'typ3', 'バランス': 'typ4', '神秘': 'typ5' };
+    const TYPE_ICON = { 'たいりょく': 'typ1', 'こうげき': 'typ2', 'かいふく': 'typ3', 'バランス': 'typ4', '神秘': 'typ5', '悪魔': 'typ6', '神': 'typ7' };
     const tf = TYPE_ICON[mon.type];
     typeEl.innerHTML = '';
     typeEl.title = mon.type || '';
@@ -7555,14 +7557,91 @@ document.querySelectorAll('.te-attr-btn').forEach(btn => {
     renderTeMonsterGrid();
   });
 });
-document.querySelectorAll('.te-type-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const type = btn.dataset.type;
-    if (activeTypeFilters.has(type)) { activeTypeFilters.delete(type); btn.classList.remove('active'); }
-    else { activeTypeFilters.add(type); btn.classList.add('active'); }
+// ── タイプ絞込み：「タイプ」ボタン → 7タイプから選べるシート（複数選択OK）──
+//   アイコン画像: たいりょく=typ1 / こうげき=typ2 / かいふく=typ3 / バランス=typ4 / 神秘=typ5 / 悪魔=typ6 / 神=typ7 （.png）
+const TE_TYPES = [
+  { type: 'たいりょく', short: '体', img: 'typ1.png' },
+  { type: 'こうげき',   short: '攻', img: 'typ2.png' },
+  { type: 'かいふく',   short: '回', img: 'typ3.png' },
+  { type: 'バランス',   short: 'バ', img: 'typ4.png' },
+  { type: '神秘',       short: '秘', img: 'typ5.png' },
+  { type: '悪魔',       short: '悪', img: 'typ6.png' },
+  { type: '神',         short: '神', img: 'typ7.png' }
+];
+function teUpdateTypeBtn() {
+  const b = document.getElementById('te-type-open');
+  if (!b) return;
+  const n = activeTypeFilters.size;
+  b.classList.toggle('active', n > 0);
+  const c = document.getElementById('te-type-count');
+  if (c) c.textContent = n > 0 ? String(n) : '';
+}
+function teCloseTypeSheet() {
+  document.querySelectorAll('#team-edit > .type-sheet').forEach(s => s.remove());
+}
+function teOpenTypeSheet() {
+  teCloseTypeSheet();
+  const host = document.getElementById('team-edit');
+  const sheet = document.createElement('div');
+  sheet.className = 'sort-sheet type-sheet';
+  const card = document.createElement('div');
+  card.className = 'sort-card';
+  const title = document.createElement('div');
+  title.className = 'sort-title';
+  title.textContent = 'タイプ';
+  card.appendChild(title);
+  const grid = document.createElement('div');
+  grid.className = 'type-sheet-grid';
+  TE_TYPES.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'te-type-btn';
+    b.dataset.type = t.type;
+    b.setAttribute('aria-label', t.type);
+    b.setAttribute('aria-pressed', activeTypeFilters.has(t.type) ? 'true' : 'false');
+    if (activeTypeFilters.has(t.type)) b.classList.add('active');
+    const ico = document.createElement('span');
+    ico.className = 'te-type-ico';
+    ico.dataset.short = t.short;
+    const im = document.createElement('img');
+    im.alt = t.type; im.draggable = false;
+    im.onerror = () => b.classList.add('as-text');   // 画像が無いときは1文字で表示
+    im.src = t.img;
+    ico.appendChild(im);
+    const nm = document.createElement('span');
+    nm.className = 'te-type-nm';
+    nm.textContent = t.type;
+    b.appendChild(ico); b.appendChild(nm);
+    b.addEventListener('click', () => {
+      if (activeTypeFilters.has(t.type)) { activeTypeFilters.delete(t.type); b.classList.remove('active'); }
+      else { activeTypeFilters.add(t.type); b.classList.add('active'); }
+      b.setAttribute('aria-pressed', b.classList.contains('active') ? 'true' : 'false');
+      teUpdateTypeBtn();
+      renderTeMonsterGrid();
+    });
+    grid.appendChild(b);
+  });
+  card.appendChild(grid);
+  const foot = document.createElement('div');
+  foot.className = 'type-sheet-foot';
+  const clr = document.createElement('button');
+  clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'クリア';
+  clr.addEventListener('click', () => {
+    activeTypeFilters.clear();
+    grid.querySelectorAll('.te-type-btn').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+    teUpdateTypeBtn();
     renderTeMonsterGrid();
   });
-});
+  const ok = document.createElement('button');
+  ok.type = 'button'; ok.className = 'btn btn-primary'; ok.textContent = '閉じる';
+  ok.addEventListener('click', teCloseTypeSheet);
+  foot.appendChild(clr); foot.appendChild(ok);
+  card.appendChild(foot);
+  sheet.appendChild(card);
+  sheet.addEventListener('click', e => { if (e.target === sheet) teCloseTypeSheet(); });
+  host.appendChild(sheet);
+}
+document.getElementById('te-type-open').addEventListener('click', teOpenTypeSheet);
 document.getElementById('te-search-input').addEventListener('input', e => {
   searchQuery = e.target.value;
   renderTeMonsterGrid();
@@ -8208,7 +8287,8 @@ function refreshSkillCondUI() {
   _skillCondSig = sig;
   try { renderParty(); } catch (e) {}
 }
-setInterval(refreshSkillCondUI, 250);
+// ダンジョン外・画面が裏のときは見張りの間隔をあける（ダンジョン中は今までと同じ 250ms）→ js/power-save.js
+if (window.PowerSave) PowerSave.every(refreshSkillCondUI, 250, 1500, PowerSave.gameShown); else setInterval(refreshSkillCondUI, 250);
 
 function countReadySkills() {
   let n = 0;
@@ -12067,6 +12147,7 @@ async function _evaluateInner() {
   enemyJudgeBoard = null;
   if (window.Ryuseki) Ryuseki.beginMove();   // 宝箱バトル：この操作のタテ消しなどの記録を空にする
   let totalCombo = 0; let turnDmg = 0;
+  let _captureResolved = false;   // このターンのソウル判定（resolveCaptureTurn）を済ませたか（0コンボのときは攻撃の処理に入らないので、ターンの終わりでやる）
   let pendingDamages = new Array(6).fill(0);
   const pendingSubFull = new Array(6).fill(0);   // 副属性の色で消した分の攻撃（満額。最後に 1/10 か 1/3 にする）
   const subMeta = [];                             // モンスター番号 → 副属性の色（パーティの上の数字の色用）
@@ -12672,7 +12753,7 @@ async function _evaluateInner() {
       }
       if (window.DamageTotal) DamageTotal.finish();   // 全員の攻撃が終わった：合計は0.3秒残ってから、上がって消える
       if (attackTargets.length) await sleep(350);   // 最後の数字を読んでから敵の番へ
-      resolveCaptureTurn();
+      resolveCaptureTurn(); _captureResolved = true;
     } finally {
       attackPhaseCombo = 0;
       clearFiredSuperGut();   // 超根性：発動していたら、このターンの攻撃が終わった時点で消滅
@@ -12716,6 +12797,9 @@ async function _evaluateInner() {
     totalDmg += finalDamages.reduce((a,b) => a + b, 0);
     turn++;
   }
+
+  // ★ ソウル判定：0コンボ（攻撃の処理に入らないターン）でも、スキルの固定ダメージでゲージが溜まっていれば、ここで判定する ★
+  if (!_captureResolved) resolveCaptureTurn();
 
   // 念のため：空きマスが残っていたら（落ちコンなしの補充漏れ）ここで必ず埋める
   if (grid.some(row => row.some(v => v === null))) { await drop(true, true); await sleep(80); }
@@ -13047,6 +13131,17 @@ function redeemGiftCode() {
     input.value = '';
     return;
   }
+  // SOUL(数字) … そのモンスター番号のソウルが5個手に入る（例：SOUL12 → モンスター12のソウル×5）。何度でも使える
+  const soulCode = /^SOUL(\d+)$/.exec(code);
+  if (soulCode) {
+    const soulId = parseInt(soulCode[1], 10);
+    const soulMon = MONSTER_DATA[soulId];
+    if (!soulMon) { msg.className = 'ng'; msg.textContent = 'IDがまちがっています'; return; }
+    grantSoulItem(soulId, 5);
+    msg.className = 'ok'; msg.textContent = soulMon.name + ' のソウルを5個受け取りました！';
+    input.value = '';
+    return;
+  }
   const m = /^DESAYA(\d+)$/.exec(code);
   const monsterId = m ? parseInt(m[1], 10) : NaN;
   const mon = m ? MONSTER_DATA[monsterId] : null;
@@ -13243,11 +13338,12 @@ document.getElementById('bag-close-btn').addEventListener('click', () => {
 
 
 // 敵の【〇コンボしろ】指定を、敵エリア右上に常時表示（横画面は未対応）
-setInterval(() => {
+// ダンジョン外・画面が裏のときは見張りの間隔をあける（ダンジョン中は今までと同じ 150ms）→ js/power-save.js
+(window.PowerSave ? PowerSave.every : (f, ms) => setInterval(f, ms))(() => {
   const el = document.getElementById('rule-banner');
   if (!el) return;
   let r = null;
   try { const en = (typeof enemyList !== 'undefined') ? enemyList.find(e => e && e.hp > 0 && e._comboRule) : null; if (en) r = en._comboRule; } catch (e) {}
   if (r) { const t = `【${r.combo}コンボしろ】`; if (el.textContent !== t) el.textContent = t; el.classList.add('show'); }
   else el.classList.remove('show');
-}, 150);
+}, 150, 1500, () => PowerSave.gameShown());

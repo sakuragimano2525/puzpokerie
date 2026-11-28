@@ -10,7 +10,9 @@ body{margin:0;background:linear-gradient(160deg,#dbeafe 0%,#f4f8ff 45%,#ffffff 1
 main{max-width:1240px;margin:auto;padding:28px 18px 60px}
 h1{margin:0 0 6px;font-size:1.7rem}
 .lead{color:var(--muted);margin:0 0 18px;line-height:1.6}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid>*,.panel{min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .panel{background:rgba(255,255,255,.98);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(37,99,235,.13)}
 .panel.full{grid-column:1/-1}
 h2{font-size:1.05rem;margin:0 0 14px;color:#1d4ed8}
@@ -46,6 +48,7 @@ button:hover{filter:brightness(1.1)}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;background:#eef4ff;border:1px solid var(--line);padding:14px;border-radius:10px;min-height:220px;max-height:560px;overflow:auto;color:#1e3a8a;font-size:.82rem}
 .notice{color:#15803d;font-size:.86rem;min-height:1.3em}
 .notice.err{color:var(--bad)}
+#maxLvHint,#skCondHint,#skCutinHint{display:none!important}
 .hint{font-size:.85rem;color:var(--muted);line-height:1.6;margin:8px 0 0}
 .topbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .topbar label{flex:1;min-width:220px}
@@ -67,7 +70,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;background:#eef4ff;borde
 .libitem .sp{font-size:.76rem;color:#15803d;white-space:nowrap}
 .libitem button{padding:6px 10px}
 code{background:#eef4ff;padding:1px 5px;border-radius:4px}
-@media(max-width:780px){.grid{grid-template-columns:1fr}.fields,.fields.three{grid-template-columns:1fr}.panel.full{grid-column:auto}}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.fields,.fields.three{grid-template-columns:minmax(0,1fr)}.panel.full{grid-column:auto}}
 
 [hidden]{display:none!important}
 .tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap;position:sticky;top:0;z-index:20;padding:8px 0;background:rgba(244,248,255,.94);backdrop-filter:blur(6px)}
@@ -102,6 +105,49 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:baseline}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
 .filters label{flex:1;min-width:130px}
+
+/* ===== スマホ表示（幅780px以下）：文字を大きく、入力欄・ボタンを押しやすく ===== */
+@media(max-width:780px){
+  main{padding:12px 10px 48px}
+  h1{font-size:1.4rem}
+  .grid{gap:12px}
+  .panel{padding:14px 12px;border-radius:12px}
+  h2{font-size:1.2rem;margin-bottom:12px}
+  .lib h3{font-size:1.05rem}
+  label{font-size:1rem}
+  input,textarea,select{font-size:16px;padding:12px 10px}
+  textarea{min-height:96px}
+  input[type=checkbox]{width:22px!important;height:22px!important;margin-right:10px}
+  button{font-size:1rem;padding:12px 14px;min-height:46px}
+  .remove{padding:10px 13px}
+  .small{font-size:.92rem}
+  .hint{font-size:.95rem}
+  .notice,.unsaved{font-size:.95rem}
+  .tabs{gap:6px}
+  .tabbtn{flex:1 1 auto;padding:13px 10px;font-size:1rem;text-align:center}
+  .stagetabs .stg,.stagetabs .stgadd,.stagetabs .stgdel{padding:11px 15px;font-size:1rem}
+  .effect{padding:10px}
+  .effect-top,.mat{flex-wrap:wrap}
+  .effect-top select{min-width:0}
+  .rand-opt{padding:8px}
+  .chip{font-size:1rem;padding:8px 13px}
+  .topbar label,.filters label{min-width:0;flex-basis:100%}
+  .topbar,.filters{gap:10px}
+  .liblist{max-height:320px}
+  .libitem{padding:11px 10px}
+  .libitem .nm{font-size:1.05rem}
+  .libitem .ds{font-size:.9rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .libitem .sp,.libitem .cnt{font-size:.9rem}
+  .libitem button{padding:11px 14px}
+  .preview{font-size:1rem}
+  .preview th,.preview td{padding:8px 8px}
+  .stwrap{max-height:70vh}
+  .sttable{font-size:1rem;min-width:560px}
+  .sttable th{padding:10px 8px}
+  .sttable input{width:96px;font-size:16px;padding:9px 8px}
+  .soul-effects-json{font-size:.9rem}
+  pre{font-size:.9rem;padding:10px}
+}
 </style></head>
 <body><main>
 <h1>モンスターエディター</h1>
@@ -121,16 +167,15 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   <h2>データの読み込み・選択</h2>
   <div class="topbar">
     <label>monsters.js を読み込む<input id="fileMonsters" type="file" accept=".js,text/javascript"></label>
-    <label>items.js を読み込む（進化素材の候補表示・任意）<input id="fileItems" type="file" accept=".js,text/javascript"></label>
+    <label>items.js を読み込む<input id="fileItems" type="file" accept=".js,text/javascript"></label>
     <label>編集するモンスター<select id="monSelect"></select></label>
   </div>
   <p class="notice" id="loadNotice"></p>
   <div class="lib">
-    <h3>既存モンスターをテンプレートにして新規作成（元のモンスターは上書きされません）</h3>
-    <input id="tplSearch" placeholder="ID・名前・属性・タイプ・スキル名で絞り込み（例: フシギ / 木 / 120）">
+    <h3>既存モンスターをテンプレートにして新規作成</h3>
+    <input id="tplSearch" placeholder="ID・名前・属性・タイプ・スキル名で絞り込み">
     <label style="margin-top:8px"><input type="checkbox" id="tplEvo">進化先・進化素材もコピーする（通常はオフ）</label>
     <div id="tplList" class="liblist"></div>
-    <p class="small">「テンプレートにする」を押すと、新しいID・名前「○○（コピー）」で下のフォームに展開されます。画像は新しいIDから自動で決まります（m{ID}.png）ので、その名前の画像を用意してください。</p>
   </div>
 </section>
 
@@ -144,8 +189,8 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
     <label>副属性（なし＝空欄）<select id="monSub"></select></label>
     <label>タイプ<input id="monType" list="typeList" value="バランス"><datalist id="typeList"></datalist></label>
     <div class="hint" id="imgHint" style="margin:0"></div>
-    <label>最大レベル（空欄＝レアリティ既定）<input id="monMaxLevel" type="number" min="1" max="99" placeholder="自動"></label>
-    <label>経験値（強化合成の素材にした時のLvあたり経験値）<input id="monBaseExp" type="number" min="0" value="100"></label>
+    <label>最大レベル<input id="monMaxLevel" type="number" min="1" max="99" placeholder="自動"></label>
+    <label>経験値<input id="monBaseExp" type="number" min="0" value="100"></label>
   </div>
   <p class="hint" id="maxLvHint"></p>
 </section>
@@ -160,7 +205,6 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
     <label>攻撃（最大Lv）<input id="atkMax" type="number" min="0" value="600"></label>
     <label>回復（最大Lv）<input id="recMax" type="number" min="0" value="150"></label>
   </div>
-  <p class="hint">レベルに応じて、Lv1〜最大Lvの間を直線的に増えます（ゲーム本体と同じ計算）。</p>
   <table class="preview" id="statPreview"></table>
 </section>
 
@@ -168,20 +212,19 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   <h2>アクティブスキル</h2>
   <div class="stagebar">
     <div id="stageTabs" class="stagetabs"></div>
-    <p class="small" style="margin:6px 0 0">🔄 <b>変化スキル</b>：「＋スキルを追加」で最大10個まで。ゆめかわカットイン・オリジナル音声もスキルごとに選べます（発動条件はスキル1だけ）。スキル1を使うとスキル2に、…最後まで使うとスキル1に戻ります。スキルごとに効果・説明・（必要なら）名前とSPを設定できます。説明の末尾の「スキルXに変化。」は、ゲーム内で<span class="sk-change">青文字</span>になります。</p>
   </div>
   <div class="fields">
     <label class="wide"><span id="skNameLbl">スキル名</span><input id="skName" value="スキル名"></label>
     <label class="wide"><span id="skSpLbl">必要スキルポイント（SP）</span><input id="skSp" type="number" min="1" max="10" step="1" value="1"></label>
     <label class="wide">説明（ゲーム内表示用）<textarea id="skDesc"></textarea></label>
     <div class="wide small" id="skDescPrev" style="margin:-4px 0 0"></div>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skCutin" type="checkbox" style="width:auto"> カットインのオリジナル音声を使う（カットインは全モンスターで出ます）</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skYume" type="checkbox" style="width:auto"> 🎀 ゆめかわふわカットインにする（★の線が走って、タイトルカード → 上下に広がってモンスターが登場。背景色は属性で変わります）</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skLace" type="checkbox" style="width:auto"> 🖼️ レース額縁カットインにする（金のレース柄の額縁が開いて、縞模様の壁紙の窓に金の斬撃＋モンスターが登場。色は属性で変わります。ゆめかわふわとはどちらか1つ）</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skManga" type="checkbox" style="width:auto"> 📖 漫画コマ割りカットインにする（斜めのコマ2枚＝体と顔の白黒の漫画 → 白い閃光＋スピード線 → キャラ登場 → スキル名が縦書き2列で入ります。色は属性で変わります。スキル名は「スペース」か「・」を入れると、そこで右の列／左の列に分かれます 例：エレガント チェイン。ゆめかわふわ・レース額縁とはどれか1つ）</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skCutin" type="checkbox" style="width:auto"> カットインのオリジナル音声を使う</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skYume" type="checkbox" style="width:auto"> 🎀 ゆめかわふわカットインにする</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skLace" type="checkbox" style="width:auto"> 🖼️ レース額縁カットインにする</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skManga" type="checkbox" style="width:auto"> 📖 漫画コマ割りカットインにする</label>
     <p class="small wide" id="skCutinHint" style="margin:0"></p>
     <div class="wide" id="skBaseOnly"><div class="fields">
-    <label class="wide">発動条件（条件を満たしていないと、SPが溜まっていても使えません）
+    <label class="wide">発動条件
       <select id="skCondType">
         <option value="">なし</option>
         <option value="orbCount">盤面に○ドロップがX個以上ある場合、使用可能</option>
@@ -205,12 +248,10 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   <div id="activeEffects"></div>
   <p class="small" id="skDup" style="color:#b45309"></p>
   <div class="actions"><button class="add" data-add="active">＋ アクティブ効果を追加</button><button class="sub" id="autoSkDesc" type="button">効果から説明文を自動生成</button><button class="sub" id="fixChangeLines" type="button">全スキルの「スキルXに変化。」を整える</button></div>
-  <p class="hint">必要SPはスキル発動時にパーティ共有SPから消費される量です（上限10）。</p>
   <div class="lib">
     <h3>登録済みスキルから選んで使い回す</h3>
-    <input id="skLibSearch" placeholder="スキル名・説明で絞り込み（例: つるのムチ）">
+    <input id="skLibSearch" placeholder="スキル名・説明で絞り込み">
     <div id="skLibList" class="liblist"></div>
-    <p class="small">「使う」を押すと、スキル名・必要SP・説明・効果がこのモンスターにコピーされます（コピー後は自由に編集可）。他のモンスターで編集中のスキルも、一覧に反映されます。</p>
   </div>
 </section>
 
@@ -222,19 +263,16 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   </div>
   <div id="leaderEffects"></div>
   <div class="actions"><button class="add" data-add="leader">＋ リーダー効果を追加</button><button class="sub" id="autoLsDesc" type="button">効果から説明文を自動生成</button></div>
-  <p class="hint">例：「火属性の攻撃1.2倍」→ 効果「属性の攻撃倍率」で属性＝火、倍率＝1.2。複数の効果を重ねられます。</p>
-  <p class="hint">🔵 <b>発動条件</b>：効果「発動条件：指定のモンスターが…」を一番上に足すと、その<b>下に並べた効果</b>が、そのモンスター（IDを入力）がリーダー／フレンドにいる時だけ働きます（上に並べた効果はいつも有効）。「リーダー」だけ・「フレンド」だけ・「どちらか」を選べます。説明文を自動生成すると「○○がリーダー/フレンドの場合発動。」の1文が付き、ゲーム内では<span class="sk-change">青文字</span>になります。</p>
     <details class="soul-upgrade-editor">
       <summary>ソウル強化後のリーダースキル</summary>
-      <p class="hint">同じモンスターのジュエルを2個で第1段階、5個で第2段階に自動で切り替わります。名前には2個以上で「S」が付きます。効果は通常のリーダースキルと同じ形式のJSON配列です。説明を空欄のまま保存すると、効果から自動で説明文が作られます。5個（最大強化）が2個と同じなら、「ジュエル2個の効果・説明をそのまま使う」を押すか、5個側の効果JSONを空欄にしてください（空欄なら2個の強化がそのまま使われます）。</p>
       <h3>ジュエル2個（S）</h3>
       <label class="wide">説明<textarea id="lsSoul2Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
-      <label class="wide">効果JSON<textarea id="lsSoul2Effects" class="soul-effects-json" placeholder='例: [{"type":"atk","attr":"fire","value":1.5}]'></textarea></label>
+      <label class="wide">効果JSON<textarea id="lsSoul2Effects" class="soul-effects-json"></textarea></label>
       <button type="button" class="sub soul-copy-btn" data-copy-soul="2">通常のリーダー効果をコピー</button>
       <button type="button" class="sub soul-copy-btn" data-auto-soul="2">効果から説明文を自動生成</button>
       <h3>ジュエル5個（最大強化）</h3>
       <label class="wide">説明<textarea id="lsSoul5Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
-      <label class="wide">効果JSON<textarea id="lsSoul5Effects" class="soul-effects-json" placeholder='例: [{"type":"atk","attr":"fire","value":2}]'></textarea></label>
+      <label class="wide">効果JSON<textarea id="lsSoul5Effects" class="soul-effects-json"></textarea></label>
       <button type="button" class="sub soul-copy-btn" data-copy-soul="5">通常のリーダー効果をコピー</button>
       <button type="button" class="sub soul-copy-btn" data-copy-soul="from2">ジュエル2個の効果・説明をそのまま使う</button>
       <button type="button" class="sub soul-copy-btn" data-auto-soul="5">効果から説明文を自動生成</button>
@@ -250,18 +288,15 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
 
 <section class="panel">
   <h2>隠し効果</h2>
-  <p class="hint" style="margin-top:0">ゲーム内のモンスター詳細には表示されない、裏の効果です。</p>
   <div class="fields">
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="monBindImmune" type="checkbox" style="width:auto"> 🛡️ バインド無効（このモンスターは、敵のバインドを受けない。バインド弾は当たっても「バインド無効」と出るだけ）</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="monBindImmune" type="checkbox" style="width:auto"> 🛡️ バインド無効</label>
   </div>
-  <p class="hint">パーティのどこにいても、このモンスター自身にバインドがかかりません（ほかのモンスターには普通にかかります）。</p>
 </section>
 
 <section class="panel full">
   <h2>進化先</h2>
   <div id="evoList"></div>
   <button class="add" id="addEvo" type="button">＋ 進化先を追加</button>
-  <p class="hint">進化素材のアイテムIDは <code>js/data/items.js</code> のIDです（上で items.js を読み込むと候補が出ます）。進化しないなら空のままで構いません。</p>
   <datalist id="itemList"></datalist>
 </section>
 
@@ -284,28 +319,26 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
 <div id="tabLeader" hidden>
 <div class="grid">
   <section class="panel">
-    <h2>① リーダースキルを選ぶ（同じスキルのモンスターをまとめて扱います）</h2>
+    <h2>① リーダースキルを選ぶ</h2>
     <p class="notice" id="blInfo"></p>
-    <input id="blSearch" placeholder="スキル名・説明・モンスター名で絞り込み（例: 火のソウル / 火炎）">
+    <input id="blSearch" placeholder="スキル名・説明・モンスター名で絞り込み">
     <div id="blList" class="liblist" style="max-height:600px"></div>
-    <p class="small">同じ名前で効果が違うものは別々の行になり、「効果違い」と表示されます。</p>
   </section>
   <section class="panel">
     <h2>② 内容を変えて、まとめて適用</h2>
     <p class="hint" id="blEmpty" style="margin:0">左の一覧からリーダースキルを選んでください。</p>
     <div id="blForm" hidden>
       <div class="fields">
-        <label class="wide">リーダースキル名（変えると全員の名前が変わります）<input id="blName"></label>
+        <label class="wide">リーダースキル名<input id="blName"></label>
         <label class="wide">説明（ゲーム内表示用）<textarea id="blDesc"></textarea></label>
       </div>
-      <label style="margin-top:8px"><input type="checkbox" id="blAuto">説明文を効果から自動で作る（倍率を変えると説明の数字も一緒に変わります）</label>
+      <label style="margin-top:8px"><input type="checkbox" id="blAuto">説明文を効果から自動で作る</label>
       <div id="blEffects"></div>
       <div class="actions"><button class="add" data-add="bulk" type="button">＋ 効果を追加</button><button class="sub" id="blGen" type="button">効果から説明文を自動生成</button></div>
       <div class="lib">
         <h3>適用するモンスター（<span id="blCount"></span>）</h3>
         <div class="actions" style="margin-bottom:6px"><button class="sub" id="blAll" type="button" style="padding:5px 9px">全員を選ぶ</button><button class="sub" id="blNone" type="button" style="padding:5px 9px">全員を外す</button></div>
         <div id="blMembers"></div>
-        <p class="small">チェックを外したモンスターは変更されず、元のリーダースキルのまま残ります。</p>
       </div>
       <div class="actions" style="margin-top:14px"><button id="blApply" type="button">適用</button><span class="notice" id="blNotice"></span></div>
     </div>
@@ -313,7 +346,6 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
   <section class="panel full">
     <h2>書き出し</h2>
     <div class="actions"><button type="button" data-savedb="1">monsters.js を保存（全モンスター）</button><span class="unsaved bulkState"></span><span class="notice" id="blSaveNotice"></span></div>
-    <p class="hint" style="margin:0">「適用」しただけではファイルは変わりません。保存して js/data/monsters.js と置き換えると反映されます（個別編集タブの保存と同じファイルです）。</p>
   </section>
 </div>
 </div>
@@ -322,7 +354,7 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
 <div id="tabStats" hidden>
 <div class="grid">
   <section class="panel full">
-    <h2>ステータス一覧（数字を直接書き換えられます）</h2>
+    <h2>ステータス一覧</h2>
     <p class="notice" id="stLoad"></p>
     <div class="filters">
       <label>並び順<select id="stSort"></select></label>
@@ -330,11 +362,10 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
       <label>属性<select id="stAttr"></select></label>
       <label>★<select id="stRarity"></select></label>
       <label>タイプ<select id="stType"></select></label>
-      <label style="flex:2;min-width:200px">絞り込み<input id="stSearch" placeholder="ID・名前・スキル名（例: フシギ / 120）"></label>
+      <label style="flex:2;min-width:200px">絞り込み<input id="stSearch" placeholder="ID・名前・スキル名"></label>
     </div>
     <p class="small" id="stInfo" style="margin:0 0 8px"></p>
     <div class="stwrap"><table class="sttable" id="stTable"></table></div>
-    <p class="small">列の見出しをクリックでも並べ替えできます。変更した欄は黄色になります。Enter／↑↓で上下の欄に移動できます。ここで編集する数字は「最大Lvのときの値」です（Lv1の値は変更されません）。</p>
     <div class="actions" style="margin-top:12px"><button type="button" data-savedb="1">monsters.js を保存（全モンスター）</button><span class="unsaved bulkState"></span><span class="notice" id="stSaveNotice"></span></div>
   </section>
 </div>
@@ -386,24 +417,24 @@ const typeF = (key,label)=>[key,label,'type'];
 const activeTemplates = {
   damageAll:{label:'敵に固定ダメージ',data:{type:'damageAll',target:'all',value:2000},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','ダメージ')]},
   damageSelfAtkMult:{label:'自分の攻撃力×倍率の属性ダメージ',data:{type:'damageSelfAtkMult',target:'all',value:10,attr:'fire'},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','倍率'),attrF('attr','攻撃の属性')]},
-  damageAttrAtkMult:{label:'○属性の攻撃力×倍率の属性ダメージ',data:{type:'damageAttrAtkMult',target:'all',value:10,srcAttr:'fire',attr:'fire'},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','倍率'),attrF('srcAttr','参照する味方の属性（その属性の攻撃力合計）'),attrF('attr','攻撃の属性')]},
+  damageAttrAtkMult:{label:'○属性の攻撃力×倍率の属性ダメージ',data:{type:'damageAttrAtkMult',target:'all',value:10,srcAttr:'fire',attr:'fire'},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','倍率'),attrF('srcAttr','参照する味方の属性'),attrF('attr','攻撃の属性')]},
   damagePartyAtkMult:{label:'味方全員の攻撃力合計×倍率',data:{type:'damagePartyAtkMult',target:'all',value:10,attr:'fire'},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','倍率'),attrF('attr','攻撃の属性')]},
-  atkBuff:{label:'攻撃エンハンス',data:{type:'atkBuff',attr:'water',monType:'',value:1.5,turns:1},fields:[['attr','属性（指定なし=全属性）','attrAny'],typeF('monType','タイプ（空欄=指定なし）'),numF('value','攻撃倍率'),numF('turns','ターン数')]},
-  selfAtkBuff:{label:'自己エンハンス（自分／隣／リーダー等の攻撃力を○ターン○倍）',data:{type:'selfAtkBuff',target:'self',value:2,turns:1},fields:[['target','かける相手','select','self:自分|leader:リーダー（自分以外）|friend:フレンド（自分以外）|leaderFriend:リーダーとフレンド（自分以外）|left:左隣|right:右隣|adjacent:両隣（左右）|subs:サブ4匹全員（自分以外）'],['includeSelf','自分も一緒にかける（「自分と両隣」など。「自分」を選んだ時は不要）','bool'],numF('value','攻撃倍率（その相手だけ）'),numF('turns','ターン数')]},
+  atkBuff:{label:'攻撃エンハンス',data:{type:'atkBuff',attr:'water',monType:'',value:1.5,turns:1},fields:[['attr','属性','attrAny'],typeF('monType','タイプ'),numF('value','攻撃倍率'),numF('turns','ターン数')]},
+  selfAtkBuff:{label:'自己エンハンス',data:{type:'selfAtkBuff',target:'self',value:2,turns:1},fields:[['target','かける相手','select','self:自分|leader:リーダー（自分以外）|friend:フレンド（自分以外）|leaderFriend:リーダーとフレンド（自分以外）|left:左隣|right:右隣|adjacent:両隣（左右）|subs:サブ4匹全員（自分以外）'],['includeSelf','自分も一緒にかける','bool'],numF('value','攻撃倍率（その相手だけ）'),numF('turns','ターン数')]},
   noFallBuff:{label:'○ターンの間、落ちコンなし',data:{type:'noFallBuff',turns:3},fields:[numF('turns','ターン数')]},
   absorbVoid:{label:'○ターンの間、属性吸収を無効化',data:{type:'absorbVoid',turns:3},fields:[numF('turns','ターン数')]},
-  attrChange:{label:'属性を○ターン○属性に変化（自分／隣／リーダー等）',data:{type:'attrChange',target:'self',attr:'fire',turns:3},fields:[['target','かける相手','select','self:自分|leader:リーダー（自分以外）|friend:フレンド（自分以外）|leaderFriend:リーダーとフレンド（自分以外）|left:左隣|right:右隣|adjacent:両隣（左右）|subs:サブ4匹全員（自分以外）'],['includeSelf','自分も一緒にかける（「自分と両隣」など。「自分」を選んだ時は不要）','bool'],['attr','変化先の属性（副属性は消えて単属性になる）','select','fire:火|water:水|wood:木|light:光|dark:闇|random:ランダム（今の属性以外から1つ）'],numF('turns','ターン数')]},
-  randomEvent:{label:'何かが起こる（下のパターンからランダムで1つ）',data:{type:'randomEvent',options:[
+  attrChange:{label:'属性を○ターン○属性に変化',data:{type:'attrChange',target:'self',attr:'fire',turns:3},fields:[['target','かける相手','select','self:自分|leader:リーダー（自分以外）|friend:フレンド（自分以外）|leaderFriend:リーダーとフレンド（自分以外）|left:左隣|right:右隣|adjacent:両隣（左右）|subs:サブ4匹全員（自分以外）'],['includeSelf','自分も一緒にかける','bool'],['attr','変化先の属性','select','fire:火|water:水|wood:木|light:光|dark:闇|random:ランダム'],numF('turns','ターン数')]},
+  randomEvent:{label:'何かが起こる',data:{type:'randomEvent',options:[
     {desc:'',effects:[{key:'selfAtkBuff',data:{type:'selfAtkBuff',target:'adjacent',includeSelf:true,value:1.5,turns:7}}]},
     {desc:'',effects:[{key:'selfAtkBuff',data:{type:'selfAtkBuff',target:'adjacent',includeSelf:true,value:2,turns:7}}]},
     {desc:'',effects:[{key:'recMult',data:{type:'recMult',turns:7,value:2}}]}]},fields:[]},
-  delayedEffect:{label:'予告（○ターン後に、下の効果が発動）',data:{type:'delayedEffect',turns:3,options:[{desc:'',effects:[{key:'absorbVoid',data:{type:'absorbVoid',turns:2}}]}]},fields:[numF('turns','何ターン後に発動するか')]},
-  defenseDown:{label:'敵の防御力を○ターン○%ダウン',data:{type:'defenseDown',target:'all',value:0.5,turns:1},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','ダウン率（50%=0.5）'),numF('turns','ターン数')]},
+  delayedEffect:{label:'予告',data:{type:'delayedEffect',turns:3,options:[{desc:'',effects:[{key:'absorbVoid',data:{type:'absorbVoid',turns:2}}]}]},fields:[numF('turns','何ターン後に発動するか')]},
+  defenseDown:{label:'敵の防御力を○ターン○%ダウン',data:{type:'defenseDown',target:'all',value:0.5,turns:1},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','ダウン率'),numF('turns','ターン数')]},
   enemyAttrChange:{label:'○ターンの間、敵全体が○属性に変化',data:{type:'enemyAttrChange',turns:1,attr:'wood'},fields:[numF('turns','ターン数'),['attr','属性','select','fire:火|water:水|wood:木|light:光|dark:闇']]},
-  selfDamage:{label:'【自傷系】HPを減らす',data:{type:'selfDamage',mode:'percent',value:0.2},fields:[['mode','種類','select','percent:最大HPの○%減少|toOne:HPが1になる'],numF('value','減少割合（20%=0.2。「HPが1になる」の時は無視）')]},
-  heal:{label:'最大HP割合を回復',data:{type:'heal',value:0.2},fields:[numF('value','割合（20%=0.2）')]},
+  selfDamage:{label:'【自傷系】HPを減らす',data:{type:'selfDamage',mode:'percent',value:0.2},fields:[['mode','種類','select','percent:最大HPの○%減少|toOne:HPが1になる'],numF('value','減少割合')]},
+  heal:{label:'最大HP割合を回復',data:{type:'heal',value:0.2},fields:[numF('value','割合')]},
   orbChangeRandom:{label:'ランダムにドロップ生成',data:{type:'orbChangeRandom',attr:'light',count:3},fields:[attrF('attr','生成属性'),numF('count','個数')]},
-  orbChangeLine:{label:'列を変換',data:{type:'orbChangeLine',dir:'row',index:0,count:1,attr:'fire'},fields:[['dir','方向','select','row:横（行）|col:縦（列）'],numF('index','開始位置（横=上から0〜4／縦=左から0〜5）'),numF('count','列数（1〜）'),attrF('attr','属性')]},
+  orbChangeLine:{label:'列を変換',data:{type:'orbChangeLine',dir:'row',index:0,count:1,attr:'fire'},fields:[['dir','方向','select','row:横（行）|col:縦（列）'],numF('index','開始位置'),numF('count','列数（1〜）'),attrF('attr','属性')]},
   orbChangeCross:{label:'十字の形に生成',data:{type:'orbChangeCross',row:1,col:1,attr:'fire'},fields:[numF('row','中心の行（0〜4）'),numF('col','中心の列（0〜5）'),attrF('attr','属性')]},
   orbChangeReverseL:{label:'左上に逆L字で生成',data:{type:'orbChangeReverseL',attr:'wood'},fields:[attrF('attr','属性')]},
   orbChange5ColorHeal:{label:'全ドロップを5属性＋回復に変化',data:{type:'orbChange5ColorHeal'},fields:[]},
@@ -412,22 +443,22 @@ const activeTemplates = {
   orbUnlock:{label:'ロックを解除',data:{type:'orbUnlock',target:'all'},fields:[['target','対象のドロップ','select','all:全ドロップ|attrs:下で選んだ色のドロップ'],['orb_fire','火ドロップ','bool'],['orb_water','水ドロップ','bool'],['orb_wood','木ドロップ','bool'],['orb_light','光ドロップ','bool'],['orb_dark','闇ドロップ','bool'],['orb_heal','回復ドロップ','bool'],['orb_ojama','お邪魔ドロップ','bool'],['orb_poison','毒ドロップ','bool']]},
   orbLock:{label:'ドロップをロックする',data:{type:'orbLock',target:'attrs',orb_fire:true},fields:[['target','対象のドロップ','select','all:全ドロップ|attrs:下で選んだ色のドロップ'],['orb_fire','火ドロップ','bool'],['orb_water','水ドロップ','bool'],['orb_wood','木ドロップ','bool'],['orb_light','光ドロップ','bool'],['orb_dark','闇ドロップ','bool'],['orb_heal','回復ドロップ','bool'],['orb_ojama','お邪魔ドロップ','bool'],['orb_poison','毒ドロップ','bool']]},
   enemyDelay:{label:'敵の行動を遅延',data:{type:'enemyDelay',target:'all',turns:1},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('turns','ターン')]},
-  dmgReductionBuff:{label:'○ターンの間、ダメージを○%軽減',data:{type:'dmgReductionBuff',turns:1,value:0.5},fields:[numF('turns','ターン数'),numF('value','軽減率（50%=0.5、100%=1）')]},
-  recMult:{label:'○ターンの間、回復力が○倍',data:{type:'recMult',turns:1,value:0},fields:[numF('turns','ターン数'),numF('value','回復力の倍率（0=回復できない／2=2倍／0.5=半分）')]},
-  moveTimeBuff:{label:'○ターンの間、操作時間を○秒延長＋○倍',data:{type:'moveTimeBuff',turns:1,seconds:2,mult:1},fields:[numF('turns','ターン数'),numF('mult','操作時間の倍率（1=変えない／1.5=1.5倍／0.5=半分）'),numF('seconds','延長する秒数（短縮はマイナス、0=変えない）')]},
+  dmgReductionBuff:{label:'○ターンの間、ダメージを○%軽減',data:{type:'dmgReductionBuff',turns:1,value:0.5},fields:[numF('turns','ターン数'),numF('value','軽減率')]},
+  recMult:{label:'○ターンの間、回復力が○倍',data:{type:'recMult',turns:1,value:0},fields:[numF('turns','ターン数'),numF('value','回復力の倍率')]},
+  moveTimeBuff:{label:'○ターンの間、操作時間を○秒延長＋○倍',data:{type:'moveTimeBuff',turns:1,seconds:2,mult:1},fields:[numF('turns','ターン数'),numF('mult','操作時間の倍率'),numF('seconds','延長する秒数')]},
   allAttackBuff:{label:'○ターンの間、敵全体に攻撃',data:{type:'allAttackBuff',turns:1},fields:[numF('turns','ターン数')]},
-  orbSpawnBoost:{label:'○ターンの間、○ドロップが落ちやすくなる（目覚め）',data:{type:'orbSpawnBoost',attr:'fire',rate:0.15,turns:5},fields:[['attr','落ちやすくする色','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒（効果中だけ落ちてくる）|ojama:お邪魔（効果中だけ落ちてくる）'],numF('rate','上昇率（本家の「少し落ちやすい」=15%=0.15。毒・お邪魔はこの確率で落ちてくる）'),numF('turns','ターン数')]},
-  orbSpawnBoost2:{label:'○ターンの間、2色のドロップが落ちやすくなる（2色目覚め）',data:{type:'orbSpawnBoost2',attr:'fire',rate:0.1,attr2:'water',rate2:0.1,turns:5},fields:[['attr','1色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒（効果中だけ落ちてくる）|ojama:お邪魔（効果中だけ落ちてくる）'],numF('rate','1色目の上昇率（10%=0.1）'),['attr2','2色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒（効果中だけ落ちてくる）|ojama:お邪魔（効果中だけ落ちてくる）'],numF('rate2','2色目の上昇率（10%=0.1）'),numF('turns','ターン数')]},
+  orbSpawnBoost:{label:'○ターンの間、○ドロップが落ちやすくなる（目覚め）',data:{type:'orbSpawnBoost',attr:'fire',rate:0.15,turns:5},fields:[['attr','落ちやすくする色','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒|ojama:お邪魔'],numF('rate','上昇率'),numF('turns','ターン数')]},
+  orbSpawnBoost2:{label:'○ターンの間、2色のドロップが落ちやすくなる（2色目覚め）',data:{type:'orbSpawnBoost2',attr:'fire',rate:0.1,attr2:'water',rate2:0.1,turns:5},fields:[['attr','1色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒|ojama:お邪魔'],numF('rate','1色目の上昇率'),['attr2','2色目','select','fire:火|water:水|wood:木|light:光|dark:闇|heal:回復|poison:毒|ojama:お邪魔'],numF('rate2','2色目の上昇率'),numF('turns','ターン数')]},
   damageHalfHp:{label:'敵のHPを半分にする',data:{type:'damageHalfHp'},fields:[]},
-  timeStop:{label:'○秒間、時を止める',data:{type:'timeStop',seconds:5},fields:[numF('seconds','時間停止の秒数（0.5など小数もOK。時計の針・カチカチ音・演出の長さもこの秒数に合わせて変わる）')]},
-  transformRandom:{label:'ランダムで他のモンスターに変身',data:{type:'transformRandom',ids:[1,8]},fields:[['ids','変身先のモンスターID（カンマ区切り。例: 1,8 → フシギダネかカメールのどれかに変身）','idlist'],['showInZukan','🔍 図鑑・長押しステータスで、変身先のモンスターの詳細を見られるようにする（変身できるモンスターのLvで表示）','bool']]},
-  bindRecover:{label:'バインドを○ターン回復',data:{type:'bindRecover',turns:1},fields:[numF('turns','回復するターン数（大きい数で全回復）')]},
-  roulette:{label:'○ターンの間、ルーレットを○つ生成',data:{type:'roulette',turns:3,count:3,sec:'1'},fields:[numF('turns','ターン数'),numF('count','ルーレットの数（盤面のランダムなマスに生成）'),['sec','ルーレットの速さ（針が1周する時間。1周するたびにドロップが 火→水→木→光→闇→回復 の順に変化）','select','2:2秒（低速ルーレット）|1:1秒（ルーレット）|0.5:0.5秒（高速ルーレット）|0.2:0.2秒（超高速ルーレット）']]},
+  timeStop:{label:'○秒間、時を止める',data:{type:'timeStop',seconds:5},fields:[numF('seconds','時間停止の秒数')]},
+  transformRandom:{label:'ランダムで他のモンスターに変身',data:{type:'transformRandom',ids:[1,8]},fields:[['ids','変身先のモンスターID','idlist'],['showInZukan','🔍 図鑑・長押しステータスで、変身先のモンスターの詳細を見られるようにする','bool']]},
+  bindRecover:{label:'バインドを○ターン回復',data:{type:'bindRecover',turns:1},fields:[numF('turns','回復するターン数')]},
+  roulette:{label:'○ターンの間、ルーレットを○つ生成',data:{type:'roulette',turns:3,count:3,sec:'1'},fields:[numF('turns','ターン数'),numF('count','ルーレットの数'),['sec','ルーレットの速さ','select','2:2秒（低速ルーレット）|1:1秒（ルーレット）|0.5:0.5秒（高速ルーレット）|0.2:0.2秒']]},
   custom:{label:'カスタムJSON',data:{type:'note'},fields:[['$json','効果JSON','json']]}
 };
 // 「攻撃倍率」か「ダメージ軽減」かを選べる条件付き効果
 const effSel=['type','効果','select','atk:攻撃倍率|dmgReduction:ダメージ軽減'];
-const effVal=numF('value','効果値（攻撃倍率、または軽減率 35%=0.35）');
+const effVal=numF('value','効果値');
 const isAtkOrRed=e=>e.type==='atk'||e.type==='dmgReduction';
 // 攻撃倍率・ダメージ軽減・コンボ加算：0や空欄は保存しない（攻撃倍率が空で軽減／加算だけある時は1倍）
 const cleanEff = d=>{
@@ -458,48 +489,48 @@ const leaderTemplates = {
   attrHp:{label:'属性のHP倍率',data:{type:'hp',attr:'fire',value:1.5},fields:[attrF('attr','属性'),numF('value','HP倍率')]},
   typeHp:{label:'タイプのHP倍率',data:{type:'hp',condition:'type',attr:'かいふく',value:1.5},fields:[typeF('attr','対象タイプ'),numF('value','HP倍率')]},
   allHp:{label:'全属性のHP倍率',data:{type:'hp',value:1.2},fields:[numF('value','HP倍率')]},
-  allStatAll:{label:'全パラメータ倍率',data:{type:'allStat',value:1.5},fields:[numF('value','全パラメータ倍率（HP・攻撃・回復力が全部この倍率）')]},
+  allStatAll:{label:'全パラメータ倍率',data:{type:'allStat',value:1.5},fields:[numF('value','全パラメータ倍率')]},
   attrAllStat:{label:'属性の全パラメータ倍率',data:{type:'allStat',attr:'light',value:1.2},fields:[attrF('attr','属性'),numF('value','全パラメータ倍率')]},
   typeAllStat:{label:'タイプの全パラメータ倍率',data:{type:'allStat',condition:'type',attr:'かいふく',value:1.5},fields:[typeF('attr','対象タイプ'),numF('value','全パラメータ倍率')]},
   attrRec:{label:'属性の回復力倍率',data:{type:'rec',attr:'light',value:1.5},fields:[attrF('attr','属性'),numF('value','回復力倍率')]},
   typeRec:{label:'タイプの回復力倍率',data:{type:'rec',condition:'type',attr:'かいふく',value:2},fields:[typeF('attr','対象タイプ'),numF('value','回復力倍率')]},
   allRec:{label:'全属性の回復力倍率',data:{type:'rec',value:1.5},fields:[numF('value','回復力倍率')]},
-  dmgReduction:{label:'ダメージ軽減',data:{type:'dmgReduction',value:0.35},fields:[numF('value','軽減率（35%=0.35）')],match:e=>e.type==='dmgReduction'&&!e.condition&&!e.attr},
-  dmgReductionAttr:{label:'○属性から受けるダメージを○%軽減',data:{type:'dmgReduction',attr:'fire',value:0.3},fields:[['attr','属性','select','fire:火|water:水|wood:木|light:光|dark:闇'],numF('value','軽減率（30%=0.3）')],match:e=>e.type==='dmgReduction'&&!e.condition&&!!e.attr},
-  attrCombos:{label:'○属性ドロップの○コンボ以上で',data:{type:'atk',condition:'attrCombos',attr:'light',count:2,value:2},fields:[attrF('attr','属性（火・水・木・光・闇・回復・毒・お邪魔）'),numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  combo:{label:'○コンボ以上で',data:{type:'atk',condition:'combo',count:7,value:2},fields:[numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  orbConnect:{label:'属性を○個以上つなげて',data:{type:'atk',condition:'orbConnect',attr:'fire',count:5,value:2},fields:[attrF('attr','属性（1つ目）'),['attr2','同時につなげる2つ目の属性（指定なし＝1属性のみ）','attrAny'],numF('count','必要個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  hpCond:{label:'HP○%以上／以下で',data:{type:'atk',condition:'hpAbove',threshold:0.8,value:2},fields:[['condition','HPの条件','select','hpAbove:HP○%以上|hpBelow:HP○%以下'],numF('threshold','HP割合（80%=0.8）'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')],match:e=>isAtkOrRed(e)&&['hpAbove','hpBelow'].includes(e.condition)},
-  colorCountCond:{label:'○色以上同時に消すと',data:{type:'atk',condition:'colorCount',count:4,value:2},fields:[numF('count','必要な色数（火・水・木・光・闇のうち3個以上消した色の数。2〜5）'),['needHeal','回復ドロップも消すことが必要（5色＋回復など）','bool'],numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')],match:e=>isAtkOrRed(e)&&(e.condition==='colorCount'||e.condition==='fourColors')},
-  colorCountHealCond:{label:'回復も数えて○色以上同時に消すと',data:{type:'atk',condition:'colorCountHeal',count:5,value:2},fields:[numF('count','必要な色数（回復も1色に数える。2〜6　※6＝5色＋回復）'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')],match:e=>isAtkOrRed(e)&&e.condition==='colorCountHeal'},
-  colorRampCond:{label:'色が増えるほど攻撃倍率アップ',data:{type:'atk',condition:'colorRamp',count:3,healCounts:true,value:2,maxValue:4},fields:[numF('count','最低限必要な色数（この色数で「最低倍率」）'),['healCounts','回復も1色に数える（ONなら最大＝5色＋回復／OFFなら最大＝5色）','bool'],numF('value','最低倍率（最低色数のとき）'),numF('maxValue','最大倍率（最大の色数のとき。間は色数に応じて段階的に上がる）'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')],match:e=>e.type==='atk'&&e.condition==='colorRamp'},
-  remainingCond:{label:'残りドロップ○個以下で',data:{type:'atk',condition:'remainingOrbs',threshold:3,value:4},fields:[numF('threshold','残りドロップ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')],match:e=>isAtkOrRed(e)&&e.condition==='remainingOrbs'},
-  crossCond:{label:'十字消しで',data:{type:'atk',condition:'cross',value:2},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),['exponential','十字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>isAtkOrRed(e)&&e.condition==='cross'&&!e.shapeAttr},
-  hpFullAtk:{label:'HP満タンで',data:{type:'atk',condition:'hpFull',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')]},
-  lShapeAtk:{label:'L字消しで',data:{type:'atk',condition:'lShapes',value:1.2},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),['exponential','L字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>e.type==='atk'&&e.condition==='lShapes'&&!e.shapeAttr},
-  crossAttrCond:{label:'○ドロップの十字消しで',data:{type:'atk',condition:'cross',shapeAttr:'fire',value:2},fields:[attrF('shapeAttr','属性（この属性のドロップで十字を作ると発動）'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),['exponential','十字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>isAtkOrRed(e)&&e.condition==='cross'&&!!e.shapeAttr},
-  lShapeAttrAtk:{label:'○ドロップのL字消しで',data:{type:'atk',condition:'lShapes',shapeAttr:'fire',value:2},fields:[attrF('shapeAttr','属性（この属性のドロップでL字を作ると発動）'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),['exponential','L字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>e.type==='atk'&&e.condition==='lShapes'&&!!e.shapeAttr},
-  skillUsedAtk:{label:'スキル使用時に',data:{type:'atk',condition:'skillUsed',value:1.3},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')]},
-  poisonAtk:{label:'毒ドロップを消して',data:{type:'atk',condition:'poison',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  exact4Atk:{label:'ちょうど4個消しで',data:{type:'atk',condition:'exact4',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),['exponential','4個消しの数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')]},
-  eraseAttrAtk:{label:'○属性を消す度に',data:{type:'atk',condition:'eraseAttr',attr:'fire',value:1.2},fields:[attrF('attr','属性（この属性のドロップを消すたびに倍率が重なる）'),numF('value','攻撃倍率（1回ごと）'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  eraseAnyAtk:{label:'ドロップを消す度に',data:{type:'atk',condition:'eraseAny',value:1.2},fields:[numF('value','攻撃倍率（1回ごと）'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）'),numF('comboAdd','コンボ加算')]},
-  exactCountAtk:{label:'属性をちょうど○個消して',data:{type:'atk',condition:'exactCount',attr:'fire',count:4,value:2},fields:[attrF('attr','属性'),numF('count','ちょうどの個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率（空欄=なし。攻撃と同じ倍率なら同じ数を入れる）'),numF('reduce','ダメージ軽減（35%=0.35）')]},
+  dmgReduction:{label:'ダメージ軽減',data:{type:'dmgReduction',value:0.35},fields:[numF('value','軽減率')],match:e=>e.type==='dmgReduction'&&!e.condition&&!e.attr},
+  dmgReductionAttr:{label:'○属性から受けるダメージを○%軽減',data:{type:'dmgReduction',attr:'fire',value:0.3},fields:[['attr','属性','select','fire:火|water:水|wood:木|light:光|dark:闇'],numF('value','軽減率')],match:e=>e.type==='dmgReduction'&&!e.condition&&!!e.attr},
+  attrCombos:{label:'○属性ドロップの○コンボ以上で',data:{type:'atk',condition:'attrCombos',attr:'light',count:2,value:2},fields:[attrF('attr','属性'),numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  combo:{label:'○コンボ以上で',data:{type:'atk',condition:'combo',count:7,value:2},fields:[numF('count','必要コンボ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  orbConnect:{label:'属性を○個以上つなげて',data:{type:'atk',condition:'orbConnect',attr:'fire',count:5,value:2},fields:[attrF('attr','属性（1つ目）'),['attr2','同時につなげる2つ目の属性','attrAny'],numF('count','必要個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  hpCond:{label:'HP○%以上／以下で',data:{type:'atk',condition:'hpAbove',threshold:0.8,value:2},fields:[['condition','HPの条件','select','hpAbove:HP○%以上|hpBelow:HP○%以下'],numF('threshold','HP割合'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')],match:e=>isAtkOrRed(e)&&['hpAbove','hpBelow'].includes(e.condition)},
+  colorCountCond:{label:'○色以上同時に消すと',data:{type:'atk',condition:'colorCount',count:4,value:2},fields:[numF('count','必要な色数'),['needHeal','回復ドロップも消すことが必要（5色＋回復など）','bool'],numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')],match:e=>isAtkOrRed(e)&&(e.condition==='colorCount'||e.condition==='fourColors')},
+  colorCountHealCond:{label:'回復も数えて○色以上同時に消すと',data:{type:'atk',condition:'colorCountHeal',count:5,value:2},fields:[numF('count','必要な色数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')],match:e=>isAtkOrRed(e)&&e.condition==='colorCountHeal'},
+  colorRampCond:{label:'色が増えるほど攻撃倍率アップ',data:{type:'atk',condition:'colorRamp',count:3,healCounts:true,value:2,maxValue:4},fields:[numF('count','最低限必要な色数'),['healCounts','回復も1色に数える','bool'],numF('value','最低倍率（最低色数のとき）'),numF('maxValue','最大倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')],match:e=>e.type==='atk'&&e.condition==='colorRamp'},
+  remainingCond:{label:'残りドロップ○個以下で',data:{type:'atk',condition:'remainingOrbs',threshold:3,value:4},fields:[numF('threshold','残りドロップ数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')],match:e=>isAtkOrRed(e)&&e.condition==='remainingOrbs'},
+  crossCond:{label:'十字消しで',data:{type:'atk',condition:'cross',value:2},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),['exponential','十字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>isAtkOrRed(e)&&e.condition==='cross'&&!e.shapeAttr},
+  hpFullAtk:{label:'HP満タンで',data:{type:'atk',condition:'hpFull',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')]},
+  lShapeAtk:{label:'L字消しで',data:{type:'atk',condition:'lShapes',value:1.2},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),['exponential','L字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>e.type==='atk'&&e.condition==='lShapes'&&!e.shapeAttr},
+  crossAttrCond:{label:'○ドロップの十字消しで',data:{type:'atk',condition:'cross',shapeAttr:'fire',value:2},fields:[attrF('shapeAttr','属性'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),['exponential','十字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>isAtkOrRed(e)&&e.condition==='cross'&&!!e.shapeAttr},
+  lShapeAttrAtk:{label:'○ドロップのL字消しで',data:{type:'atk',condition:'lShapes',shapeAttr:'fire',value:2},fields:[attrF('shapeAttr','属性'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),['exponential','L字の数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')],match:e=>e.type==='atk'&&e.condition==='lShapes'&&!!e.shapeAttr},
+  skillUsedAtk:{label:'スキル使用時に',data:{type:'atk',condition:'skillUsed',value:1.3},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')]},
+  poisonAtk:{label:'毒ドロップを消して',data:{type:'atk',condition:'poison',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  exact4Atk:{label:'ちょうど4個消しで',data:{type:'atk',condition:'exact4',value:1.5},fields:[numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),['exponential','4個消しの数だけ攻撃倍率を累乗','bool'],numF('comboAdd','コンボ加算')]},
+  eraseAttrAtk:{label:'○属性を消す度に',data:{type:'atk',condition:'eraseAttr',attr:'fire',value:1.2},fields:[attrF('attr','属性'),numF('value','攻撃倍率（1回ごと）'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  eraseAnyAtk:{label:'ドロップを消す度に',data:{type:'atk',condition:'eraseAny',value:1.2},fields:[numF('value','攻撃倍率（1回ごと）'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
+  exactCountAtk:{label:'属性をちょうど○個消して',data:{type:'atk',condition:'exactCount',attr:'fire',count:4,value:2},fields:[attrF('attr','属性'),numF('count','ちょうどの個数'),numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減')]},
   connectEachAtk:{label:'○個つなげて消す度に',data:{type:'atk',condition:'connectEach',attr:'fire',count:4,value:1.5,exponential:true},fields:[['attr','属性','attrAny'],numF('count','個数'),['exact','ちょうどの個数のみ','bool'],['exponential','条件の塊の数だけ倍率を累乗','bool'],numF('value','攻撃倍率'),numF('recValue','回復力倍率'),numF('reduce','ダメージ軽減'),numF('comboAdd','コンボ加算')]},
-  monCond:{label:'発動条件：指定のモンスターがリーダー/フレンドにいる場合（この下に並べた効果が条件つきになる）',data:{type:'monCond',ids:[6],pos:'either'},fields:[['ids','対象のモンスターID（例: 6。カンマ区切りで複数にすると、どれか1体いればOK）','idlist'],['pos','いる場所','select','either:リーダー/フレンドのどちらか|leader:リーダー|friend:フレンド']]},
-  spCapUp:{label:'SPの上限アップ',data:{type:'spCapUp',value:5},fields:[numF('value','SP上限の増加数（1〜10。10なら最大SP20。リーダーとフレンドは足し算で最大+10）')]},
-  spCharge:{label:'SPが溜まりやすくなる',data:{type:'spCharge',size:'small'},fields:[['size','効果','select','small:小（4コンボごとに1SP）|medium:中（3コンボごとに1SP）']]},
+  monCond:{label:'発動条件：指定のモンスターがリーダー/フレンドにいる場合',data:{type:'monCond',ids:[6],pos:'either'},fields:[['ids','対象のモンスターID','idlist'],['pos','いる場所','select','either:リーダー/フレンドのどちらか|leader:リーダー|friend:フレンド']]},
+  spCapUp:{label:'SPの上限アップ',data:{type:'spCapUp',value:5},fields:[numF('value','SP上限の増加数')]},
+  spCharge:{label:'SPが溜まりやすくなる',data:{type:'spCharge',size:'small'},fields:[['size','効果','select','small:小|medium:中']]},
   noDrop:{label:'落ちコンなし',data:{type:'noDrop',value:true},fields:[]},
   poisonImmune:{label:'毒ダメージを無効にする',data:{type:'poisonImmune',value:true},fields:[]},
-  moveTimeFixed:{label:'操作時間固定',data:{type:'moveTimeFixed',value:3000},fields:[numF('value','ミリ秒（3秒=3000）')]},
-  moveTimeAdd:{label:'操作時間を○秒延長／短縮',data:{type:'moveTimeAdd',value:1},fields:[numF('value','秒数（延長＝1、短縮＝-1。0.5などもOK。「操作時間固定」があればそちらが優先）')]},
+  moveTimeFixed:{label:'操作時間固定',data:{type:'moveTimeFixed',value:3000},fields:[numF('value','ミリ秒')]},
+  moveTimeAdd:{label:'操作時間を○秒延長／短縮',data:{type:'moveTimeAdd',value:1},fields:[numF('value','秒数')]},
   hpRecovery:{label:'消した時にHP回復',data:{type:'hpRecovery',value:0.2},fields:[numF('value','最大HP割合')]},
   rarityAllDiff:{label:'チームのレア度が全員違う場合、○が○倍',data:{type:'rarity',condition:'allDiff', hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','属性','attrAny'],typeF('monType','タイプ'),numF('value','倍率')]},
   rarityAllSame:{label:'チームのレア度が全員同じ場合、○が○倍',data:{type:'rarity',condition:'allSame', hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','属性','attrAny'],typeF('monType','タイプ'),numF('value','倍率')]},
   rarityTotalBelow:{label:'チームの総レア度が○以下の場合、○が○倍',data:{type:'rarity',condition:'totalBelow',threshold:20, hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','属性','attrAny'],typeF('monType','タイプ'),numF('threshold','総レア度'),numF('value','倍率')]},
   rarityTotalAbove:{label:'チームの総レア度が○以上の場合、○が○倍',data:{type:'rarity',condition:'totalAbove',threshold:30, hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','属性','attrAny'],typeF('monType','タイプ'),numF('threshold','総レア度'),numF('value','倍率')]},
   rarityCount:{label:'チームにレア度○のモンスターが○体以上いる場合、○が○倍',data:{type:'rarity',condition:'countAtLeast',rarity:5,count:3, hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','属性','attrAny'],typeF('monType','タイプ'),numF('rarity','レア度'),numF('count','体数'),numF('value','倍率')]},
-  rarityParty:{label:'チームにレア度○・○属性・○タイプのモンスターが○体以上いる場合、○が○倍（隠し効果・説明文なし）',data:{type:'rarity',condition:'partyCount',rarity:'',needAttr:'',needType:'',count:2, hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','強化する属性','attrAny'],typeF('monType','強化するタイプ'),numF('rarity','必要なレア度（空欄=問わない）'),['needAttr','必要な属性（指定なし=問わない）','attrAny'],typeF('needType','必要なタイプ（空欄=問わない）'),numF('count','必要な体数'),numF('value','倍率')]},
+  rarityParty:{label:'チームにレア度○・○属性・○タイプのモンスターが○体以上いる場合、○が○倍',data:{type:'rarity',condition:'partyCount',rarity:'',needAttr:'',needType:'',count:2, hp:true,atk:true,value:1.5},fields:[['hp','HP','bool'],['atk','攻撃力','bool'],['rec','回復力','bool'],['attr','強化する属性','attrAny'],typeF('monType','強化するタイプ'),numF('rarity','必要なレア度'),['needAttr','必要な属性','attrAny'],typeF('needType','必要なタイプ'),numF('count','必要な体数'),numF('value','倍率')]},
   expMult:{label:'リーダー/フレンドの時、貰える経験値が○倍',data:{type:'expMult',value:2},fields:[numF('value','経験値の倍率')]},
   coinMult:{label:'リーダー/フレンドの時、貰えるエナが○倍',data:{type:'coinMult',value:2},fields:[numF('value','エナの倍率')]},
   eggDropUp:{label:'リーダー/フレンドの時、タマゴドロップ率が○%UP',data:{type:'eggDropUp',value:10},fields:[numF('value','UPする%')]},
@@ -683,7 +714,7 @@ function fieldHtml(kind, i, f, data, extra=''){
   if(type==='type') return `<label>${label}<input ${at} list="typeList" value="${esc(val??'')}"></label>`;
   if(type==='select') return `<label>${label}<select ${at}>${choices.split('|').map(x=>{const[a,b]=x.split(':');return `<option value="${a}"${val===a?' selected':''}>${b}</option>`}).join('')}</select></label>`;
   if(type==='bool') return `<label><input type="checkbox" ${at}${val?' checked':''}>${label}</label>`;
-  if(type==='idlist') return `<label class="wide">${label}<input type="text" ${at} data-idlist="1" placeholder="例: 1,8" value="${esc(Array.isArray(val)?val.join(','):(val??''))}"><span class="small idnames"></span></label>`;
+  if(type==='idlist') return `<label class="wide">${label}<input type="text" ${at} data-idlist="1" value="${esc(Array.isArray(val)?val.join(','):(val??''))}"><span class="small idnames"></span></label>`;
   if(type==='json') return `<label class="wide">${label}<textarea ${at}>${esc(val)}</textarea></label>`;
   return `<label>${label}<input type="number" step="any" ${at} value="${esc(val??'')}"></label>`;
 }
@@ -691,7 +722,7 @@ function fieldHtml(kind, i, f, data, extra=''){
 function randomEventBody(i,e){
   const opts=e.data.options||(e.data.options=[]);
   const subTpls=Object.entries(activeTemplates).filter(([k])=>k!=='randomEvent'&&k!=='delayedEffect');
-  return `<div class="rand-ev"><p class="small">スキルを使うと、下のパターンのうち1つが同じ確率でランダムに起こります（他のモンスターのスキルを使うわけではありません）。スキル説明には「何かが起こる」と出ます。</p>`
+  return `<div class="rand-ev">`
   +opts.map((o,j)=>`<div class="rand-opt"><div class="effect-top"><b>パターン${j+1}</b><span style="flex:1"></span>
       <button class="remove" type="button" data-opt-del="${i}:${j}">このパターンを削除</button></div>`
     +o.effects.map((x,k)=>{
@@ -712,7 +743,7 @@ function delayedEventBody(i,e){
   const t=activeTemplates.delayedEffect;
   const subTpls=Object.entries(activeTemplates).filter(([k])=>!DELAY_NG_SUB.includes(k));
   return `<div class="fields">${t.fields.map(f=>fieldHtml('active',i,f,e.data)).join('')}</div>
-  <div class="rand-ev"><p class="small">スキルを使ってから上のターン数が経つと、下の効果が発動します（バインド回復など、このスキルの他の効果は、いつも通りすぐ起こります）。スキル説明には「【○ターン後に発動】…」と出て、ゲーム内で青文字になります。同じ予告をもう一度使うと、重ならずに残りターンが最初に戻ります。</p>
+  <div class="rand-ev">
   <div class="rand-opt">`
     +o.effects.map((x,k)=>{
       const tt=activeTemplates[x.key]; const ex=`data-opt="0" data-sub="${k}"`;
@@ -755,7 +786,7 @@ function renderEffects(kind){
     return `<div class="effect"><div class="effect-top">
       <select data-kind="${kind}" data-i="${i}" data-role="kind">${Object.entries(templates).map(([k,v])=>`<option value="${k}"${k===e.key?' selected':''}>${v.label}</option>`).join('')}</select>
       <button class="remove" type="button" data-kind="${kind}" data-i="${i}" data-role="remove">削除</button></div>
-      ${fields?`<div class="fields">${fields}</div>`:'<p class="small">追加設定はありません。</p>'}</div>`;
+      ${fields?`<div class="fields">${fields}</div>`:''}</div>`;
   }).join('');
   refreshIdNames();
 }

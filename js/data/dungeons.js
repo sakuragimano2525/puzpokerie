@@ -234,7 +234,7 @@ const DUNGEON_BGM = {
   "kourinj-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
   "rydie-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"},
   "under-boss": {"field":"under.mp3","boss":"asgore.mp3"},
-  "soph-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"},
+  "soph-boss": {"field":"riza.mp3","boss":"soph.mp3"},
   "kourink-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
   "kourinl-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"}
 };
@@ -36691,8 +36691,8 @@ const DUNGEON_DATA = {
             "drops": [
               {
                 "item": "fcoin",
-                "rate": 1,
-                "count": 3
+                "rate": 0.5,
+                "count": 1
               }
             ],
             "actions": [
@@ -36745,8 +36745,9 @@ const DUNGEON_DATA = {
                     "rate": 50
                   },
                   {
-                    "type": "status_shield",
-                    "turn": 1
+                    "type": "rec_down",
+                    "value": 0,
+                    "turn": 5
                   }
                 ]
               },
@@ -36840,8 +36841,8 @@ const DUNGEON_DATA = {
                 "skills": [
                   {
                     "type": "damage_ratio",
-                    "basis": "current",
-                    "rate": 99
+                    "basis": "max",
+                    "rate": 100
                   },
                   {
                     "type": "board_change",
@@ -36859,7 +36860,7 @@ const DUNGEON_DATA = {
                   {
                     "type": "time_reduce",
                     "seconds": 3,
-                    "turn": 3
+                    "turn": 5
                   }
                 ]
               },
@@ -36871,7 +36872,7 @@ const DUNGEON_DATA = {
                 "skills": [
                   {
                     "type": "damage_mult",
-                    "value": 1.2
+                    "value": 1.5
                   },
                   {
                     "type": "roulette",
@@ -36890,7 +36891,7 @@ const DUNGEON_DATA = {
                 "skills": [
                   {
                     "type": "damage_mult",
-                    "value": 1.2
+                    "value": 1.8
                   },
                   {
                     "type": "board_change",
@@ -36929,7 +36930,7 @@ const DUNGEON_DATA = {
               },
               {
                 "name": "かいりき",
-                "condition": "hp<=3%",
+                "condition": "hp<=10%",
                 "once": true,
                 "skills": [
                   {
@@ -37189,7 +37190,7 @@ const DUNGEON_DATA = {
       ]
     },
     "intrusion": {
-      "rate": 20,
+      "rate": 10,
       "monsters": [
         {
           "name": "ラッキー",
@@ -37200,19 +37201,13 @@ const DUNGEON_DATA = {
           "def": 7000,
           "turnInterval": 2,
           "size": "M",
-          "exp": 10000,
+          "exp": 20000,
           "coin": 100,
           "monsterDrop": {
             "enabled": true,
             "rate": 0.2
           },
-          "drops": [
-            {
-              "item": "fcoin",
-              "rate": 0.3,
-              "count": 1
-            }
-          ],
+          "drops": [],
           "actions": [
             {
               "name": "にげる",
@@ -38050,7 +38045,7 @@ const DUNGEON_DATA = {
             "img": "mp5001.png",
             "attr": "dark",
             "hp": 180000,
-            "atk": 1800,
+            "atk": 2000,
             "def": 1000,
             "turnInterval": 1,
             "size": "XL",
@@ -38064,7 +38059,7 @@ const DUNGEON_DATA = {
             "drops": [
               {
                 "item": "fcoin",
-                "rate": 1,
+                "rate": 0.1,
                 "count": 1
               }
             ],
@@ -41940,8 +41935,8 @@ const DUNGEON_DATA = {
           "name": "ネルギガンテ",
           "img": "mp5071.png",
           "attr": "dark",
-          "hp": 3500000,
-          "atk": 2700,
+          "hp": 4500000,
+          "atk": 6700,
           "def": 0,
           "turnInterval": 1,
           "size": "XL",
@@ -42280,8 +42275,8 @@ const DUNGEON_DATA = {
           "name": "ネルギガンテ",
           "img": "mp5071.png",
           "attr": "dark",
-          "hp": 3500000,
-          "atk": 2700,
+          "hp": 4500000,
+          "atk": 6700,
           "def": 0,
           "turnInterval": 1,
           "size": "XL",
@@ -54835,7 +54830,7 @@ const DUNGEON_DATA = {
             "exp": 25000,
             "coin": 500,
             "monsterDrop": {
-              "enabled": true,
+              "enabled": false,
               "rate": 0.01
             },
             "drops": [],
@@ -56824,7 +56819,7 @@ const DUNGEON_DATA = {
             "name": "ソフィー",
             "img": "mp5115.png",
             "attr": "wood",
-            "hp": 200000,
+            "hp": 210000,
             "atk": 8000,
             "def": 80000,
             "turnInterval": 2,
@@ -56902,6 +56897,10 @@ const DUNGEON_DATA = {
                     "type": "rec_down",
                     "value": 0,
                     "turn": 3
+                  },
+                  {
+                    "type": "status_shield",
+                    "turn": 99
                   }
                 ]
               }

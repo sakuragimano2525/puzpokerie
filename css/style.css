@@ -104,7 +104,8 @@ body {
   background:#000;
   display:flex; align-items:center; justify-content:center;
   height:100vh; height:var(--app-h, 100dvh); overflow:hidden;
-  font-family:'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  /* Noto Sans JP を最優先（Androidのダンジョン内と同じ見た目に、iPhone/PCでも揃える）。読み込めない時だけ端末のフォント */
+  font-family:'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Kaku Gothic ProN', sans-serif;
 }
 
 #start {

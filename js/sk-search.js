@@ -41,8 +41,8 @@
   const JP2ATTR = { '火': 'fire', '水': 'water', '木': 'wood', '光': 'light', '闇': 'dark', '回復': 'heal', '毒': 'poison', 'お邪魔': 'ojama' };
   // ドロップの絵（js/skill-text.js の ORB_IMG と同じ）。無いときは文字だけになる
   const ORB_IMG = { fire: '1.png', water: '2.png', wood: '3.png', light: '4.png', dark: '5.png', heal: '6.png', poison: '8.png', ojama: 'ojama.png' };
-  const TYPE_ORDER = ['バランス', 'こうげき', 'たいりょく', 'かいふく', '神秘'];
-  const TYPE_ICON = { 'たいりょく': 'typ1.png', 'こうげき': 'typ2.png', 'かいふく': 'typ3.png', 'バランス': 'typ4.png', '神秘': 'typ5.png' };
+  const TYPE_ORDER = ['バランス', 'こうげき', 'たいりょく', 'かいふく', '神秘', '悪魔', '神'];
+  const TYPE_ICON = { 'たいりょく': 'typ1.png', 'こうげき': 'typ2.png', 'かいふく': 'typ3.png', 'バランス': 'typ4.png', '神秘': 'typ5.png', '悪魔': 'typ6.png', '神': 'typ7.png' };
   const normAttr = a => JP2ATTR[a] || a;
   const pct = x => Math.round(Number(x) * 100);
   const fmtN = n => String(Math.round(n * 100) / 100);

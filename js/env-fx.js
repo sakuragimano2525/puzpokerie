@@ -846,7 +846,7 @@
     GR.set(k);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) RUNNERS.forEach(r => r.resume()); });
-  function start() { if (document.getElementById('game')) setInterval(poll, 250); }
+  function start() { if (document.getElementById('game')) { if (window.PowerSave) PowerSave.every(poll, 250, 1000, PowerSave.gameShown); else setInterval(poll, 250); } }   // バトル画面が出ていないときは間隔をあける（js/power-save.js）
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   window.EnvFx = {

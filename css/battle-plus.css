@@ -194,14 +194,14 @@
   position: absolute; inset: calc(-2% + 2px); border-radius: 2px; overflow: hidden;
 }
 .skill-ready .sr-shine::before {
-  content: ''; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 42%;
+  content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 42%;
   background: linear-gradient(105deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .7), rgba(255, 255, 255, 0));
-  transform: skewX(-18deg);
+  transform: translateX(-142.857%) skewX(-18deg);   /* 以前は left:-60%（親の幅基準）。幅42%なので自分の幅の -142.857% と同じ位置 */
   animation: srShine 3.2s ease-in-out infinite;
   animation-delay: var(--sr-phase, 0s);
 }
 @keyframes srBreathe { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
-@keyframes srShine   { 0% { left: -60%; } 38%, 100% { left: 135%; } }
+@keyframes srShine   { 0% { transform: translateX(-142.857%) skewX(-18deg); } 38%, 100% { transform: translateX(321.429%) skewX(-18deg); } }   /* left -60%→135% と同じ移動（transform なのでレイアウト計算が走らない） */
 
 
 /* 動きを減らす設定の端末では、脈打ち・回転・光の走りを止める（色と形はそのまま） */

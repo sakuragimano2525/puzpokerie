@@ -398,7 +398,9 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (want || sparks.length || intensity > 0)) { last = performance.now(); acc = 0; schedule(); }
   });
-  setInterval(poll, 150);
+  // 炎の時間帯を見る見張り。バトル画面が出ていないときは間隔をあける（バトル中は今までと同じ 150ms）→ js/power-save.js
+  if (window.PowerSave) PowerSave.every(poll, 150, 800, () => !!(forced || want || intensity > 0 || sparks.length || raf || PowerSave.gameShown()));
+  else setInterval(poll, 150);
 
   window.FireFrame = {
     cfg: CFG,

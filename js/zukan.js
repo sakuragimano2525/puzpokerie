@@ -257,7 +257,7 @@
   // ── ステータスのポップアップ ───────────────────────────────────
   const ATTR_IMG = { none: '0', fire: '1', water: '2', wood: '3', light: '4', dark: '5' };
   const ATTR_JP = { none: '無', fire: '火', water: '水', wood: '木', light: '光', dark: '闇' };
-  const TYPE_ICON = { 'たいりょく': 'typ1', 'こうげき': 'typ2', 'かいふく': 'typ3', 'バランス': 'typ4', '神秘': 'typ5' };
+  const TYPE_ICON = { 'たいりょく': 'typ1', 'こうげき': 'typ2', 'かいふく': 'typ3', 'バランス': 'typ4', '神秘': 'typ5', '悪魔': 'typ6', '神': 'typ7' };
   let infoOpenedAt = 0;
 
   function el(tag, cls, text) {

@@ -14,14 +14,14 @@ var __V="20261105";
 L("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",function(){L("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");});})();
 </script>
 <link rel="manifest" href="manifest.json">
-<!-- UIフォント（オフライン時は端末の丸ゴシックに自動で切り替わります） -->
+<!-- UIフォント（オフライン時は端末の丸ゴシックに自動で切り替わります）。Noto Sans JP＝ダンジョン内の文字用（iPhoneでもAndroidと同じ見た目にする） -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=20261114nolabel">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"></noscript>
+<link rel="stylesheet" href="css/style.css?v=20261129notosans">
 <link rel="stylesheet" href="css/ui.css?v=20261114capture">
-<link rel="stylesheet" href="css/battle-plus.css?v=20261114soulbar">
+<link rel="stylesheet" href="css/battle-plus.css?v=20261128ps">
 <link rel="stylesheet" href="css/landscape.css?v=20261114nolabel">
 <link rel="stylesheet" href="css/cutin.css?v=20261106e">
 <link rel="stylesheet" href="css/cutin-v2.css?v=20261107a">
@@ -834,11 +834,7 @@ L("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",function()
         <button class="te-attr-btn" data-attr="dark" aria-label="闇"><img src="5.png" alt="闇"></button>
       </div>
       <div id="te-type-filters">
-        <button class="te-type-btn" data-type="たいりょく" data-short="体" aria-label="たいりょく"><img src="typ1.png" alt="たいりょく" onerror="this.parentNode.classList.add('as-text')"></button>
-        <button class="te-type-btn" data-type="こうげき" data-short="攻" aria-label="こうげき"><img src="typ2.png" alt="こうげき" onerror="this.parentNode.classList.add('as-text')"></button>
-        <button class="te-type-btn" data-type="かいふく" data-short="回" aria-label="かいふく"><img src="typ3.png" alt="かいふく" onerror="this.parentNode.classList.add('as-text')"></button>
-        <button class="te-type-btn" data-type="バランス" data-short="バ" aria-label="バランス"><img src="typ4.png" alt="バランス" onerror="this.parentNode.classList.add('as-text')"></button>
-        <button class="te-type-btn" data-type="神秘" data-short="神" aria-label="神秘"><img src="typ5.png" alt="神秘" onerror="this.parentNode.classList.add('as-text')"></button>
+        <button class="te-type-open btn btn-sm" id="te-type-open" type="button" aria-haspopup="dialog"><span class="te-type-open-label">タイプ</span><span class="te-type-count" id="te-type-count"></span><svg class="ic"><use href="#i-down"/></svg></button>
       </div>
     </div>
     <div id="te-search-row">
@@ -1104,6 +1100,7 @@ L("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",function()
 
 <!-- 画面サイズ補正 / 全画面化 -->
 <script defer src="js/screen-fit.js?v=20261105"></script>
+<script defer src="js/power-save.js?v=20261128ps"></script>
 <!-- データ -->
 <script defer src="js/data/monsters.js?v=20261105"></script>
 <script defer src="js/data/dungeons.js?v=20261112chest"></script>
@@ -1127,10 +1124,10 @@ L("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",function()
 <script defer src="js/ryuseki.js?v=20261112f"></script>
 <script defer src="js/under-battle.js?v=20261125ub3"></script>
 <script defer src="js/under-intro.js?v=20261126ui1"></script>
-<script defer src="js/game.js?v=20261128eac"></script>
+<script defer src="js/game.js?v=20261128ps2"></script>
 <script defer src="js/hasunosora.js?v=20261112f"></script>
-<script defer src="js/hasu-petals.js?v=20261112petal"></script>
-<script defer src="js/env-fx.js?v=20261119env2"></script>
+<script defer src="js/hasu-petals.js?v=20261128ps"></script>
+<script defer src="js/env-fx.js?v=20261128ps"></script>
 <script defer src="js/audio-fast.js?v=20261114bgmios1"></script>
 <!-- マルチ：2人で盤面・敵・バフ/デバフを共有（game.js の変数を使うので game.js のあと） -->
 <script defer src="js/multi-share.js?v=20261128eac"></script>
@@ -1158,7 +1155,7 @@ L("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",function()
 <!-- スキル「敵全体が○属性に変化」（game.js の変数を使う） -->
 <script defer src="js/enemy-attr-change.js?v=20261128"></script>
 <script defer src="js/landscape.js?v=20261105"></script>
- <script defer src="js/fire-frame.js?v=20261105b"></script>
+ <script defer src="js/fire-frame.js?v=20261128ps"></script>
 <script defer src="js/preload.js?v=20261105"></script>
 </body>
 </html>

@@ -13041,6 +13041,76 @@ const MONSTER_DATA = {
   },
   5121: {
     id: 5121,
+    name: 'バネフルメン',
+    rarity: 2,
+    attr: 'water',
+    type: 'バランス',
+    maxLevel: 99,
+    baseExp: 15000,
+    stats: { hp: { min: 600, max: 3600 }, atk: { min: 600, max: 1800 }, rec: { min: 20, max: 100 } },
+    skill: { name: 'チェンジ・ザ・ワールド', sp: 4, desc: '9秒間、時を止める。', effects: [ { type: 'timeStop', seconds: 9 } ] },
+    leaderSkill: {
+      name: '氷鋒斧踏',
+      desc: '火属性から受けるダメージを20%軽減。\nバランスタイプの全パラメータが1.3倍。',
+      effects: [
+        { type: 'dmgReduction', attr: 'fire', value: 0.2 },
+        { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.3 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '火属性から受けるダメージを20%軽減。\nバランスタイプの全パラメータが1.4倍。',
+        effects: [
+          { type: 'dmgReduction', attr: 'fire', value: 0.2 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.4 }
+        ]
+      },
+      '5': {
+        desc: '火属性から受けるダメージを25%軽減。\nバランスタイプの全パラメータが1.4倍。',
+        effects: [
+          { type: 'dmgReduction', attr: 'fire', value: 0.25 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.4 }
+        ]
+      }
+    }
+  },
+  5122: {
+    id: 5122,
+    name: 'アルデンテー',
+    rarity: 2,
+    attr: 'dark',
+    type: 'バランス',
+    maxLevel: 99,
+    baseExp: 15000,
+    stats: { hp: { min: 600, max: 3400 }, atk: { min: 600, max: 1800 }, rec: { min: 20, max: 200 } },
+    skill: { name: 'ザ・フューチャー', sp: 5, desc: '12秒間、時を止める。', effects: [ { type: 'timeStop', seconds: 12 } ] },
+    leaderSkill: {
+      name: '氷鋒斧踏',
+      desc: '闇属性から受けるダメージを20%軽減。\nバランスタイプの全パラメータが1.3倍。',
+      effects: [
+        { type: 'dmgReduction', attr: 'dark', value: 0.2 },
+        { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.3 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '闇属性から受けるダメージを20%軽減。\nバランスタイプの全パラメータが1.4倍。',
+        effects: [
+          { type: 'dmgReduction', attr: 'dark', value: 0.2 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.4 }
+        ]
+      },
+      '5': {
+        desc: '闇属性から受けるダメージを20%軽減。\nバランスタイプの全パラメータが1.5倍。',
+        effects: [
+          { type: 'dmgReduction', attr: 'dark', value: 0.2 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.5 }
+        ]
+      }
+    }
+  },
+  5123: {
+    id: 5123,
     name: '新モンスター',
     rarity: 3,
     attr: 'fire',

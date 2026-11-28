@@ -688,27 +688,36 @@
 .te-attr-btn img, .iku-attr-btn img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; display: block; }
 .te-attr-btn:active, .iku-attr-btn:active { transform: translateY(2px); }
 #te-attr-filters:has(.active) .te-attr-btn:not(.active), #iku-attr-filters:has(.active) .iku-attr-btn:not(.active) { opacity: 0.45; }
-/* タイプ絞込み（属性の右）。属性5個＋タイプ5個が1行に収まるよう、画面が狭いときはボタンが縮む */
+/* タイプ絞込み（属性の右）。「タイプ」ボタンを押すと7タイプから選べるシートが出る */
 #te-filter-row { justify-content: flex-start; gap: 8px; }
-#te-attr-filters, #te-type-filters { display: flex; gap: 4px; align-items: center; min-width: 0; }
-#te-attr-filters { flex: 1 1 0; }
-#te-type-filters { flex: 1 1 0; padding-left: 8px; border-left: 2px solid var(--ink-3); }
-#te-attr-filters .te-attr-btn, #te-type-filters .te-type-btn {
-  flex: 1 1 0; min-width: 0; max-width: 44px; width: auto; height: auto; aspect-ratio: 1;
-}
+#te-attr-filters { display: flex; gap: 4px; align-items: center; min-width: 0; flex: 1 1 0; }
+#te-type-filters { flex: 0 0 auto; display: flex; align-items: center; padding-left: 8px; border-left: 2px solid var(--ink-3); }
+#te-attr-filters .te-attr-btn { flex: 1 1 0; min-width: 0; max-width: 44px; width: auto; height: auto; aspect-ratio: 1; }
+.te-type-open { flex-shrink: 0; min-height: 40px; padding: 0 10px 0 12px; gap: 4px; font-size: 0.8rem; white-space: nowrap; }
+.te-type-open .ic { width: 1.1em; height: 1.1em; stroke-width: 2.8; }
+.te-type-open.active { background: var(--sun); }
+.te-type-count { display: none; min-width: 1.3em; height: 1.3em; padding: 0 0.3em; align-items: center; justify-content: center; font: 900 0.72rem/1 var(--ff); color: #fff; background: var(--ink); border-radius: 999px; }
+.te-type-open.active .te-type-count { display: inline-flex; }
+/* タイプ選択シート（並び替えシートと同じ見た目）。アイコン画像が無いときは1文字で表示 */
+.type-sheet-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
 .te-type-btn {
-  position: relative; padding: 0; display: block; background: transparent; border: 0; border-radius: 50%; box-shadow: none;
-  cursor: pointer; touch-action: manipulation; transition: transform 0.06s, box-shadow 0.06s, opacity 0.12s;
+  appearance: none; -webkit-appearance: none; position: relative; padding: 6px 2px 5px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font: 900 0.68rem/1.2 var(--ff); color: var(--ink); background: var(--paper);
+  border: var(--bw) solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.06s, box-shadow 0.06s;
 }
-.te-type-btn img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; display: block; }
-.te-type-btn:active { transform: translateY(2px); }
+.te-type-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .te-type-btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-#te-type-filters:has(.active) .te-type-btn:not(.active) { opacity: 0.45; }
-.te-type-btn.active { box-shadow: 0 0 0 3px var(--sun), 0 0 0 5px var(--ink); }
-/* アイコン画像が無いときは1文字で表示 */
-.te-type-btn.as-text { background: var(--paper); border: 2px solid var(--ink); font: 900 0.8rem/1 var(--ff); color: var(--ink); }
-.te-type-btn.as-text img { display: none; }
-.te-type-btn.as-text::after { content: attr(data-short); position: absolute; inset: 0; display: grid; place-items: center; }
+.te-type-btn.active { background: var(--sun); }
+.te-type-btn .te-type-ico { position: relative; width: 100%; max-width: 52px; aspect-ratio: 1; display: block; }
+.te-type-btn .te-type-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.te-type-btn .te-type-nm { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.te-type-btn.as-text .te-type-ico { background: var(--paper); border: 2px solid var(--ink); border-radius: 50%; font: 900 1rem/1 var(--ff); }
+.te-type-btn.as-text .te-type-ico img { display: none; }
+.te-type-btn.as-text .te-type-ico::after { content: attr(data-short); position: absolute; inset: 0; display: grid; place-items: center; }
+.type-sheet-foot { display: flex; gap: 10px; }
+.type-sheet-foot .btn { flex: 1 1 0; min-height: 44px; }
 #te-search-row { display: flex; align-items: center; gap: 10px; }
 #te-search-wrap { position: relative; flex: 1; min-width: 0; }
 #te-search-input { width: 100%; height: 46px; padding: 0 44px 0 42px; font: 700 0.9rem/1 var(--ff); color: var(--ink); background: var(--paper); border: var(--bw) solid var(--ink); border-radius: 23px; box-shadow: 0 3px 0 var(--ink); outline: none; }
