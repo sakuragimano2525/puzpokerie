@@ -61,6 +61,10 @@ const BOSS_CAVE_TIMING = {
 //     'yveltal' … イベルタル：暗闇に命の光が吸い寄せられ、鼓動 → 空間にひび → デスウィングの翼がひろがって姿があらわれる
 //
 //   ◆ 増やすとき：  'ダンジョンキー': 'thunder' / 'freezer' / 'fire'  を1行足すだけ。
+//   ◆ ダンジョン設定ツール（dungeon-editor）の敵の「特別な登場演出」にチェックを入れると、ダンジョンのキーに関係なく、
+//     その敵（ボス）に次の演出を使えます（敵データの bossIntro。上の BOSS_INTRO_STAGES より優先）：
+//       'water_tornado' 水の竜巻 ／ 'blizzard' 吹雪 ／ 'light_swords' 光の剣 ／ 'sandstorm' 砂嵐 ／ 'void_mist' 虚空の霧 ／ 'twin_slash' 二刀の一閃
+//       'fire' ファイヤー ／ 'freezer' フリーザー ／ 'thunder' サンダー
 //   ◆ 長さ・BGMのタイミングは、下の INTROS の ms / bgmAt（ミリ秒）。
 //   ※ ダンジョン設定ツールで dungeons.js を作り直しても、この設定は別ファイルなので消えません。
 // ============================================================
@@ -2141,6 +2145,941 @@ const BossCloud = (() => {
     ];
   }
 
+  // ============================================================
+  // ★ ダンジョン設定ツールで選べる「特別な登場演出」★
+  //   水の竜巻 / 吹雪 / 光の剣 / 砂嵐 / 虚空の霧 / 二刀の一閃（＋ファイヤー・フリーザー・サンダー）
+  //   ツールで敵に「特別な登場演出」を選ぶと、その敵（ボス）が、選んだ演出で登場します（敵データの bossIntro）。
+  //   背景は変えません。BOSS バナーのあとに演出 → 姿があらわれる瞬間にボスBGMが流れはじめます（それまでは無音）。
+  //   長さ・BGMのタイミングは、下の INTROS（exTornado … exTwinSlash）の ms / bgmAt（ミリ秒）。
+  //   ※ ms や bgmAt を変えたら、frames の数字（ms と bgmAt）も同じ値にしてください（exFrames の第2・第3引数）。
+  // ============================================================
+
+  // 敵画像のアニメ：隠れている → 輪郭がうっすら → 姿があらわれる瞬間に白く光る（soft:true は、霧がはれるようにゆっくり）
+  //   o.b / o.s … 隠れているあいだの明るさ・彩度 ／ o.show … 輪郭が見えはじめる時刻 ／ o.ghost … 輪郭の濃さ
+  function exFrames(rgb, T, RV, o) {
+    const f = (ms, op, b, s, g, a, sc) => introFrame(rgb, Math.min(1, ms / T), op, b, s, g, a, sc);
+    const rest = T - RV;
+    if (o.soft) {
+      return [
+        f(0,            0,   o.b,       o.s, 0,  0,  .95),
+        f(RV - 560,     0,   o.b,       o.s, 0,  0,  .95),
+        f(RV - 150,     .42, o.b + .1,  o.s, 10, .7, .97),
+        f(RV + 180,     .88, 1.7,       o.s + .5, 28, .95, 1.03),
+        f(RV + rest * .3, 1, 1.3,       .9, 18, .7, 1.01),
+        f(T,            1,   1,         1,  0,  0,  1)
+      ];
+    }
+    const show = o.show != null ? o.show : RV - 480, gh = o.ghost != null ? o.ghost : .5;
+    return [
+      f(0,                   0,  o.b,      o.s, 0,  0,  .94),
+      f(show,                0,  o.b,      o.s, 0,  0,  .94),
+      f(show + (RV - show) * .5, gh * .5, o.b, o.s, 8,  .6, .96),
+      f(RV - 40,             gh, o.b + .05, o.s, 18, .95, .98),
+      f(RV,                  1,  5,        .15, 54, 1,  1.1),
+      f(RV + rest * .16,     1,  2.3,      .5,  38, 1,  1.04),
+      f(RV + rest * .5,      1,  1.3,      .9,  24, .8, 1.01),
+      f(T,                   1,  1,        1,   0,  0,  1)
+    ];
+  }
+
+  // 光の剣（切っ先が下。ガード・つか・つかがしらつき。まわりに光のにじみ）
+  function lightSwordSprite() {
+    if (_sprX.lsword) return _sprX.lsword;
+    const c = document.createElement('canvas');
+    c.width = 80; c.height = 336;
+    const x = c.getContext('2d'), m = 40;
+    const bladeP = () => { x.beginPath(); x.moveTo(m, 330); x.lineTo(m - 10.5, 278); x.lineTo(m - 9.5, 106); x.lineTo(m + 9.5, 106); x.lineTo(m + 10.5, 278); x.closePath(); };
+    const guardP = () => {
+      x.beginPath(); x.moveTo(m - 28, 96);
+      x.quadraticCurveTo(m - 23, 82, m - 12, 87); x.lineTo(m - 5, 81); x.lineTo(m, 74); x.lineTo(m + 5, 81); x.lineTo(m + 12, 87);
+      x.quadraticCurveTo(m + 23, 82, m + 28, 96); x.quadraticCurveTo(m + 21, 106, m + 9.5, 106); x.lineTo(m - 9.5, 106); x.quadraticCurveTo(m - 21, 106, m - 28, 96);
+      x.closePath();
+    };
+    x.shadowColor = 'rgba(255,238,170,.95)'; x.shadowBlur = 14;
+    let g = x.createLinearGradient(m - 10, 0, m + 10, 0);
+    g.addColorStop(0, 'rgb(150,200,255)'); g.addColorStop(.42, 'rgb(255,255,255)'); g.addColorStop(.6, 'rgb(255,250,225)'); g.addColorStop(1, 'rgb(255,222,140)');
+    x.fillStyle = g; bladeP(); x.fill();
+    g = x.createLinearGradient(0, 74, 0, 106);
+    g.addColorStop(0, 'rgb(255,248,205)'); g.addColorStop(1, 'rgb(222,164,64)');
+    x.fillStyle = g; guardP(); x.fill();
+    x.shadowBlur = 7;
+    g = x.createLinearGradient(m - 5, 0, m + 5, 0);
+    g.addColorStop(0, 'rgb(52,66,132)'); g.addColorStop(.5, 'rgb(104,124,205)'); g.addColorStop(1, 'rgb(44,56,116)');
+    x.fillStyle = g; x.fillRect(m - 4.6, 34, 9.2, 42);
+    x.beginPath(); x.arc(m, 26, 8.4, 0, TAU);
+    g = x.createRadialGradient(m - 2, 23, 1, m, 26, 9);
+    g.addColorStop(0, 'rgb(255,252,225)'); g.addColorStop(1, 'rgb(218,158,58)');
+    x.fillStyle = g; x.fill();
+    x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(255,255,255,.96)'; x.lineWidth = 1.7;
+    x.beginPath(); x.moveTo(m, 110); x.lineTo(m, 314); x.stroke();
+    x.strokeStyle = 'rgba(120,172,238,.5)'; x.lineWidth = 1.1;
+    x.beginPath(); x.moveTo(m - 4.6, 114); x.lineTo(m - 4.6, 268); x.moveTo(m + 4.6, 114); x.lineTo(m + 4.6, 268); x.stroke();
+    x.strokeStyle = 'rgba(255,236,170,.75)'; x.lineWidth = 1.2;
+    x.beginPath(); for (let i = 0; i < 5; i++) { x.moveTo(m - 4.6, 40 + i * 8); x.lineTo(m + 4.6, 45 + i * 8); } x.stroke();
+    x.fillStyle = 'rgba(150,235,255,.95)'; x.beginPath(); x.arc(m, 26, 3, 0, TAU); x.fill();
+    return (_sprX.lsword = c);
+  }
+  // 落ちてくる光の尾（下が明るく、上へすっと消える）
+  function trailSprite(r, g, b) {
+    const key = 'trail' + r + ',' + g + ',' + b;
+    if (_sprX[key]) return _sprX[key];
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 256;
+    const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(.6, `rgba(${r},${g},${b},.4)`); gr.addColorStop(1, `rgba(${r},${g},${b},.95)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 32, 256);
+    x.globalCompositeOperation = 'destination-in';
+    const gh = x.createLinearGradient(0, 0, 32, 0);
+    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(.5, 'rgba(0,0,0,1)'); gh.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gh; x.fillRect(0, 0, 32, 256);
+    return (_sprX[key] = c);
+  }
+  // 立ちのぼる光の柱（下端も上端も、すっと消える）
+  function pillarSprite(r, g, b) {
+    const key = 'pil' + r + ',' + g + ',' + b;
+    if (_sprX[key]) return _sprX[key];
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 256;
+    const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(.3, `rgba(${r},${g},${b},.4)`); gr.addColorStop(.86, `rgba(${r},${g},${b},.95)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 32, 256);
+    x.globalCompositeOperation = 'destination-in';
+    const gh = x.createLinearGradient(0, 0, 32, 0);
+    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(.5, 'rgba(0,0,0,1)'); gh.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gh; x.fillRect(0, 0, 32, 256);
+    return (_sprX[key] = c);
+  }
+  // 地面の楕円の輪（ふち＋にじみ）
+  function groundRing(ctx, x, y, rx, ry, a, rgbOut, rgbIn) {
+    if (a <= .01) return;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 6; ctx.strokeStyle = `rgba(${rgbOut},${a * .22})`;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${rgbIn},${a})`;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.stroke();
+  }
+
+  // ── 水の竜巻 ─────────────────────────────────────────────
+  //   足もとから水の竜巻が巻き上がり、勢いを増してボスをつつみこむ → 竜巻がはじけて水しぶきになって消えると、ボスがいる
+  function tornadoFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exTornado, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base } = st;
+    const bw = Math.max(st.rect.w, base * .8), bh = Math.max(st.rect.h, base);
+    const groundY = Math.min(H - 10, st.rect.bottom - 4);
+    const HH = Math.min(groundY + H * .04, Math.max(bh * 1.9, H * .86));       // 竜巻の高さ
+    const rBot = bw * .15, rTop = Math.max(bw * .6, W * .27);
+    const rAt = h => lerp(rBot, rTop, Math.pow(h, 1.2));                         // 高さ h(0〜1) での半径（上ほど広い）
+    const FL = .27;                                                              // 輪のつぶれぐあい（斜め上から見る）
+    const swa = rand(0, 6), swb = rand(0, 6);
+    const swayX = (h, t) => cx + (Math.sin(t * .0014 + h * 3.1 + swa) * .6 + Math.sin(t * .0033 - h * 5.2 + swb) * .25) * base * .13 * (.25 + h);
+    const bodyD = softSprite(14, 70, 140, .55), bodyL = softSprite(70, 170, 245, .4), foamS = softSprite(225, 245, 255, .25),
+          mistS = softSprite(205, 235, 255, .3), flashS = softSprite(225, 245, 255, .2);
+    const NP = 230, ps = [];
+    for (let i = 0; i < NP; i++) ps.push({ h: Math.random(), a: rand(0, TAU), w: rand(.8, 1.25), rj: rand(.82, 1.12), s: rand(9, 21), v: rand(.07, .17), f: Math.random() < .35, x: 0, y: 0, fr: false, al: 0 });
+    const NS = 13, strands = [];
+    for (let i = 0; i < NS; i++) strands.push({ a: i / NS * TAU + rand(-.2, .2), w: rand(.9, 1.15), tw: rand(1.6, 3) });
+    const rain = [];
+    for (let i = 0; i < 40; i++) rain.push({ x: rand(0, W), y: rand(0, H), v: rand(700, 1100), l: rand(14, 30) });
+    const flung = [], mists = [];
+    let accF = 0, burst = false;
+
+    introSE('water', 250); introSE('water', 1150); introSE('water', RV - 250); introSE('water', RV); introSE('skillk', RV);
+    introShake(RV - 700, 3, 700);
+    introShake(RV, 9, 720);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q();
+      const grow = sstep(t, 0, 1300), post = sstep(t, RV, RV + 520);
+      const spin = 1 + .75 * sstep(t, RV - 1100, RV);                            // だんだん勢いをます
+      const env = grow * (1 - sstep(t, RV - 30, RV + 440));
+      const fade = 1 - sstep(t, T - 700, T - 120);
+      const rs = (1 - .17 * sstep(t, RV - 650, RV - 40)) + 1.5 * post;           // 爆ぜる前はしぼり、爆ぜると外へひろがる
+      const d = sstep(t, 0, 500) * (1 - sstep(t, RV + 200, T - 300));
+      attrVignette(ctx, W, H, cx, cy, '12,64,128', .26 * d, '2,10,34', .8 * d);
+
+      // 横なぐりの雨
+      if (d > .02) {
+        const segs = [], nr = Math.round(rain.length * q);
+        for (let i = 0; i < nr; i++) {
+          const r = rain[i];
+          r.y += r.v * dt; r.x -= r.v * .22 * dt;
+          if (r.y > H) { r.y = -r.l; r.x = rand(0, W * 1.2); }
+          segs.push([[r.x, r.y], [r.x + r.l * .22, r.y - r.l]]);
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        strokePts(ctx, segs, 1.2, `rgba(170,215,255,${.25 * d * (1 - post)})`);
+      }
+
+      // ground: 竜巻の根もとの水けむり
+      ctx.globalCompositeOperation = 'lighter';
+      blob(ctx, mistS, swayX(0, t), groundY, rBot * 6.2 * rs, .34 * env);
+      const nRip = 3;
+      for (let k = 0; k < nRip; k++) {                                          // 根もとからひろがる波紋
+        const u = ((t - 200 - k * 420) % 1300) / 1300;
+        if (t > RV - 60 || t < 200 + k * 420 || u < 0) continue;
+        groundRing(ctx, swayX(0, t), groundY, lerp(rBot, rTop * 1.1, u), lerp(rBot, rTop * 1.1, u) * FL, (1 - u) * .5 * grow, '110,190,255', '225,246,255');
+      }
+
+      // 粒の位置を決める（奥側 → 本体 → 手前側の順にえがく）
+      const nP = Math.round(NP * q);
+      for (let i = 0; i < nP; i++) {
+        const p = ps[i], h = (p.h + p.v * t * .001) % 1;
+        if (h > grow) { p.al = 0; continue; }
+        const om = (3.6 - 2 * h) * p.w * spin, ang = p.a + om * t * .001;
+        const R = rAt(h) * p.rj * rs;
+        p.x = swayX(h, t) + Math.cos(ang) * R;
+        p.y = groundY - h * HH + Math.sin(ang) * R * FL;
+        p.fr = Math.sin(ang) > 0;
+        p.al = sstep(h, 0, .06) * (1 - sstep(h, .88, 1)) * env;
+        p.hh = h;
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < nP; i++) { const p = ps[i]; if (p.al > .01 && !p.fr) blob(ctx, p.f ? foamS : mistS, p.x, p.y, p.s * (.7 + .9 * p.hh), .24 * p.al); }
+
+      // 竜巻の本体（濃い青のかたまりを重ねる）
+      const NL = 22;
+      ctx.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < NL; k++) {
+        const h = k / (NL - 1) * grow, w = rAt(h) * 2.4 * rs, e = sstep(h, 0, .05) * (1 - sstep(h, .9, 1.02));
+        blobXY(ctx, bodyD, swayX(h, t), groundY - h * HH, w, w * .56, .3 * env * e);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < NL; k++) {
+        const h = k / (NL - 1) * grow, w = rAt(h) * 2.2 * rs, e = sstep(h, 0, .05) * (1 - sstep(h, .9, 1.02));
+        blobXY(ctx, bodyL, swayX(h, t) + Math.sin(t * .004 + k) * 3, groundY - h * HH, w, w * .5, .11 * env * e);
+      }
+      // ふち（左右の輪郭）
+      if (env > .02) {
+        const L = [], Rr = [];
+        for (let k = 0; k <= 24; k++) { const h = k / 24 * grow, x = swayX(h, t), r = rAt(h) * rs, y = groundY - h * HH; L.push([x - r, y]); Rr.push([x + r, y]); }
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 1;
+        strokePts(ctx, [L, Rr], 7, `rgba(110,190,255,${.07 * env})`);
+        strokePts(ctx, [L, Rr], 1.6, `rgba(205,240,255,${.28 * env})`);
+      }
+      // 渦をえがく水の筋（手前側は明るく、奥側はうすく）
+      const front = [], back = [];
+      for (let s = 0; s < NS; s++) {
+        const S = strands[s];
+        let pp = null;
+        for (let i = 0; i <= 26; i++) {
+          const h = i / 26 * grow, om = (2.4 - 1.3 * h) * S.w * spin;
+          const a = S.a + t * .0016 * om + h * S.tw, R = rAt(h) * rs;
+          const pt = [swayX(h, t) + Math.cos(a) * R, groundY - h * HH + Math.sin(a) * R * FL];
+          if (pp) (Math.sin(a) > 0 ? front : back).push([pp, pt]);
+          pp = pt;
+        }
+      }
+      ctx.lineCap = 'round'; ctx.globalAlpha = 1;
+      strokePts(ctx, back, 1.5, `rgba(110,175,240,${.2 * env})`);
+      strokePts(ctx, front, 5, `rgba(120,200,255,${.07 * env})`);
+      strokePts(ctx, front, 1.9, `rgba(215,244,255,${.5 * env})`);
+      // 上のふたをする水けむり
+      for (let k = 0; k < 6; k++) {
+        const a = t * .0016 * spin + k / 6 * TAU;
+        blob(ctx, mistS, swayX(grow, t) + Math.cos(a) * rTop * .8 * rs, groundY - grow * HH + Math.sin(a) * rTop * .22, rTop * 1.1, .2 * env);
+      }
+      for (let i = 0; i < nP; i++) { const p = ps[i]; if (p.al > .01 && p.fr) blob(ctx, p.f ? foamS : mistS, p.x, p.y, p.s * (.7 + .9 * p.hh), .5 * p.al); }
+
+      // はじき飛ばされる水玉
+      if (env > .12 && t < RV - 40) {
+        accF += 55 * q * dt;
+        while (accF >= 1) {
+          accF--;
+          const h = rand(.05, .95), a = rand(.1, Math.PI - .1), R = rAt(h) * rs, om = (3.6 - 2 * h) * spin;
+          flung.push({ x: swayX(h, t) + Math.cos(a) * R, y: groundY - h * HH + Math.sin(a) * R * FL, vx: -Math.sin(a) * R * om * .9 + Math.cos(a) * 90, vy: Math.cos(a) * R * om * FL * .9 - 60, age: 0, life: rand(.5, .9) });
+        }
+      }
+      // 竜巻がはじける：水しぶきが四方へ飛び散り、水けむりが立ちのぼる
+      if (!burst && t >= RV) {
+        burst = true;
+        const n = M.n(120);
+        for (let i = 0; i < n; i++) {
+          const h = rand(.02, .98), a = rand(0, TAU), R = rAt(h) * .9, sp = rand(240, 820);
+          flung.push({ x: swayX(h, t) + Math.cos(a) * R * .6, y: groundY - h * HH, vx: Math.cos(a) * sp, vy: -rand(120, 520) + Math.sin(a) * sp * .3, age: 0, life: rand(.8, 1.5) });
+        }
+        for (let i = 0; i < M.n(12); i++) mists.push({ x: cx + rand(-.5, .5) * bw, y: groundY - rand(.05, .8) * HH, vx: rand(-160, 160), vy: -rand(40, 220), s0: rand(120, 230), age: 0, life: rand(.8, 1.3) });
+      }
+      if (t >= RV) {
+        for (let k = 0; k < 3; k++) {
+          const u = (t - RV - k * 120) / 780;
+          if (u > 0 && u < 1) groundRing(ctx, cx, groundY, lerp(base * .2, W * .8, 1 - (1 - u) * (1 - u)), lerp(base * .2, W * .8, 1 - (1 - u) * (1 - u)) * FL, Math.pow(1 - u, 1.5) * .65, '110,190,255', '228,248,255');
+        }
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = mists.length - 1; i >= 0; i--) {
+          const m = mists[i];
+          m.age += dt;
+          if (m.age >= m.life) { mists.splice(i, 1); continue; }
+          const a = m.age / m.life;
+          m.vx *= Math.exp(-1.5 * dt); m.vy *= Math.exp(-1.5 * dt);
+          m.x += m.vx * dt; m.y += m.vy * dt;
+          blob(ctx, mistS, m.x, m.y, m.s0 * (1 + a), .3 * (1 - a) * fade);
+        }
+      }
+      if (flung.length) {
+        const segs = [];
+        for (let i = flung.length - 1; i >= 0; i--) {
+          const p = flung[i];
+          p.age += dt;
+          if (p.age >= p.life) { flung.splice(i, 1); continue; }
+          p.vy += 1150 * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          segs.push([[p.x - p.vx * .024, p.y - p.vy * .024], [p.x, p.y], 1 - p.age / p.life]);
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round';
+        const arr = segs.map(s => [s[0], s[1]]);
+        strokePts(ctx, arr, 4, `rgba(120,200,255,${.16 * fade})`);
+        strokePts(ctx, arr, 1.5, `rgba(228,248,255,${.72 * fade})`);
+        for (let i = 0; i < flung.length; i += 3) blob(ctx, foamS, flung[i].x, flung[i].y, 8, .5 * (1 - flung[i].age / flung[i].life) * fade);
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '205,238,255', t, RV, .66);
+      attrRing(ctx, cx, cy, base, W, t, RV, 700, '110,190,255', '225,246,255', .42);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 吹雪 ─────────────────────────────────────────────────
+  //   横なぐりの吹雪が吹き荒れて、画面が真っ白に → 風がぴたりと止むと、ボスがあらわれる（雪はゆっくり舞い落ちる）
+  function blizzardFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exBlizzard, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base } = st;
+    const bw = Math.max(st.rect.w, base * .8), bh = Math.max(st.rect.h, base);
+    const groundY = Math.min(H - 10, st.rect.bottom - 4);
+    const fogS = softSprite(232, 244, 255, .45), fogB = softSprite(150, 185, 225, .4), flakeS = softSprite(240, 249, 255, .3),
+          glowS = softSprite(170, 215, 255, .3), flashS = softSprite(225, 245, 255, .2);
+    const frost = genFrost(W, H);
+    const NF = 260, fl = [];
+    for (let i = 0; i < NF; i++) fl.push({ x: rand(0, W), y: rand(0, H), z: rand(.25, 1), s: rand(1.4, 3.4), ph: rand(0, 6), g: Math.random() < .14 });
+    const fogs = [];
+    for (let i = 0; i < 9; i++) fogs.push({ x: rand(0, 1.2) * W, y: rand(.1, 1) * H, s: rand(.7, 1.4) * W, z: rand(.4, 1), a: rand(.5, 1) });
+    const bands = [];
+    for (let i = 0; i < 6; i++) bands.push({ x: rand(-.2, 1.2) * W, y: rand(.08, .95) * H, h: rand(40, 110), z: rand(.6, 1.2) });
+    const stars = [];
+    for (let i = 0; i < 26; i++) stars.push({ a: rand(0, TAU), r: rand(.35, 1.1), ph: rand(0, 6), t0: rand(60, 900) });
+    // 風の強さ（ごうごうと強まり、ぴたりと止む）
+    const windAt = t => { const w = sstep(t, 0, 900) * (.88 + .2 * Math.sin(t * .0061) + .12 * Math.sin(t * .0127 + 1.3)); return t < RV ? w : w * Math.exp(-(t - RV) / 130); };
+    let burst = false;
+
+    introSE('water', 200); introSE('shiny', RV); introSE('skillk', RV);
+    introShake(RV - 1500, 2, 500); introShake(RV - 700, 3, 500);
+    introShake(RV, 5, 500);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), wd = windAt(t), fade = 1 - sstep(t, T - 800, T - 120);
+      const d = sstep(t, 0, 500) * (1 - sstep(t, RV + 300, T - 300));
+      attrVignette(ctx, W, H, cx, cy, '50,84,130', .22 * d, '6,16,40', .78 * d);
+
+      // 画面のふちに霜
+      drawFrost(ctx, frost, sstep(t, 250, RV), .9 * d * (1 - sstep(t, RV + 150, RV + 900)));
+
+      // ふぶきの白いもや（風にのって左へ流れる）
+      ctx.globalCompositeOperation = 'source-over';
+      for (const f of fogs) {
+        f.x -= (60 + 900 * wd * f.z) * dt;
+        if (f.x < -f.s * .6) { f.x = W + f.s * .6; f.y = rand(.1, 1) * H; }
+        blob(ctx, fogB, f.x, f.y, f.s, .2 * f.a * (.25 + .75 * wd) * d);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of fogs) blob(ctx, fogS, f.x + 40, f.y - 20, f.s * .85, .13 * f.a * wd * d);
+      // 突風の帯
+      for (const b of bands) {
+        b.x -= (700 + 1200 * wd) * b.z * wd * dt;
+        if (b.x < -W * .7) { b.x = W * 1.5 + rand(0, W * .5); b.y = rand(.08, .95) * H; }
+        blobXY(ctx, fogS, b.x, b.y, W * 1.25, b.h, .14 * wd * d);
+      }
+      // ま白に近づく（ホワイトアウト）
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = `rgba(214,230,250,${.25 * wd * d})`;
+      ctx.fillRect(0, 0, W, H);
+      // 地ふぶき
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 4; k++) blob(ctx, fogS, ((k * .31 * W - t * (.3 + 1.2 * wd) * (.6 + k * .18)) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * .2, groundY - 6 - k * 8, W * .8, .3 * (.25 + wd) * d);
+
+      // 雪（風がやむと、すっと細かい粒に戻って舞い落ちる）
+      const nf = Math.round(NF * q), near = [], far = [], dots = [], heads = [];
+      for (let i = 0; i < nf; i++) {
+        const p = fl[i];
+        const vx = -(70 + 1050 * wd) * p.z + Math.sin(t * .0021 + p.ph) * 22 * (1 - wd);
+        const vy = (36 + 150 * wd) * p.z + Math.sin(t * .003 + p.ph * 2) * 8;
+        p.x += vx * dt; p.y += vy * dt;
+        if (p.x < -50) { p.x = W + rand(0, 60); p.y = rand(-20, H); }
+        if (p.x > W + 60) p.x = -20;
+        if (p.y > H + 10) { p.y = -10; p.x = rand(0, W); }
+        const len = .024 + .012 * wd, seg = [[p.x - vx * len, p.y - vy * len], [p.x, p.y]];
+        (p.z > .62 ? near : far).push(seg);
+        if (p.z > .66) heads.push(p);
+        if (wd < .6) dots.push(p);
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'round';
+      strokePts(ctx, far, .9, `rgba(200,224,250,${.42 * (.35 + .65 * wd) * d})`);
+      strokePts(ctx, near, 1.6, `rgba(255,255,255,${.62 * (.35 + .65 * wd) * d})`);
+      for (const p of heads) blob(ctx, flakeS, p.x, p.y, p.s * 2.4 * p.z, .5 * wd * d);
+      for (const p of dots) {
+        const k = 1 - wd / .6;
+        blob(ctx, flakeS, p.x, p.y, p.s * 3.2 * p.z, .8 * k * d * fade);
+        if (p.g) { const tw = .5 + .5 * Math.sin(t * .01 + p.ph * 7); glint(ctx, p.x, p.y, 7 * tw, k * tw * .8 * fade, '235,248,255'); }
+      }
+
+      // ぴたりと風がやむ：冷たい閃光 → 氷の粒がきらめく
+      if (!burst && t >= RV) burst = true;
+      if (t >= RV) {
+        const g = sstep(t, RV + 100, RV + 450) * (1 - sstep(t, T - 900, T - 250));
+        for (const s of stars) {
+          if (t < RV + s.t0) continue;
+          const tw = .5 + .5 * Math.sin(t * .008 + s.ph * 5), x = cx + Math.cos(s.a) * bw * s.r * .75, y = cy + Math.sin(s.a) * bh * s.r * .55 - (t - RV) * .012;
+          blob(ctx, flakeS, x, y, 9 + 6 * tw, .55 * g * tw);
+          glint(ctx, x, y, 10 * tw, g * tw, '235,248,255');
+        }
+        blob(ctx, glowS, cx, cy, base * 2.3, .22 * g);
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '205,238,255', t, RV, .85);
+      attrRing(ctx, cx, cy, base, W, t, RV, 760, '120,190,255', '230,248,255', .5);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 光の剣 ───────────────────────────────────────────────
+  //   天から光の剣が雨のように降りそそぎ、地面に突き立つ → 最後に大きな光の剣が真ん中に突き刺さると、
+  //   光の波が走って全部の剣が光につつまれ → はじけるように消えて、ボスがあらわれる
+  function lightSwordsFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exSwords, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bh = Math.max(st.rect.h, base);
+    const groundY = Math.min(H - 10, st.rect.bottom - 4);
+    const S2 = 2000, S3 = 2520;                                                  // 大きな剣が落ちはじめる／突き刺さる
+    const swS = lightSwordSprite(), trS = trailSprite(255, 240, 190), pilS = pillarSprite(255, 244, 200), rayW = raySprite(255, 255, 245);
+    const glowS = softSprite(255, 232, 150, .3), whiteS = softSprite(255, 252, 235, .2), moteS = softSprite(255, 236, 160, .25), dustS = softSprite(255, 246, 215, .25);
+    const yMin = Math.max(H * .1, cy - bh * .25), yMax = groundY - 2;
+    const LS = base * .62;
+    const NS = 24, sw = [];
+    for (let i = 0; i < NS; i++) {
+      const y = lerp(yMin, yMax, Math.pow(Math.random(), .85)), dep = (y - yMin) / Math.max(1, yMax - yMin);
+      sw.push({ x: rand(.05, .95) * W, y, L: LS * lerp(.72, 1.08, dep), ang: rand(-.1, .1), tl: 330 + 1650 * Math.pow(Math.random(), .8), dur: rand(340, 480), ph: rand(0, 6), landed: false, tp: 0 });
+    }
+    sw.sort((a, b) => a.y - b.y);                                                // 奥（上）から手前（下）の順にえがく
+    const bigL = Math.min(H * 1.05, Math.max(base * 1.8, bh * 1.55)), bigTy = Math.min(groundY - 2, Math.max(cy, cy + bh * .2)), bigX = cx;
+    const dist = s => Math.hypot(s.x - bigX, (s.y - bigTy) * 2.6);
+    const maxD = Math.max(1, ...sw.map(dist));
+    sw.forEach(s => { s.tp = S3 + dist(s) / maxD * 500; });                      // 光の波が各剣に届く時刻
+    const bits = [], shards = [];
+    let bigLanded = false, burst = false;
+    const beams = [];
+    for (let i = 0; i < 16; i++) beams.push({ ang: i / 16 * TAU + rand(-.05, .05), w: rand(16, 30), k: rand(.7, 1) });
+
+    sw.forEach((s, i) => { if (i % 5 === 0) introSE('shiny', s.tl + s.dur - 20); });
+    introSE('skillk', S3); introSE('shiny', S3); introSE('shiny', RV); introSE('skillk', RV);
+    introShake(S3, 10, 720);
+    introShake(RV, 8, 620);
+
+    const swordAt = (x, ty, L, ang, a, wrap, sc) => {                           // 切っ先(x,ty)から上へ、長さ L の剣を1本
+      const w = L * 80 / 336;
+      ctx.globalCompositeOperation = 'source-over';
+      xf(ctx, dpr, swS, x, ty, w * sc, L * sc, ang, a, 1, 1);
+      if (wrap > .02) { ctx.globalCompositeOperation = 'lighter'; xf(ctx, dpr, swS, x, ty, w * sc, L * sc, ang, .45 * wrap, 1, 1); }
+    };
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 700, T - 120);
+      const d = sstep(t, 0, 420) * (1 - sstep(t, RV, RV + 520));
+      attrVignette(ctx, W, H, cx, cy, '34,36,84', .16 * d, '2,3,16', .84 * d);
+      const waveAll = sstep(t, S3, RV - 60);
+
+      // 天からの光の柱（大きな剣のまえぶれ）
+      const beam = sstep(t, 1600, 2000) * (1 - sstep(t, S3 + 80, S3 + 520));
+      ctx.globalCompositeOperation = 'lighter';
+      xf(ctx, dpr, rayW, bigX, -10, base * .6 * (.85 + .15 * Math.sin(t * .02)), H * 1.15, 0, .55 * beam, 1, 0);
+
+      if (t < RV) {
+        // 光の剣（降ってきて、突き立つ）
+        for (const s of sw) {
+          const u = (t - s.tl) / s.dur;
+          if (u < 0) continue;
+          const k = Math.min(1, u), fallD = s.y + s.L + 60, ty = lerp(s.y - fallD, s.y, k * k), w = s.L * 80 / 336;
+          const since = t - (s.tl + s.dur), land = u >= 1;
+          if (land && !s.landed) {
+            s.landed = true;
+            for (let i = 0; i < M.n(7); i++) { const a = rand(-Math.PI * .9, -Math.PI * .1), sp = rand(90, 330); bits.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: rand(.3, .7) }); }
+          }
+          const wob = land ? Math.sin(since * .045 + s.ph) * Math.exp(-since / 170) * .1 : 0;
+          const wrap = sstep(t, s.tp, s.tp + 280);
+          if (!land) {                                                           // 落ちるあいだの光の尾
+            ctx.globalCompositeOperation = 'lighter';
+            xf(ctx, dpr, trS, s.x, ty - s.L * .96, w * 1.9, s.L * 2.3, s.ang, .75, 1, 1);
+          } else if (since < 160) {                                              // 突き立った瞬間の閃光と、地面のうすい輪
+            ctx.globalCompositeOperation = 'lighter';
+            blob(ctx, whiteS, s.x, s.y, s.L * .55, .85 * Math.exp(-since / 90));
+            groundRing(ctx, s.x, s.y, lerp(6, s.L * .5, since / 160), lerp(6, s.L * .5, since / 160) * .3, (1 - since / 160) * .6, '255,220,130', '255,248,215');
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          blob(ctx, glowS, s.x, ty - s.L * .5, s.L * (.85 + .35 * wrap), (.2 + .08 * Math.sin(t * .008 + s.ph) * (land ? 1 : 0) + .16 * wrap) * (land ? 1 : .6));
+          if (wrap > .02) xf(ctx, dpr, pilS, s.x, ty + s.L * .06, w * (1.3 + .5 * wrap), s.L * 1.5 * wrap, 0, .24 * wrap, 1, 1);   // 剣から立ちのぼる光
+          swordAt(s.x, ty, s.L, s.ang + wob, 1, wrap, 1 + .1 * wrap);
+        }
+        // 大きな光の剣（真ん中へ）
+        if (t >= S2 - 150) {
+          const ub = clamp01((t - S2) / (S3 - S2)), yb = lerp(bigTy - bigL - H * .55, bigTy, ub * ub * ub), w = bigL * 80 / 336;
+          const landed = t >= S3, since = t - S3;
+          if (landed && !bigLanded) {
+            bigLanded = true;
+            for (let i = 0; i < M.n(34); i++) { const a = rand(-Math.PI * .95, -Math.PI * .05), sp = rand(160, 720); bits.push({ x: bigX + rand(-8, 8), y: bigTy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: rand(.5, 1.1) }); }
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          if (!landed) xf(ctx, dpr, trS, bigX, yb - bigL * .96, w * 2.8, H * 1.3, 0, .9, 1, 1);
+          blob(ctx, glowS, bigX, yb - bigL * .45, bigL * (1.05 + .25 * waveAll), .36 + .1 * waveAll);
+          if (landed) xf(ctx, dpr, pilS, bigX, yb + bigL * .05, w * (1.8 + .8 * waveAll), bigL * 1.8, 0, .32 + .15 * waveAll, 1, 1);
+          const wob = landed ? Math.sin(since * .05) * Math.exp(-since / 260) * .06 : 0;
+          swordAt(bigX, yb, bigL, wob, 1, waveAll, 1 + .06 * waveAll);
+          if (landed) {
+            // 突き刺さった衝撃：閃光 → 地面を走る光の波
+            ctx.globalCompositeOperation = 'lighter';
+            blob(ctx, whiteS, bigX, bigTy, W * 1.5, .95 * Math.exp(-since / 150));
+            const ur = since / 560;
+            if (ur < 1) {
+              const rr = lerp(base * .2, W * 1.05, 1 - (1 - ur) * (1 - ur));
+              groundRing(ctx, bigX, bigTy, rr, rr * .38, Math.pow(1 - ur, 1.2) * .9, '255,214,110', '255,250,225');
+              groundRing(ctx, bigX, bigTy, rr * .72, rr * .72 * .38, Math.pow(1 - ur, 1.2) * .6, '255,214,110', '255,250,225');
+            }
+            attrRing(ctx, bigX, bigTy - bigL * .25, base, W, t, S3, 640, '255,220,120', '255,248,215', .45);
+          }
+        }
+        // 全体が光につつまれていく
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        ctx.fillStyle = `rgba(255,240,190,${.05 * waveAll * waveAll})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 弾けて消える：光のかけらと閃光
+      if (!burst && t >= RV) {
+        burst = true;
+        const mk = (x, y0, L, n) => { for (let i = 0; i < n; i++) { const a = rand(-Math.PI * .98, -Math.PI * .02), sp = rand(120, 560); shards.push({ x: x + rand(-6, 6), y: y0 - rand(0, L), vx: Math.cos(a) * sp * 1.1, vy: Math.sin(a) * sp - rand(0, 120), age: 0, life: rand(.8, 1.6), ph: rand(0, 6), s: rand(9, 20), g: Math.random() < .18 }); } };
+        sw.forEach(s => mk(s.x, s.y, s.L, M.n(9)));
+        mk(bigX, bigTy, bigL, M.n(46));
+      }
+      if (t >= RV) {
+        ctx.globalCompositeOperation = 'lighter';
+        const u = ramp(t - RV, 0, 760), e = 1 - (1 - u) * (1 - u), ba = Math.pow(1 - u, 1.4) * .9 * fade;
+        beams.forEach(b => xf(ctx, dpr, rayW, cx, cy, b.w * (1.1 - .5 * u), lerp(base * .5, W * .95, e) * b.k, b.ang + (t - RV) * .0004, ba, 1, 0));
+        const segs = [];
+        for (let i = shards.length - 1; i >= 0; i--) {
+          const p = shards[i];
+          p.age += dt;
+          if (p.age >= p.life) { shards.splice(i, 1); continue; }
+          p.vx *= Math.exp(-1.5 * dt); p.vy = p.vy * Math.exp(-1.5 * dt) + 60 * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          const a = 1 - p.age / p.life, tw = .5 + .5 * Math.sin(t * .02 + p.ph * 6);
+          segs.push([[p.x - p.vx * .03, p.y - p.vy * .03], [p.x, p.y], a]);
+          blob(ctx, moteS, p.x, p.y, p.s * (.8 + .4 * tw), .8 * a * fade);
+          if (p.g && tw > .8) glint(ctx, p.x, p.y, 9 * tw, a * tw * fade, '255,250,225');
+        }
+        ctx.globalAlpha = 1; ctx.lineCap = 'round';
+        const arr = segs.map(s => [s[0], s[1]]);
+        strokePts(ctx, arr, 4.5, `rgba(255,214,120,${.2 * fade})`);
+        strokePts(ctx, arr, 1.8, `rgba(255,250,230,${.9 * fade})`);
+      }
+      // 地面にとびちる火花
+      if (bits.length) {
+        const segs = [];
+        for (let i = bits.length - 1; i >= 0; i--) {
+          const p = bits[i];
+          p.age += dt;
+          if (p.age >= p.life || t >= RV) { bits.splice(i, 1); continue; }
+          p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          segs.push([[p.x - p.vx * .02, p.y - p.vy * .02], [p.x, p.y]]);
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round';
+        strokePts(ctx, segs, 1.8, 'rgba(255,240,190,.9)');
+      }
+      attrFlash(ctx, W, H, cx, cy, base, whiteS, '255,250,230', t, RV, 1);
+      attrRing(ctx, cx, cy, base, W, t, RV, 740, '255,220,120', '255,248,215', .5);
+      attrRing(ctx, cx, cy, base * .6, W, t - 130, RV, 640, '255,220,120', '255,248,215', .35);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 砂嵐 ─────────────────────────────────────────────────
+  //   砂まじりの暴風が吹き荒れ、画面が砂色にそまる → 風がぴたりと止み、砂ぼこりが舞い落ちると、ボスがあらわれる
+  function sandstormFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exSandstorm, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base } = st;
+    const bw = Math.max(st.rect.w, base * .8), bh = Math.max(st.rect.h, base);
+    const groundY = Math.min(H - 10, st.rect.bottom - 4);
+    const dustD = softSprite(112, 72, 34, .5), dustM = softSprite(196, 142, 78, .45), dustL = softSprite(255, 214, 140, .3),
+          grainS = softSprite(255, 222, 160, .3), flashS = softSprite(255, 236, 190, .2), sunS = softSprite(255, 204, 120, .3);
+    const NG = 320, gr = [];
+    for (let i = 0; i < NG; i++) gr.push({ x: rand(0, W), y: rand(0, H), z: rand(.3, 1), ph: rand(0, 6) });
+    const bil = [];
+    for (let i = 0; i < 14; i++) bil.push({ x: rand(0, 1.2) * W, y: rand(.05, 1) * H, s: rand(.6, 1.25) * W, z: rand(.4, 1), a: rand(.55, 1), dk: Math.random() < .5 });
+    const rib = [];
+    for (let i = 0; i < 7; i++) rib.push({ y: rand(.08, .95) * H, amp: rand(10, 30), k: rand(.012, .03), ph: rand(0, 6), z: rand(.5, 1.2) });
+    const deb = [];
+    for (let i = 0; i < 9; i++) {
+      const n = 5 + ((Math.random() * 2) | 0), pts = [];
+      for (let j = 0; j < n; j++) { const a = j / n * TAU, r = rand(.55, 1); pts.push([Math.cos(a) * r, Math.sin(a) * r * .8]); }
+      deb.push({ x: rand(.2, 1.4) * W, y: rand(.1, .9) * H, z: rand(.5, 1.2), s: rand(4, 11), rot: rand(0, TAU), vr: rand(-9, 9), pts, vy: 0, fall: false, al: 1 });
+    }
+    const sparks = [];
+    for (let i = 0; i < 24; i++) sparks.push({ a: rand(0, TAU), r: rand(.35, 1.1), ph: rand(0, 6), t0: rand(60, 800) });
+    const windAt = t => { const w = sstep(t, 0, 1000) * (.92 + .14 * Math.sin(t * .0047) + .1 * Math.sin(t * .0113 + .7)); return t < RV ? w : w * Math.exp(-(t - RV) / 170); };
+    const hazeAt = t => t < RV ? sstep(t, 0, 900) : Math.exp(-(t - RV) / 400);
+
+    introSE('dark', 200); introSE('skillk', RV); introSE('shiny', RV + 80);
+    introShake(RV - 1400, 2, 500); introShake(RV - 600, 3, 500);
+    introShake(RV, 5, 520);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), wd = windAt(t), hz = hazeAt(t), fade = 1 - sstep(t, T - 800, T - 120);
+      const d = sstep(t, 0, 450) * (1 - sstep(t, RV + 350, T - 300));
+      attrVignette(ctx, W, H, cx, cy, '120,76,34', .2 * d, '28,14,4', .82 * d);
+
+      // 砂ぼこりのかたまり
+      ctx.globalCompositeOperation = 'source-over';
+      for (const b of bil) {
+        b.x -= (40 + 560 * wd * b.z) * dt; b.y -= (4 + 10 * wd) * dt;
+        if (b.x < -b.s * .6) { b.x = W + b.s * .6; b.y = rand(.05, 1) * H; }
+        blob(ctx, b.dk ? dustD : dustM, b.x, b.y, b.s, (b.dk ? .42 : .34) * b.a * (.2 + .8 * hz) * d);
+      }
+      // 地面ちかくの濃いもや
+      ctx.globalAlpha = 1;
+      const gg = ctx.createLinearGradient(0, H * .3, 0, groundY + 10);
+      gg.addColorStop(0, 'rgba(150,100,50,0)'); gg.addColorStop(1, `rgba(150,100,50,${.55 * hz * d})`);
+      ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(176,122,60,${.4 * hz * d})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of bil) blob(ctx, dustL, b.x + 30, b.y - 14, b.s * .8, .1 * b.a * wd * d);
+      blob(ctx, sunS, W * .82, H * .06, W * 1.1, .2 * hz * d);
+
+      // 風の筋（なみうつ砂のリボン）
+      const rs = [];
+      for (const r of rib) {
+        r.ph += dt * (2 + 15 * wd) * r.z;
+        const pts = [];
+        for (let x = -20; x <= W + 20; x += 16) pts.push([x, r.y + Math.sin(x * r.k + r.ph) * r.amp + Math.sin(x * r.k * 2.3 + r.ph * 1.6) * r.amp * .35]);
+        rs.push(pts);
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      strokePts(ctx, rs, 5, `rgba(255,200,130,${.08 * wd * d})`);
+      strokePts(ctx, rs, 1.5, `rgba(255,226,170,${.3 * wd * d})`);
+
+      // 砂つぶ（風がやむと、すっと落ちる）
+      const ng = Math.round(NG * q), near = [], far = [];
+      for (let i = 0; i < ng; i++) {
+        const p = gr[i];
+        const vx = -(120 + 1350 * wd) * p.z + Math.sin(t * .003 + p.ph) * 18 * (1 - wd);
+        const vy = (14 + 90 * wd) * p.z * Math.sin(t * .002 + p.ph) + (1 - wd) * (220 + 160 * p.z);
+        p.x += vx * dt; p.y += vy * dt;
+        if (p.x < -40) { p.x = W + rand(0, 50); p.y = rand(0, H); }
+        if (p.y > H + 8) { p.y = -8; p.x = rand(0, W); }
+        (p.z > .62 ? near : far).push([[p.x - vx * .018, p.y - vy * .018], [p.x, p.y]]);
+      }
+      strokePts(ctx, far, .8, `rgba(214,166,100,${.42 * (.3 + .7 * hz) * d})`);
+      strokePts(ctx, near, 1.4, `rgba(244,206,150,${.6 * (.3 + .7 * hz) * d})`);
+
+      // 飛ばされる小石やがれき（風がやむと落ちる）
+      ctx.globalCompositeOperation = 'source-over';
+      for (const o of deb) {
+        if (t >= RV && wd < .5) { o.fall = true; }
+        if (o.fall) { o.vy += 1100 * dt; o.al = Math.max(0, o.al - dt * .9); }
+        else if (t < RV) { o.x -= (480 + 1500 * wd) * o.z * dt * Math.min(1, wd * 1.4); }
+        if (o.x < -30 && t < RV) { o.x = W + rand(20, 200); o.y = rand(.1, .9) * H; }
+        o.y += o.vy * dt; o.rot += o.vr * dt * (o.fall ? .3 : 1 + wd);
+        if (o.al <= .02 || (t < RV * .1)) continue;
+        const sz = o.s * o.z, c = Math.cos(o.rot), s = Math.sin(o.rot);
+        ctx.globalAlpha = Math.min(1, wd * 3 + (o.fall ? 1 : 0)) * o.al * d;
+        ctx.fillStyle = 'rgba(66,42,24,.95)';
+        ctx.beginPath();
+        o.pts.forEach((p, j) => { const x = o.x + (p[0] * c - p[1] * s) * sz, y = o.y + (p[0] * s + p[1] * c) * sz; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.fill();
+      }
+
+      // 風がやむ：砂が地面にもりあがり、砂つぶがきらめく
+      if (t >= RV) {
+        ctx.globalCompositeOperation = 'lighter';
+        const g = sstep(t, RV + 100, RV + 450) * (1 - sstep(t, T - 900, T - 250));
+        for (const s of sparks) {
+          if (t < RV + s.t0) continue;
+          const tw = .5 + .5 * Math.sin(t * .008 + s.ph * 5), x = cx + Math.cos(s.a) * bw * s.r * .75, y = cy + Math.sin(s.a) * bh * s.r * .55 + (t - RV) * .01;
+          blob(ctx, grainS, x, y, 8 + 6 * tw, .55 * g * tw);
+          glint(ctx, x, y, 8 * tw, g * tw * .8, '255,240,200');
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        blobXY(ctx, dustM, cx, groundY, bw * 2, bh * .22, .32 * Math.exp(-(t - RV) / 900) * fade);
+        ctx.globalCompositeOperation = 'lighter';
+        blob(ctx, sunS, cx, cy, base * 2.2, .2 * g);
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '255,232,180', t, RV, .8);
+      attrRing(ctx, cx, cy, base, W, t, RV, 760, '255,190,100', '255,240,205', .5);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 虚空の霧 ─────────────────────────────────────────────
+  //   紫の霧がゆっくり渦をまきながら立ちこめ、虚空の闇がひろがる → 霧が中心からはれていき、ボスがあらわれる
+  function voidMistFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exVoid, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base } = st;
+    const bw = Math.max(st.rect.w, base * .8), bh = Math.max(st.rect.h, base);
+    const cy2 = cy + bh * .05;
+    const inkS = softSprite(20, 4, 36, .5), darkS = softSprite(46, 12, 82, .45), violS = softSprite(122, 50, 196, .35), magS = softSprite(190, 60, 190, .3),
+          glowS = softSprite(172, 96, 255, .3), moteS = softSprite(205, 150, 255, .25), flashS = softSprite(215, 170, 255, .2);
+    const NB = 54, bl = [];
+    for (let i = 0; i < NB; i++) bl.push({ r: Math.sqrt(Math.random()) * W * .95, a: rand(0, TAU), w: rand(.00012, .00042) * (Math.random() < .5 ? -1 : 1), s: rand(.34, 1.05) * W, k: Math.random() < .45 ? 0 : Math.random() < .8 ? 1 : 2, ph: rand(0, 6), al: rand(.5, 1), bob: rand(8, 26), x: 0, y: 0 });
+    const NM = 80, mo = [];
+    for (let i = 0; i < NM; i++) mo.push({ x: rand(0, W), y: rand(0, H), vy: -rand(8, 34), s: rand(3, 8), ph: rand(0, 6), g: Math.random() < .18 });
+    const flashes = [{ t: 860, p: [rand(.15, .85) * W, 0] }, { t: 1680, p: [rand(.15, .85) * W, 0] }].map(f => ({ t: f.t, pts: jag(f.p[0], -10, cx + rand(-.4, .4) * W, cy2 + rand(-.2, .2) * bh, 9, 26) }));
+    const clearR = t => lerp(0, Math.max(W, H) * 1.1, 1 - Math.pow(1 - ramp(t, RV - 700, RV + 1200), 2));
+    let burst = false;
+
+    introSE('dark', 250); introSE('dark', 1500); introSE('dark', RV); introSE('shiny', RV + 60);
+    introShake(RV, 4, 520);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 600, T - 120);
+      const d = sstep(t, 0, 900) * (1 - sstep(t, RV + 300, T - 200));
+      const aG = (1 - .55 * sstep(t, RV - 500, RV + 500)) * (1 - sstep(t, RV + 900, T - 300));       // 霧の濃さ（はれるにつれて薄く）
+      const cR = clearR(t), v = sstep(t, 200, 1200) * (1 - sstep(t, RV - 600, RV - 100));
+      attrVignette(ctx, W, H, cx, cy2, '44,12,78', .32 * d, '5,0,14', .92 * d);
+
+      // 虚空の穴（中心にぽっかり黒く、うすい輪がゆれる）
+      ctx.globalCompositeOperation = 'source-over';
+      blob(ctx, inkS, cx, cy2, base * 2.6, .5 * v);
+      ctx.globalCompositeOperation = 'lighter';
+      if (v > .02) {
+        ctx.globalAlpha = 1;
+        for (let k = 0; k < 4; k++) {
+          const rx = base * (.46 + .27 * k + .04 * Math.sin(t * .002 + k)), rot = t * .0003 * (k % 2 ? -1 : 1) + k;
+          ctx.lineWidth = 1.2; ctx.strokeStyle = `rgba(170,100,255,${.11 * v * (1 - k * .18)})`;
+          ctx.beginPath(); ctx.ellipse(cx, cy2, rx, rx * .5, rot, 0, TAU); ctx.stroke();
+        }
+      }
+      // 霧のかたまり（ゆっくり渦をまく。中心からはれていく）
+      const nb = Math.round(NB * Math.max(.6, q));
+      for (let i = 0; i < nb; i++) {
+        const b = bl[i], a = b.a + b.w * t;
+        b.x = cx + Math.cos(a) * b.r * 1.2; b.y = cy2 + Math.sin(a) * b.r * .75 + Math.sin(t * .0009 + b.ph) * b.bob;
+        const dd = Math.hypot(b.x - cx, b.y - cy), kr = sstep(dd, cR * .5, cR + 20), al = b.al * kr * aG * d;
+        if (al < .01) continue;
+        const sz = b.s * (1 - .3 * sstep(t, RV - 400, RV + 800));
+        ctx.globalCompositeOperation = 'source-over';
+        blob(ctx, b.k === 0 ? inkS : darkS, b.x, b.y, sz * 1.1, (b.k === 0 ? .5 : .46) * al);
+        ctx.globalCompositeOperation = 'lighter';
+        blob(ctx, b.k === 2 ? magS : violS, b.x + 18, b.y - 12, sz * .7, (b.k === 2 ? .17 : .3) * al);
+      }
+      // 霧のなかの稲光
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of flashes) {
+        const u = t - f.t;
+        if (u < 0 || u > 420) continue;
+        const a = Math.exp(-u / 120) * d;
+        ctx.globalAlpha = 1; ctx.fillStyle = `rgba(150,90,230,${.14 * a})`; ctx.fillRect(0, 0, W, H);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        strokePts(ctx, [f.pts], 5, `rgba(150,90,235,${.25 * a})`);
+        strokePts(ctx, [f.pts], 1.4, `rgba(235,215,255,${.8 * a})`);
+      }
+      // 虚空にただよう光の粒
+      const nm = Math.round(NM * q);
+      for (let i = 0; i < nm; i++) {
+        const p = mo[i];
+        p.y += p.vy * dt * (t >= RV ? 2.4 : 1); p.x += Math.sin(t * .0012 + p.ph) * 6 * dt;
+        if (p.y < -10) { p.y = H + 10; p.x = rand(0, W); }
+        const tw = .5 + .5 * Math.sin(t * .006 + p.ph * 5), al = (.25 + .75 * (t >= RV ? 1 : aG)) * d * fade * tw;
+        blob(ctx, moteS, p.x, p.y, p.s * (1 + .5 * tw), .6 * al);
+        if (p.g && tw > .8) glint(ctx, p.x, p.y, 5.5 * tw, al * .8, '235,215,255');
+      }
+      // 霧がはれる：中心から波がひろがる
+      if (!burst && t >= RV) burst = true;
+      if (t >= RV) {
+        const g = sstep(t, RV, RV + 500) * (1 - sstep(t, T - 900, T - 250));
+        blob(ctx, glowS, cx, cy, base * 2.4, .22 * g);
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '200,150,255', t, RV, .5);
+      attrRing(ctx, cx, cy, base, W, t, RV, 900, '140,70,230', '225,200,255', .4);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 二刀の一閃 ───────────────────────────────────────────
+  //   二本の剣が交互に斬りつけて「X」の傷をつけ、静かな間のあと、横一文字の一閃 →
+  //   画面が上下に斬りひらかれて、光のなかからボスがあらわれる
+  function twinSlashFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exTwinSlash, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bh = Math.max(st.rect.h, base);
+    const swS = lightSwordSprite();
+    const S1 = 460, S2 = 940, SD = 130, S3 = 1900, S3D = 110;
+    const ex = Math.max(W * .62, base * 1.3), ey = Math.max(base * .95, H * .2), cutY = cy;
+    const whiteS = softSprite(255, 252, 235, .2), glowS = softSprite(255, 232, 170, .3), sparkS = softSprite(255, 236, 190, .25);
+    const mk = (x0, y0, x1, y1, bend, outer, inner, wMax) => {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, nx = -(y1 - y0), ny = x1 - x0;
+      return { P: s => { const a = (1 - s) * (1 - s), b = 2 * (1 - s) * s, c = s * s, qx = mx + nx * bend, qy = my + ny * bend; return [a * x0 + b * qx + c * x1, a * y0 + b * qy + c * y1]; }, outer, inner, wMax, x0, y0, x1, y1 };
+    };
+    const A = mk(cx - ex, cy - ey, cx + ex, cy + ey, .12, '110,190,255', '235,248,255', 15);       // 1本目：青い剣
+    const B = mk(cx + ex, cy - ey * 1.05, cx - ex, cy + ey * .95, -.12, '255,150,60', '255,244,215', 15);   // 2本目：赤い剣
+    const C = mk(-W * .08, cutY + 10, W * 1.08, cutY - 10, -.04, '255,226,140', '255,255,255', 26);   // 一閃
+    const sp = [], lines = [];
+    for (let i = 0; i < 16; i++) lines.push({ y: rand(.05, .95) * H, l: rand(.3, .9) * W, x: rand(0, W), a: rand(.4, 1) });
+    let split = false;
+
+    introSE('skillk', S1 + 50); introSE('skillk', S2 + 50); introSE('shiny', 1450); introSE('skillk', S3 + 40); introSE('shiny', RV); introSE('skillk', RV);
+    introShake(S1 + 90, 6, 360); introShake(S2 + 90, 6, 360); introShake(S3 + 70, 11, 640);
+
+    // 斬撃のすじ：u（0〜1）まで伸びた、両端がとがった光の帯（外側のにじみ → 色つきの光 → 白い芯）
+    const slashBand = (S, u, a, k) => {
+      if (u <= 0 || a <= .01) return;
+      const N = 28, L = [], R = [];
+      for (let i = 0; i <= N; i++) {
+        const s = u * i / N, p = S.P(s), p2 = S.P(Math.min(1, s + .01)), p1 = S.P(Math.max(0, s - .01));
+        let dx = p2[0] - p1[0], dy = p2[1] - p1[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        const w = S.wMax * k * Math.pow(Math.sin(Math.PI * i / N), .7);
+        L.push([p[0] - dy * w, p[1] + dx * w]); R.push([p[0] + dy * w, p[1] - dx * w]);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      const poly = sc => {
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const m = [(L[i][0] + R[i][0]) / 2, (L[i][1] + R[i][1]) / 2]; const x = m[0] + (L[i][0] - m[0]) * sc, y = m[1] + (L[i][1] - m[1]) * sc; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        for (let i = N; i >= 0; i--) { const m = [(L[i][0] + R[i][0]) / 2, (L[i][1] + R[i][1]) / 2]; ctx.lineTo(m[0] + (R[i][0] - m[0]) * sc, m[1] + (R[i][1] - m[1]) * sc); }
+        ctx.closePath(); ctx.fill();
+      };
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(${S.outer},${.12 * a})`; poly(2.8);
+      ctx.fillStyle = `rgba(${S.outer},${.38 * a})`; poly(1.5);
+      ctx.fillStyle = `rgba(${S.inner},${a})`; poly(.5);
+    };
+    // 斬られたあとに残る傷あと（細い光の線）
+    const scar = (S, a) => {
+      if (a <= .01) return;
+      const pts = [];
+      for (let i = 0; i <= 28; i++) pts.push(S.P(i / 28));
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      strokePts(ctx, [pts], 8, `rgba(${S.outer},${.14 * a})`);
+      strokePts(ctx, [pts], 1.7, `rgba(${S.inner},${.9 * a})`);
+    };
+    // 斬りつける剣（切っ先を先にして、斬撃のすじを走り抜ける）
+    const bladeHead = (S, u, a, len) => {
+      if (a <= .02) return;
+      const s = clamp01(u), p = S.P(s), p0 = S.P(Math.max(0, s - .03)), p1 = S.P(Math.min(1, s + .03));
+      const th = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), w = len * 80 / 336;
+      ctx.globalCompositeOperation = 'source-over';
+      xf(ctx, dpr, swS, p[0], p[1], w, len, th - Math.PI / 2, a, 1, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      blob(ctx, glowS, p[0] - Math.cos(th) * len * .45, p[1] - Math.sin(th) * len * .45, len * .9, .35 * a);
+    };
+    const emit = (S, s, n) => {
+      const p = S.P(s), p2 = S.P(Math.min(1, s + .02)), p1 = S.P(Math.max(0, s - .02));
+      let dx = p2[0] - p1[0], dy = p2[1] - p1[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      for (let i = 0; i < n; i++) { const side = Math.random() < .5 ? -1 : 1, v = rand(180, 520); sp.push({ x: p[0], y: p[1], vx: -dy * v * side + dx * rand(-80, 160), vy: dx * v * side + dy * rand(-80, 160), age: 0, life: rand(.25, .6), c: S.outer }); }
+    };
+    // 画面をおおう暗がり ＋ すでにつけた傷（一閃のあと、上下に分かれて動く）
+    const layer = t => {
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      const gd = ctx.createRadialGradient(cx, cy, base * .3, cx, cy, Math.max(W, H) * .9);
+      gd.addColorStop(0, `rgba(10,12,34,${.5 * sstep(t, 0, 350)})`); gd.addColorStop(1, `rgba(2,3,12,${.88 * sstep(t, 0, 350)})`);
+      ctx.fillStyle = gd; ctx.fillRect(-6, -H, W + 12, H * 3);
+      const pulse = .75 + .25 * Math.sin(t * .012);
+      scar(A, t < S1 + SD ? 0 : (.35 + .65 * Math.exp(-(t - S1 - SD) / 260)) * (t > 1350 ? pulse : 1));
+      scar(B, t < S2 + SD ? 0 : (.35 + .65 * Math.exp(-(t - S2 - SD) / 260)) * (t > 1350 ? pulse : 1));
+    };
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const fade = 1 - sstep(t, T - 600, T - 120);
+      const so = ramp(t, S3 + S3D, S3 + 760), off = H * so * so;                           // 上下に開く量
+      if (t < S3 + S3D) layer(t);
+      else {
+        // 一閃のあと：暗がりが上下に分かれて、光のなかから…
+        for (const dir of [-1, 1]) {
+          ctx.save();
+          ctx.translate(0, dir * off);
+          ctx.beginPath();
+          if (dir < 0) ctx.rect(-10, -H * 2, W + 20, cutY + H * 2); else ctx.rect(-10, cutY, W + 20, H * 3);
+          ctx.clip();
+          layer(t);
+          ctx.restore();
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        const top = cutY - off - 2, bot = cutY + off + 2, ba = 1 - sstep(t, RV + 30, RV + 520);
+        ctx.fillStyle = `rgba(255,248,225,${.95 * ba})`;
+        ctx.fillRect(0, top, W, bot - top);
+        strokePts(ctx, [[[0, top], [W, top]], [[0, bot], [W, bot]]], 6, `rgba(255,226,140,${.3 * (1 - sstep(t, RV + 100, RV + 900))})`);
+        strokePts(ctx, [[[0, top], [W, top]], [[0, bot], [W, bot]]], 1.8, `rgba(255,255,255,${.95 * (1 - sstep(t, RV + 100, RV + 900))})`);
+        if (!split) split = true;
+      }
+
+      // 1本目・2本目の斬撃
+      for (const [S, s0] of [[A, S1], [B, S2]]) {
+        const u = clamp01((t - s0) / SD), a = t < s0 ? 0 : 1 - sstep(t, s0 + SD, s0 + SD + 160);
+        if (t >= s0 && t < s0 + SD + 160) {
+          slashBand(S, u, a, 1);
+          bladeHead(S, u, 1 - ramp(t, s0 + SD, s0 + SD + 120), base * .95);
+          if (u < 1) { emit(S, u, 3); const p = S.P(u); ctx.globalCompositeOperation = 'lighter'; blob(ctx, whiteS, p[0], p[1], 46, .9); glint(ctx, p[0], p[1], 20, .9, '255,255,255'); }
+        }
+        // 斬った瞬間の閃光
+        const fu = t - (s0 + SD);
+        if (fu > 0 && fu < 220) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.fillStyle = `rgba(${S.inner},${.18 * Math.exp(-fu / 70)})`; ctx.fillRect(0, 0, W, H); }
+      }
+      // 静かな間：中心に向かって輪がせばまり、ボスの気配がふくらむ
+      const fr = ramp(t, 1350, 1860);
+      if (fr > 0 && t < S3 + 40) {
+        const R = lerp(Math.max(W, H) * .6, base * .3, 1 - Math.pow(1 - fr, 2)), a = sstep(t, 1350, 1600);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        const ring = circlePts(cx, cy, R, 56);
+        strokePts(ctx, [ring], 6, `rgba(255,226,150,${.14 * a})`);
+        strokePts(ctx, [ring], 1.4, `rgba(255,250,225,${.8 * a})`);
+        const tk = [];
+        for (let i = 0; i < 4; i++) { const an = i / 4 * TAU + Math.PI / 4; tk.push([[cx + Math.cos(an) * R * .88, cy + Math.sin(an) * R * .88], [cx + Math.cos(an) * R * 1.06, cy + Math.sin(an) * R * 1.06]]); }
+        strokePts(ctx, tk, 1.6, `rgba(255,250,225,${.8 * a})`);
+        blob(ctx, glowS, cx, cy, base * (.6 + .9 * fr), .35 * a * fr);
+      }
+      // 一閃
+      if (t >= S3 && t < S3 + 700) {
+        const u = clamp01((t - S3) / S3D), a = 1 - sstep(t, S3 + S3D + 100, S3 + 620);
+        slashBand(C, u, a, 1);
+        bladeHead(C, u, 1 - ramp(t, S3 + S3D, S3 + S3D + 100), base * 1.25);
+        if (u < 1) { emit(C, u, 6); const p = C.P(u); ctx.globalCompositeOperation = 'lighter'; blob(ctx, whiteS, p[0], p[1], 120, 1); glint(ctx, p[0], p[1], 46, 1, '255,255,255'); }
+        const fu = t - S3;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        ctx.fillStyle = `rgba(255,248,225,${.4 * Math.exp(-fu / 110) * sstep(fu, 0, 40)})`; ctx.fillRect(0, 0, W, H);
+        for (const l of lines) {                                                              // 速さを示す横線
+          if (fu > 260) break;
+          const k = fu / 260, x = l.x + fu * 2.2;
+          strokePts(ctx, [[[x - l.l, l.y], [x, l.y]]], 1.2, `rgba(255,248,225,${.55 * l.a * (1 - k)})`);
+        }
+      }
+      // 火花
+      if (sp.length) {
+        const arr = [];
+        for (let i = sp.length - 1; i >= 0; i--) {
+          const p = sp[i];
+          p.age += dt;
+          if (p.age >= p.life) { sp.splice(i, 1); continue; }
+          p.vy += 700 * dt; p.vx *= Math.exp(-1.4 * dt);
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          arr.push([[p.x - p.vx * .022, p.y - p.vy * .022], [p.x, p.y]]);
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round';
+        strokePts(ctx, arr, 3.6, 'rgba(255,200,120,.25)');
+        strokePts(ctx, arr, 1.5, 'rgba(255,250,230,.95)');
+      }
+      attrFlash(ctx, W, H, cx, cy, base, whiteS, '255,248,225', t, RV, .85);
+      attrRing(ctx, cx, cy, base, W, t, RV, 760, '255,214,120', '255,250,230', .45);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
   // 3匹の設定（ms … 演出の長さ ／ bgmAt … ボスBGMを流す（＝姿があらわれる）瞬間 ／ frames … 敵画像のアニメ）
   const INTROS = {
     thunder: {
@@ -2201,6 +3140,19 @@ const BossCloud = (() => {
     // イベルタル（denky-boss）：命の光が吸い寄せられ、鼓動 → 空間のひび → デスウィングで爆ぜる。ms を変えたら frames の数字（ms と bgmAt）も同じ値に
     yveltal:   { ms: 3800, bgmAt: 2400, easing: 'linear', fx: yveltalFx,   frames: yveltalFrames(3800, 2400) }
   });
+  // ── ダンジョン設定ツールで選べる「特別な登場演出」の設定（ms … 演出の長さ ／ bgmAt … ボスBGMを流す（＝姿があらわれる）瞬間、どちらもミリ秒）──
+  //   ms や bgmAt を変えたら、frames の exFrames の数字（2つめが ms、3つめが bgmAt）も同じ値にします
+  Object.assign(INTROS, {
+    exTornado:   { ms: 3700, bgmAt: 2400, easing: 'linear', fx: tornadoFx,    frames: exFrames('90,190,255',  3700, 2400, { b: .35, s: .6, show: 1800, ghost: .35 }) },   // 水の竜巻
+    exBlizzard:  { ms: 3600, bgmAt: 2300, easing: 'linear', fx: blizzardFx,   frames: exFrames('170,215,255', 3600, 2300, { b: .45, s: .4, show: 1800, ghost: .4 }) },    // 吹雪
+    exSwords:    { ms: 4500, bgmAt: 3200, easing: 'linear', fx: lightSwordsFx, frames: exFrames('255,236,160', 4500, 3200, { b: 2.4, s: .15, show: 2600, ghost: .55 }) },  // 光の剣
+    exSandstorm: { ms: 3600, bgmAt: 2300, easing: 'linear', fx: sandstormFx,  frames: exFrames('255,190,100', 3600, 2300, { b: .3, s: .5, show: 1800, ghost: .35 }) },    // 砂嵐
+    exVoid:      { ms: 3900, bgmAt: 2500, easing: 'linear', fx: voidMistFx,    frames: exFrames('170,90,255',  3900, 2500, { soft: true, b: .1, s: 0 }) },                // 虚空の霧
+    exTwinSlash: { ms: 3200, bgmAt: 2050, easing: 'linear', fx: twinSlashFx,   frames: exFrames('255,236,170', 3200, 2050, { b: .2, s: .3, show: 1930, ghost: .3 }) }     // 二刀の一閃
+  });
+  // ダンジョン設定ツールの「特別な登場演出」で選ぶ名前（敵データの bossIntro）→ 演出
+  const EX_INTRO_KEY = { water_tornado: 'exTornado', blizzard: 'exBlizzard', light_swords: 'exSwords', sandstorm: 'exSandstorm', void_mist: 'exVoid', twin_slash: 'exTwinSlash', fire: 'fire', freezer: 'freezer', thunder: 'thunder' };
+  const introByName = name => (Object.prototype.hasOwnProperty.call(EX_INTRO_KEY, name) && INTROS[EX_INTRO_KEY[name]]) || null;
   const ATTR_INTRO_KEY = { fire: 'attrFire', water: 'attrWater', wood: 'attrWood', light: 'attrLight', dark: 'attrDark' };
   // 属性別のボス登場演出。専用の演出があるダンジョン（BOSS_CLOUD_STAGES／BOSS_INTRO_STAGES）と、skip したダンジョンでは null
   const attrIntroOf = (key, attr) => {
@@ -2212,7 +3164,7 @@ const BossCloud = (() => {
   // 登場演出：ラスボス用（BOSS_CLOUD_STAGES の entrance）→ なければ 伝説の鳥用（BOSS_INTRO_STAGES）
   const entranceOf = key => { const s = stageOf(key); return (s && typeof s === 'object' && ENTRANCES[s.entrance]) || introOf(key); };
 
-  return { has, bgOf, bannerOf, entranceOf, introOf, attrIntroOf, preload, play, playCloud: runCloud };
+  return { has, bgOf, bannerOf, entranceOf, introOf, introByName, attrIntroOf, preload, play, playCloud: runCloud };
 })();
 // ★ 重要：トップレベルの const は window のプロパティにならないため、game.js の window.BossCloud 判定が常に false になっていた
 window.BossCloud = BossCloud;

@@ -1,0 +1,42 @@
+/* スキル「○ターンの間、敵全体が○属性に変化。」（js/enemy-attr-change.js） */
+
+/* 属性アイコンに重ねる残りターンの数字（幅0の目印を、アイコンの中心の位置に置く） */
+#enemy-area .enemy-unit .eac-anchor {
+  position: relative; flex: 0 0 0; width: 0; height: 0;
+  align-self: center; z-index: 6; pointer-events: none;
+}
+#enemy-area .enemy-unit .eac-turns {
+  position: absolute;
+  left: calc(var(--ow, 28px) * .32); top: calc(var(--ow, 28px) * .24);
+  transform: translate(-50%, -50%);
+  font-family: 'Arial Black', 'Impact', 'Hiragino Sans', sans-serif;
+  font-weight: 900; font-style: normal; line-height: 1; white-space: nowrap;
+  font-size: calc(var(--ow, 28px) * .68);
+  color: #fff;
+  text-shadow:
+    -2px 0 #14061f, 2px 0 #14061f, 0 -2px #14061f, 0 2px #14061f,
+    -1.5px -1.5px #14061f, 1.5px -1.5px #14061f, -1.5px 1.5px #14061f, 1.5px 1.5px #14061f,
+    0 3px 3px rgba(0, 0, 0, .8);
+}
+
+/* HPバーの色の塗り替え */
+#enemy-area .enemy-unit .enemy-hp-bar-fill.eac-wipe { z-index: 1; transition: none; }
+#enemy-area .enemy-unit .ehp-well .eac-shine {
+  position: absolute; top: 0; bottom: 0; width: 12%; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff, rgba(255, 255, 255, 0));
+}
+
+/* 演出レイヤー（画面全体・操作は受け付けない） */
+.eac-layer { position: fixed; inset: 0; z-index: 190; pointer-events: none; overflow: hidden; }
+.eac-big img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* 属性ごとの粒 */
+.eac-p {
+  background: radial-gradient(circle at 40% 35%, #fff 0%, var(--p) 30%, var(--c) 70%);
+  filter: drop-shadow(0 0 4px var(--c));
+}
+.eac-p-fire  { border-radius: 50% 0 50% 50%; scale: 1 1.35; }
+.eac-p-water { border-radius: 0 50% 50% 50%; }
+.eac-p-wood  { border-radius: 0 100% 0 100%; scale: 1.5 1.1; }
+.eac-p-light { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); scale: 1.6; }
+.eac-p-dark  { border-radius: 50%; background: radial-gradient(circle, #12001f 0%, #12001f 32%, var(--c) 62%, rgba(0, 0, 0, 0) 74%); scale: 1.4; }

@@ -113,19 +113,19 @@ kouring: {name: 'オンバーン降臨', desc: 'オンバーンが登場！', bg
 kourinh: {both: true,name: 'テラグリジア降臨', desc: '朧夜竜が登場！', bg: 'dungeon17.png', hue: 200,stageNames: { boss: 'テラグリジア降臨'} , stageLevels: { boss: '超級' }},
 kourini: {both: true,name: 'クマティア降臨', desc: '氷獄熊が登場！', bg: 'dungeon9.png', hue: 200,stageNames: { boss: 'クマティア降臨'} , stageLevels: { boss: '超級' }},
 kourinj: {both: true,name: 'ドラグーン降臨', desc: '翠翅竜が登場！', bg: 'dungeon2.png', hue: 200,stageNames: { boss: 'ドラグーン降臨'} , stageLevels: { boss: '超級' }},
+kourink: {both: true,name: 'ロトルゲ降臨', desc: 'ロトルゲが登場！', bg: 'dungeon11.png', hue: 200,stageNames: { boss: 'ロトルゲ降臨'} , stageLevels: { boss: '超級' }},
+kourinl: {both: true,name: 'ネ・ラ降臨', desc: '虚竜が登場！', bg: 'dungeon20-4.png', hue: 200,stageNames: { boss: 'ネ・ラ降臨'} , stageLevels: { boss: '地獄級' }},
 
 denky: {both: true, name: 'イベルタル降臨', desc: 'イベルタルがドロップするチャンス！', bg: 'dungeon16.png', hue: 200,stageNames: { boss: '死の化身'} , stageLevels: { boss: '超級' }},
-   ultra: {both: true, name: 'ウルトラホール', desc: 'ウルトラホールドロップするチャンス！', bg: 'ultra.png', hue: 200,stageNames: { boss: 'ウルトラホール'} , stageLevels: { boss: '上級' }},
-
-  BLLU: {both: true, name: 'ブルアカコラボ', desc: 'クリアでガチャコインゲット！', bg: 'stadium.png', hue: 200,stageNames: { 1: 'ブルアカ-スタジアム1',boss: 'ブルアカ-スタジアム2'} , stageLevels: { 1: '上級',boss: '超級' }},
-   jojo: { both: true, name: 'ジョジョコラボ', desc: 'ジョジョコラボが開催中ッ！', bg: 'stadium.png', hue: 200,stageNames: { boss: 'ジョジョ-スタジアム'} , stageLevels: { boss: '中級' }},
-    
+   ultra: {both: true, name: 'ウルトラホール', desc: 'ウルトラホールドロップするチャンス！', bg: 'ultra.png', hue: 200,stageNames: { boss: 'ウルトラホール'} , stageLevels: { boss: '上級' }},    
 riza: { both: true, name: 'ライザのアトリエコラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'riza.png', hue: 200,stageNames: { boss: 'ライザのアトリエ'} , stageLevels: { boss: '上級' }},
 rydie: { both: true, name: 'リディー&スールのアトリエコラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'riza.png', hue: 200,stageNames: { boss: 'リディー&スールのアトリエ'} , stageLevels: { boss: '超級' }},
+soph: { name: 'ソフィーのアトリエコラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'riza.png', hue: 200,stageNames: { boss: 'ソフィーのアトリエ'} , stageLevels: { boss: '地獄級' }},
 
 tou: { both: true, name: '東方コラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'campus.png', hue: 200,stageNames: { boss: '東方Project-1'} , stageLevels: { boss: '上級' }},
-
 suguha: {name: 'ステラソラコラボ4', desc: 'コラボキャラがドロップするチャンス！', bg: 'dungeon20.png', hue: 200,stageNames: { boss: 'VS.スグハ'} , stageLevels: { boss: '地獄級' }},
+under: { both: true, name: 'アンダーテールコラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'under.png', hue: 200,stageNames: { boss: 'アンダーテールコラボ'} , stageLevels: { boss: '???級' }},
+
 
 monhan: { both: true, name: 'モンスターハンター', desc: 'コラボキャラがドロップするチャンス！', bg: 'stadium.png', hue: 200,stageNames: { 1: 'VS.ディノバルド',2: 'VS.ジンオウガ',3: 'VS.バルファルク',4: 'VS.ゴア・マガラ',5: 'VS.ブラキディオス,',boss: 'Vs.ブラキディオス+'} , stageLevels: { 1: '上級', 2: '上級',3: '上級',4: '超級',5: '超級',boss: '超上級'}},
   // ── 蓮ノ空コラボ（ホーム「イベント」の「蓮ノ空コラボ」ボタンから js/hasunosora.js の画面で遊ぶ。一覧には出さない = hidden） ──

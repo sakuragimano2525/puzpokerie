@@ -409,6 +409,7 @@ const BATTLE_SE = {
   roo:         { file: 'roo.mp3',         pool: 3, vol: 0.9 },  // ルーレット生成（敵・味方どちらのスキルでも）
   dropc:       { file: 'dropc.mp3',       pool: 2, vol: 0.8 },  // スキルでドロップ生成・変換
   damage:      { file: 'damage.mp3',      pool: 4, vol: 0.8 },  // 敵から被ダメージ
+  underdamage: { file: 'underdamage.mp3', pool: 4, vol: 0.8 },  // under-boss（アズゴア）中だけ：プレイヤーが被弾したとき
   damageh:     { file: 'damageh.mp3',     pool: 4, vol: 0.8 },  // 攻撃力ダウン（敵スキル）
   down:        { file: 'down.mp3',        pool: 2, vol: 0.9 },  // 妨害を受けた時：攻撃力ダウン・回復力ダウン・操作時間短縮（敵スキル）
   sdamage:     { file: 'sdamage.mp3',     pool: 4, vol: 0.8 },  // 軽減しながら被ダメージ
@@ -596,6 +597,7 @@ function _gameOverGoHome() {
   resetClearState();   // マルチ：観戦中のCLEAR画面（報酬なし）を片づける
   const gameEl = document.getElementById('game');
   if (gameEl) { gameEl.classList.remove('game-over', 'mt-spectate'); gameEl.style.display = 'none'; }
+  if (window.UnderIntro) UnderIntro.reset();   // under-boss：ホームへ戻ったら、壊れたメニューも元に戻す
   document.getElementById('home').style.display = 'flex';
   stopDungeonBGM();
   startMenuBGM();
@@ -1139,6 +1141,7 @@ function buildEnemyActionFn(skills, enemyRef) {
           enemyMoveFix = { ms, turns: t };
           currentMoveMs = calcCurrentMoveMs();
           playSE('down');
+          if (window.MultiShare) MultiShare.fx('se', { n: 'down' });   // マルチ：相手の画面でも効果音
           renderBuffIcons();
           break;
         }
@@ -1164,6 +1167,7 @@ function buildEnemyActionFn(skills, enemyRef) {
           else enemyMoveDown.turns = Math.max(enemyMoveDown.turns, t);
           currentMoveMs = calcCurrentMoveMs();
           playSE('down');   // 操作時間短縮を受けた時の効果音（down.mp3）
+          if (window.MultiShare) MultiShare.fx('se', { n: 'down' });   // マルチ：相手の画面でも効果音
           renderBuffIcons();
           break;
         }
@@ -1173,6 +1177,7 @@ function buildEnemyActionFn(skills, enemyRef) {
           const t = Math.max(1, Math.floor(Number(sk.turn) || 1));
           enemyRecDown = { value: v, turns: t };
           playSE('down');   // 回復力ダウンを受けた時の効果音（down.mp3）
+          if (window.MultiShare) MultiShare.fx('se', { n: 'down' });   // マルチ：相手の画面でも効果音
           renderBuffIcons();
           break;
         }
@@ -1199,6 +1204,7 @@ function buildEnemyActionFn(skills, enemyRef) {
           addOrbBoost(sk.attr, (Number(sk.rate) || 15) / 100, t, 0.15, true);
           if (sk.attr2 && sk.attr2 !== 'none') addOrbBoost(sk.attr2, (Number(sk.rate2) || Number(sk.rate) || 15) / 100, t, 0.15, true);
           playSE('drop_up');
+          if (window.MultiShare) MultiShare.fx('se', { n: 'drop_up' });   // マルチ：相手の画面でも効果音
           renderBuffIcons();
           break;
         }
@@ -1272,6 +1278,7 @@ function buildEnemyActionFn(skills, enemyRef) {
               }
             }
           }
+          if (window.MultiShare) MultiShare.fxBoard('pahu');   // マルチ：盤面の変化を、その瞬間に相手（観戦側）の画面へ（効果音つき）
           break;
         }
         case 'orb_lock': {
@@ -1315,6 +1322,7 @@ function buildEnemyActionFn(skills, enemyRef) {
             grid[r][c] = 'dark'; revealBlind(r, c);
             if (orbEls[r] && orbEls[r][c]) orbEls[r][c].className = 'orb dark';
           }
+          if (window.MultiShare) MultiShare.fxBoard('pahu');   // マルチ：盤面の変化を相手の画面へ
           break;
         }
         case 'roulette': {
@@ -1399,6 +1407,7 @@ function buildEnemyActionFn(skills, enemyRef) {
           // ○ターンの間、プレイヤーからの状態異常（防御ダウン・威嚇＝行動遅延）を無効化。いま掛かっているものも消す
           e._statusShield = Math.max(1, sk.turn || 1);
           delete e.defDown;                                   // 個別の防御ダウン
+          if (window.EnemyAttrChange) EnemyAttrChange.cancel(e);   // 属性変化も解除
           if (e._baseTurnInterval) e.turnInterval = e._baseTurnInterval;   // 威嚇で伸びた行動間隔を元に戻す
           e._delayed = false;                                              // 行動遅延アイコンも消す
           updateEnemyTurnBadge();
@@ -1411,7 +1420,11 @@ function buildEnemyActionFn(skills, enemyRef) {
       _actionLossCap = null;
       // マルチ：敵の行動で変わった状態（バインド・スキル使用不可・落ちコンなし・〇コンボしろ・各種ダウン…）を、
       // ターン終わりを待たず、いまの行動の直後に相手の画面へ流す（相手の番を見ている人にも見えるように）
-      if (window.MultiShare) { try { MultiShare.fxStatus(); } catch (e) {} }
+      if (window.MultiShare) {
+        try { MultiShare.fxStatus(); } catch (e) {}
+        // にげる／消滅：敵がいなくなる（HP0）。数字は出さずに、相手の画面でも同じ消え方に（q＝ダメージ数字なし）
+        try { if (skills.some(k => k && (k.type === 'flee' || k.type === 'vanish'))) MultiShare.fx('en', { hp: enemyList.map(x => x.hp), q: 1 }); } catch (e) {}
+      }
     }
   };
 }
@@ -1813,6 +1826,7 @@ function isBossBattleIndex(idx) {
 //   → ボスBGMは登場演出の中（姿があらわれる瞬間）で流す。それまでは無音
 function hasBossIntro() {
   if (!window.BossCloud) return false;
+  if (isBossBattleIndex(currentBattleIndex) && battleIntroEnemy(currentBattleIndex)) return true;   // ダンジョン設定ツールで選んだ「特別な登場演出」（敵データの bossIntro）
   if (BossCloud.introOf && BossCloud.introOf(currentDungeonKey)) return true;
   // 専用演出のないふつうのボス戦：ボスの属性にあわせた登場演出（js/boss-cloud.js の BOSS_ATTR_INTRO）。この場合もボスBGMは演出の中で流す
   return !!(BossCloud.attrIntroOf && isBossBattleIndex(currentBattleIndex) && BossCloud.attrIntroOf(currentDungeonKey, battleBossAttr(currentBattleIndex)));
@@ -1828,7 +1842,23 @@ function battleBossAttr(idx) {
   b.enemies.forEach(e => { if (e && (!best || bossRank(e) > bossRank(best))) best = e; });
   return best ? (getMonsterAttrFromImg(best.img) || best.attr || null) : null;
 }
+// ダンジョン設定ツールで「特別な登場演出」を選んだ敵（敵データの bossIntro）。いくつかいるときは、いちばん大きいボス。敵が出る前に決められる
+function battleIntroEnemy(idx) {
+  const b = currentDungeonBattles && currentDungeonBattles[idx];
+  if (!b || !b.enemies || !window.BossCloud || !BossCloud.introByName) return null;
+  let best = null;
+  b.enemies.forEach(e => { if (e && e.bossIntro && BossCloud.introByName(e.bossIntro) && (!best || bossRank(e) > bossRank(best))) best = e; });
+  return best;
+}
 function playBattleBgm(idx, asField) {
+  // under-boss（アズゴア）：登場のフェードイン〜先制〜メニュー崩壊が終わるまで、BGMは js/under-intro.js の流れで鳴らす（ここでは鳴らさない）
+  if (window.UnderIntro && UnderIntro.holdsBgm(currentDungeonKey, enemyList && enemyList[0])) return;
+  const file = battleBgmFile(idx, asField);
+  if (dungeonBGMAudio && dungeonBGMFile === file && !dungeonBGMAudio.paused) return;
+  startDungeonBGM(file);
+}
+// このバトルで流すBGMのファイル名（道中／ボス／乱入モンスター専用）
+function battleBgmFile(idx, asField) {
   const key = currentDungeonKey;
   const cfg = (typeof DUNGEON_BGM !== 'undefined') ? DUNGEON_BGM[key] : null;
   const boss = !asField && isBossBattleIndex(idx);
@@ -1842,8 +1872,7 @@ function playBattleBgm(idx, asField) {
     const ib = bt && bt.enemies && bt.enemies.find(e => e && e.bgm);
     if (ib) file = ib.bgm;
   }
-  if (dungeonBGMAudio && dungeonBGMFile === file && !dungeonBGMAudio.paused) return;
-  startDungeonBGM(file);
+  return file;
 }
 function startDungeonBGM(file) {
   stopDungeonBGM();
@@ -2114,6 +2143,7 @@ function buildEnemyFromDef(e) {
     if (!base.turnInterval) base.turnInterval = 2;
     base._baseTurnInterval = base.turnInterval;
     applyEnemyDualAttr(base, e.subAttr);   // 副属性つき：HPが半分を切ったら副属性になる
+    if (window.EnemyAttrChange) EnemyAttrChange.install(base);   // スキル「敵全体が○属性に変化」（js/enemy-attr-change.js）
     return base;
 }
 
@@ -2123,6 +2153,7 @@ async function loadBattle(battleData, autoStart = true) {
   applyCaptureBgmMuffle(false);
   document.getElementById('game')?.classList.remove('capture-mode');
   if (window.Ryuseki) Ryuseki.reset();   // 前のバトルの宝箱の状態を消す
+  if (window.UnderBattle) UnderBattle.reset();   // アンダーテール風：攻撃パターンを1番から数え直す
   _defeatPending = [];
   lockedEnemy = null;
   enemyDefeatedHandled = false;
@@ -2168,6 +2199,8 @@ async function runBattleStartActions() {
           updatePlayerHP();
           if (playerCurrentHP <= 0) { triggerGameOver(); return; }
         }
+        // under-boss：最後の先制「さらばだ」のあと、真っ白 → メニューが砕ける → 暗転 → BGM再開＋アズゴア表示
+        if (window.UnderIntro && UnderIntro.isActive(currentDungeonKey, enemy) && !UnderIntro.menuBroken()) await playUnderBossBreak(enemy);
         continue;
       }
       if (enemy.preemptive && !enemy.preemptiveDone) {
@@ -2268,22 +2301,79 @@ function updateEnemyTurnBadge() {
 
 // ── 敵の登場演出：半透明からふわっと現れる（パズドラ風）。複数体は少しずつずらして登場 ──
 const ENEMY_APPEAR_MS = 700;
+// ── under-boss（アズゴア）：BGMを頭から流し、指定の秒数（16秒）の位置で一旦止める。止めたら resolve ──
+//   止めた位置は残しておく（再開は resumeUnderBossBgm）。音が鳴っていない時は、時間だけで進める
+function underBossBgmIntro() {
+  startDungeonBGM(battleBgmFile(currentBattleIndex, false));
+  const gen = _bgmGen;
+  const stopAt = UnderIntro.config.bgmStopSec;
+  const t0 = performance.now();
+  return new Promise(res => {
+    const iv = setInterval(() => {
+      const a = dungeonBGMAudio, el = (performance.now() - t0) / 1000;
+      if (gen !== _bgmGen) { clearInterval(iv); res(); return; }   // 途中で抜けた
+      const playing = !!(a && !a.paused && a.currentTime > 0);
+      if ((playing && a.currentTime >= stopAt) || (!playing && el >= stopAt) || el >= stopAt + 1.5) {
+        clearInterval(iv);
+        try { if (a) a.pause(); } catch (e) {}
+        res();
+      }
+    }, 25);
+  });
+}
+// under-boss：止めていたBGMを再開（resumeFromPause=false なら頭から）
+function resumeUnderBossBgm() {
+  const a = dungeonBGMAudio;
+  if (!a) { startDungeonBGM(battleBgmFile(currentBattleIndex, false)); return; }
+  try { if (!UnderIntro.config.resumeFromPause) a.currentTime = 0; } catch (e) {}
+  try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+// under-boss：「さらばだ」のあと。真っ白 → メニューが砕ける → 暗転 → BGM再開と同時にアズゴアを（フェードインなしで）表示
+async function playUnderBossBreak(enemy) {
+  const unit = document.querySelectorAll('#enemy-area .enemy-unit')[enemyList.indexOf(enemy)];
+  await UnderIntro.playBreak({
+    hide: () => { if (unit) unit.style.visibility = 'hidden'; },
+    show: () => { if (unit) unit.style.visibility = ''; },
+    resumeBgm: resumeUnderBossBgm
+  });
+  UnderIntro.markDone();   // ここからは通常のバトル（BGMも通常の処理に戻る）
+}
+
 function playEnemyAppear() {
   const imgs = [...document.querySelectorAll('#enemy-area .enemy-unit .enemy-img-wrap img')];
+  // under-boss（アズゴア）：専用の登場演出はなし。通常の敵のように、16秒かけて徐々にフェードイン（BGMも同時に流して16秒で一旦止める）
+  const underBoss = !!(imgs.length && window.UnderIntro && UnderIntro.isActive(currentDungeonKey, enemyList[0]) && !UnderIntro.menuBroken());
+  const appearMs = underBoss ? UnderIntro.config.fadeMs : ENEMY_APPEAR_MS;
+  const bgmPaused = underBoss ? underBossBgmIntro() : null;
   if (!imgs.length) {
     if (hasBossIntro() && isBossBattleIndex(currentBattleIndex)) playBattleBgm(currentBattleIndex);   // 演出できない時も、ボスBGMは流す
     return Promise.resolve();
   }
   // 専用の登場演出（js/boss-cloud.js）。一番大きい敵＝ボスにだけ使う
   //   ① ラスボス・伝説の鳥（entrance / BOSS_INTRO_STAGES）  ② ふつうのボス戦は、ボスの属性にあわせた演出（BOSS_ATTR_INTRO）
-  let special = (window.BossCloud && BossCloud.entranceOf && isBossBattleIndex(currentBattleIndex)) ? BossCloud.entranceOf(currentDungeonKey) : null;
+  const idxOfImg = im => { const u = im.closest('.enemy-unit'); return u ? +u.dataset.enemyIndex : -1; };
+  // ダンジョン設定ツールで「特別な登場演出」を選んだボスは、ほかの演出（ダンジョンごと・属性別）より優先
+  let forced = null;
+  if (!underBoss && window.BossCloud && BossCloud.introByName && isBossBattleIndex(currentBattleIndex)) {
+    imgs.forEach(im => { const e = enemyList[idxOfImg(im)]; if (e && e.bossIntro && BossCloud.introByName(e.bossIntro) && (!forced || bossRank(e) > bossRank(forced.e))) forced = { im, e }; });
+  }
+  let special = forced ? BossCloud.introByName(forced.e.bossIntro) : ((!underBoss && window.BossCloud && BossCloud.entranceOf && isBossBattleIndex(currentBattleIndex)) ? BossCloud.entranceOf(currentDungeonKey) : null);
   let bossImg = null, fxTarget = null;
   const spSet = new Set();                      // 専用の演出で登場する敵の画像（ふつうは1枚。ボスが何体かいるときは、同じ属性のボス全員）
-  if (special) {
+  if (forced) {
+    bossImg = forced.im;
+    imgs.forEach(im => { const e = enemyList[idxOfImg(im)]; if (e && (im === bossImg || (e.isBoss && e.bossIntro === forced.e.bossIntro))) spSet.add(im); });
+    if (spSet.size > 1) {
+      // 何体かいるときは、全員をひとまとめにした範囲の中心で演出する
+      let L = 1e9, Tp = 1e9, R = -1e9, B = -1e9;
+      spSet.forEach(im => { const r = im.getBoundingClientRect(); L = Math.min(L, r.left); Tp = Math.min(Tp, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+      fxTarget = { getBoundingClientRect: () => ({ left: L, top: Tp, right: R, bottom: B, width: R - L, height: B - Tp }) };
+    } else fxTarget = bossImg;
+  } else if (special) {
     let best = -1;
     imgs.forEach(im => { const r = im.getBoundingClientRect(), ar = r.width * r.height; if (ar > best) { best = ar; bossImg = im; } });
     spSet.add(bossImg); fxTarget = bossImg;
-  } else if (window.BossCloud && BossCloud.attrIntroOf && isBossBattleIndex(currentBattleIndex)) {
+  } else if (!underBoss && window.BossCloud && BossCloud.attrIntroOf && isBossBattleIndex(currentBattleIndex)) {
     const idxOf = im => { const u = im.closest('.enemy-unit'); return u ? +u.dataset.enemyIndex : -1; };
     let main = null;
     imgs.forEach(im => { const e = enemyList[idxOf(im)]; if (e && (!main || bossRank(e) > bossRank(main.e))) main = { im, e }; });
@@ -2306,17 +2396,17 @@ function playEnemyAppear() {
       const gen = _bgmGen;
       setTimeout(() => { if (gen === _bgmGen) playBattleBgm(currentBattleIndex); }, special.bgmAt);
     }
-  } else if (hasBossIntro() && isBossBattleIndex(currentBattleIndex)) {
+  } else if (!underBoss && hasBossIntro() && isBossBattleIndex(currentBattleIndex)) {
     playBattleBgm(currentBattleIndex);   // 演出が決まらなかった時も、ボスBGMは流す（無音のままにしない）
   }
   const STAGGER = 130;
   const isSp = img => spSet.has(img);
-  const msOf = img => isSp(img) ? special.ms : ENEMY_APPEAR_MS;
+  const msOf = img => isSp(img) ? special.ms : appearMs;
   const delayOf = (img, i) => isSp(img) ? 0 : i * STAGGER;     // 専用の演出の敵は、演出と同時にスタート
   const total = Math.max(...imgs.map((img, i) => delayOf(img, i) + msOf(img)));
   imgs.forEach((img, i) => {
     const ms = msOf(img), dl = delayOf(img, i);
-    const lag = ms - ENEMY_APPEAR_MS;   // 専用演出のときは、HPバーなども姿が現れる頃に出す
+    const lag = isSp(img) ? ms - ENEMY_APPEAR_MS : 0;   // 専用演出のときは、HPバーなども姿が現れる頃に出す
     if (isSp(img) && special.se) setTimeout(() => playSE(special.se), dl + ms);   // 完全に出てきたら効果音
     // HPバー・属性アイコン・「あと〇」・状態アイコンも、敵画像と同じタイミングで半透明から登場させる
     const unit = img.closest('.enemy-unit');
@@ -2328,7 +2418,7 @@ function playEnemyAppear() {
         { opacity: 0 },
         { opacity: .45, offset: .45 },
         { opacity: 1 }
-      ], { duration: ENEMY_APPEAR_MS, delay: dl + lag, easing: 'ease-out', fill: 'both' });
+      ], { duration: isSp(img) ? ENEMY_APPEAR_MS : appearMs, delay: dl + lag, easing: underBoss ? 'linear' : 'ease-out', fill: 'both' });
       const f = () => { clearExtras(); try { a.cancel(); } catch (e) {} };
       a.onfinish = f;
       setTimeout(f, dl + ms + 200);
@@ -2340,11 +2430,13 @@ function playEnemyAppear() {
       { opacity: .45, filter: 'brightness(1.8) saturate(.6)', transform: 'scale(1.03)', offset: .45 },
       { opacity: 1,   filter: 'brightness(1) saturate(1)',    transform: 'scale(1)' }
     ];
-    const anim = img.animate(frames, { duration: ms, delay: dl, easing: isSp(img) ? (special.easing || 'linear') : 'ease-out', fill: 'both' });
+    const anim = img.animate(frames, { duration: ms, delay: dl, easing: isSp(img) ? (special.easing || 'linear') : (underBoss ? 'linear' : 'ease-out'), fill: 'both' });
     const fin = () => { clear(); try { anim.cancel(); } catch (e) {} };
     anim.onfinish = fin;
     setTimeout(fin, dl + ms + 200);
   });
+  // under-boss：フェードインが終わり、BGMも止まってから先制へ進む（セリフは無音の中で出す）
+  if (underBoss) return new Promise(r => setTimeout(r, total + 80)).then(() => bgmPaused);
   return new Promise(r => setTimeout(r, total + 80));
 }
 
@@ -2520,6 +2612,7 @@ function renderEnemyUI(hideForAppear = false) {
 
     area.appendChild(unit);
   }
+  if (window.EnemyAttrChange) enemyList.forEach((_, i) => EnemyAttrChange.sync(i));
   fitEnemyImages();
 }
 
@@ -2569,7 +2662,7 @@ function updateEnemyUI() {
     if (bar) {
       const ratio = enemy.hp <= 0 ? 0 : Math.max(0, (enemy.hp / enemy.maxHp) * 100);
       bar.style.width = ratio + '%';
-      bar.dataset.attr = ATTR_HP_GRAD[enemy.attr] ? enemy.attr : 'dark';
+      if (!enemy._attrFxHold) bar.dataset.attr = ATTR_HP_GRAD[enemy.attr] ? enemy.attr : 'dark';   // 属性変化の演出中は、切り替える瞬間まで色を変えない
       if (enemy.subAttr) {   // 2属性：色の境目をバー全体の真ん中に固定（バーが縮んでも色の位置は動かない）
         bar.style.setProperty('--r', Math.max(0.02, ratio / 100));
       }
@@ -2586,6 +2679,7 @@ function updateEnemyUI() {
         enemy._hpRatioShown = ratio;
       }
     }
+    if (window.EnemyAttrChange) EnemyAttrChange.sync(i);   // 敵の属性変化：アイコン・HPバーの色・残りターンの数字
     const units = document.querySelectorAll('#enemy-area .enemy-unit');
     if (i < units.length) {
       const st = units[i].querySelector('.enemy-status-icons');
@@ -3564,14 +3658,17 @@ async function fxAtkDown(enemy, sk, apply) {
   await sleep(750);
 }
 
+// 敵のスキルの種類 → 演出（本人の画面と、マルチで相手の番を見ている画面（js/multi-share.js の sf）で同じものを使う）
+const ENEMY_SELF_FX = { combo_absorb: fxComboAbsorb, status_shield: fxStatusShield, dmg_reduce: fxGuard, attr_guard: fxGuard, attr_absorb: fxAttrAbsorb, super_gut: fxSuperGut, attack_buff: fxAttackUp, heal_self: fxHeal, action_change: fxActionChange, blind: fxBlind, bind: fxBind, atk_down: fxAtkDown, skill_seal: fxSkillSeal, no_fall: fxNoFall, roulette: fxRoulette };
 async function playEnemySelfSkillFx(enemy, action, actionName) {
   let sks = (action && action.skills) ? action.skills : [];
   if (!sks.length && actionName === 'キュアー') sks = [{ type:'heal_self', _noApply:true }];   // 半分以下で使う回復（効果は呼び出し側で適用）
-  const table = { combo_absorb: fxComboAbsorb, status_shield: fxStatusShield, dmg_reduce: fxGuard, attr_guard: fxGuard, attr_absorb: fxAttrAbsorb, super_gut: fxSuperGut, attack_buff: fxAttackUp, heal_self: fxHeal, action_change: fxActionChange, blind: fxBlind, bind: fxBind, atk_down: fxAtkDown, skill_seal: fxSkillSeal, no_fall: fxNoFall, roulette: fxRoulette };
+  const table = ENEMY_SELF_FX;
   for (const sk of sks) {
     const fx = table[sk.type];
     if (!fx) continue;
     const apply = () => { if (sk._noApply) return; buildEnemyActionFn([sk], enemy)(enemy); sk._fxApplied = true; updateEnemyUI(); };
+    if (window.MultiShare) MultiShare.fxSelf(enemy, sk);   // マルチ：同じ演出を、相手（観戦側）の画面でも同時に再生する
     await fx(enemy, sk, apply);
     await sleep(200);                              // 次のスキルへ（個別に順番に）
   }
@@ -3737,7 +3834,7 @@ function showEnemyHitEffect(x, y, enemy, hitIdx, totalHits, selectedAction, isPr
   if (auraFx) setTimeout(() => battleShake(11), 130);
   const bars = document.getElementById('bars-wrap');
   if (bars && bars.animate) bars.animate([{filter:'brightness(1)'},{filter:'brightness(2.3) saturate(1.8)'},{filter:'brightness(1)'}],{duration:260,easing:'ease-out'});
-  if (window._mtReplayN > 0) { playSE('damage'); return; }   // マルチ：相手の画面での再生。被ダメ数字とHPは、相手から届く値（eh / hp）で出す
+  if (window._mtReplayN > 0) { playSE(isUnderBossNow() ? 'underdamage' : 'damage'); return; }   // マルチ：相手の画面での再生。被ダメ数字とHPは、相手から届く値（eh / hp）で出す
 
   // 表示用の軽減後ダメージを計算（実際のHP減算は applyPlayerDamage 側で実施）
   const rawPerHit = getRawPerHitDmg(enemy, selectedAction);
@@ -3765,7 +3862,7 @@ function showEnemyHitEffect(x, y, enemy, hitIdx, totalHits, selectedAction, isPr
   // 実際にダメージを与える行動のときだけ鳴らす（軽減中は sdamage）
   const dealsDamage = !selectedAction || !selectedAction.skills ||
     selectedAction.skills.some(sk => sk.type === 'damage' || sk.type === 'damage_mult' || sk.type === 'damage_ratio');
-  if (dealsDamage) playSE(_reducedNow ? 'sdamage' : 'damage');
+  if (dealsDamage) playSE(isUnderBossNow() ? 'underdamage' : (_reducedNow ? 'sdamage' : 'damage'));
 
   const pop = document.createElement('div');
   const offsetY = -40 - (hitIdx % 6) * 28;   // 多段でも数字が画面外へ積み上がらないように
@@ -4028,9 +4125,10 @@ const ENEMY_ZERO_PAUSE_MS = 520;
 async function playEnemyAttrChanges() {
   const jobs = [];
   enemyList.forEach((enemy, i) => {
-    if (!enemy || !enemy.subAttr) return;
+    if (!enemy || !enemy.subAttr || enemy._attrShift || enemy._attrFxHold) return;
     const shown = enemy._shownAttr || enemy.mainAttr;
     if (enemy.hp <= 0 || shown === enemy.attr) return;
+    if (window.MultiShare) MultiShare.fx('ac', { i, to: enemy.attr });   // マルチ：属性チェンジの演出も相手の画面へ
     jobs.push(fxEnemyAttrChange(enemy, i, enemy.attr));
   });
   if (jobs.length) await Promise.all(jobs);
@@ -4204,6 +4302,22 @@ async function runOneEnemyTurn(enemy) {
   clearEnemyDelay(enemy);  // 行動したので遅延アイコンを消す（行動間隔も元に戻す）
   updateEnemyTurnBadge();
 
+  // ★ アンダーテール風ミックスバトル（js/under-battle.js）★
+  //   under-boss では、通常の敵の攻撃の代わりに、盤面がハート回避パートに切り替わる。
+  //   受けるダメージは「被弾1回につき最大HPの10%（アズゴアのHPが半分以下なら15%）」（underBattleHit）。終わると盤面に戻って自分の番。
+  if (window.UnderBattle && UnderBattle.isActive(currentDungeonKey, enemy)) {
+    let res = null;
+    try { res = await UnderBattle.run(enemy, { hit: () => underBattleHit(enemy) }); }
+    catch (err) { console.error('[UnderBattle]', err); }
+    if (res && res.ran) {
+      updatePlayerHP();
+      updateEnemyUI();
+      if (playerCurrentHP <= 0) { triggerGameOver(); return true; }
+      return false;
+    }
+    // 回避パートを出せなかったときだけ、下の通常の行動にフォールバック
+  }
+
   if (!enemy.healUsed && enemy.specialHeal && enemy.hp / enemy.maxHp <= 0.5) {
     enemy.healUsed = true;
     await showEnemyAttackEffect(enemy, 'キュアー', null);
@@ -4272,6 +4386,29 @@ function setEnemyActing(on) {
   enemyActingCount = Math.max(0, enemyActingCount + (on ? 1 : -1));
   const g = document.getElementById('game');
   if (g) g.classList.toggle('enemy-acting', enemyActingCount > 0);
+}
+
+// ★ UNDERTALE風の回避パートで被弾したとき（js/under-battle.js から呼ばれる）★
+//   ダメージは「最大HPの10%」の固定値（軽減バフ・リーダースキルの軽減は受けない）。
+//   アズゴアのHPが半分（50%）以下になると「最大HPの15%」に増える。
+//   被弾音は underdamage.mp3（under-boss中だけ）。変えたいときは下の定数を書き換える。
+const UB_DAMAGE_RATE = 0.10;        // 通常の被ダメージ（最大HPの10%）
+const UB_DAMAGE_RATE_HALF = 0.15;   // アズゴアのHPが半分以下のときの被ダメージ（最大HPの15%）
+const UB_HALF_HP_LINE = 0.5;        // この割合以下で強化
+function underBattleHit(enemy) {
+  const mx = playerMaxHP > 0 ? playerMaxHP : calcTotalHP();
+  const half = !!(enemy && enemy.maxHp > 0 && enemy.hp / enemy.maxHp <= UB_HALF_HP_LINE);
+  const rate = half ? UB_DAMAGE_RATE_HALF : UB_DAMAGE_RATE;
+  const d = Math.max(1, Math.ceil(mx * rate));
+  playerCurrentHP = Math.max(0, playerCurrentHP - d);
+  if (window.BattleLog) BattleLog.taken(d);
+  updatePlayerHP(-d);
+  playSE('underdamage');
+  return { dmg: d, dead: playerCurrentHP <= 0 };
+}
+// いま under-boss のダンジョン中か（通常攻撃にフォールバックした被ダメージの音にも使う）
+function isUnderBossNow() {
+  return typeof currentDungeonKey === 'string' && /(^|-)under-boss$/.test(currentDungeonKey);
 }
 
 async function doEnemyAttack() {
@@ -4553,6 +4690,7 @@ function tickPlayerBuffs() {
   buffMoveTimeShort = false; buffMoveTimeShortTurns = 0;   // 敵の操作時間ダウンは従来どおり1ターンで解除
   // 敵の防御ダウン：ターン終了ごとに残りターンを減らし、切れたら元の防御力に戻す
   for (const e of enemyList) if (e.defDown && --e.defDown.turns <= 0) delete e.defDown;
+  if (window.EnemyAttrChange) EnemyAttrChange.tick();   // 敵の属性変化：残りターンを減らし、0で元の属性に戻す
   if (typeof updateEnemyUI === 'function') updateEnemyUI();
   renderBuffIcons();
 }
@@ -4571,6 +4709,7 @@ async function tickDelayedEffects() {
     try { runSkillEffects(p.effects, entry, mon); }
     finally { if (window.BattleLog) BattleLog.caster(-1); }
     try { await flushOrbSpawnFx(); } catch (err) {}   // ドロップを変える効果なら、その演出が終わるまで待つ
+    if (window.EnemyAttrChange) await EnemyAttrChange.done();
     try { await runPendingTransforms(); } catch (err) {}
   }
   renderParty();
@@ -4823,6 +4962,7 @@ function _showPoisonLabel(net) {
 }
 // 毒ドロップを消している最中：これから受ける毒ダメージ分を、HPバー上で紫に表示する
 function showPoisonPreview(poisonOrbCount) {
+  if (window.MultiShare) MultiShare.fx('pz', { n: poisonOrbCount, im: leaderHasEffect('poisonImmune') ? 1 : 0 });   // マルチ：相手の画面のHPバーにも、毒ダメージの予告（紫）を出す
   const seg = document.getElementById('hp-poison');
   if (!seg || playerMaxHP <= 0) return;
   if (poisonOrbCount < 3 || leaderHasEffect('poisonImmune')) { seg.style.opacity = '0'; return; }
@@ -4873,7 +5013,7 @@ function updatePlayerHP(delta) {
       el._timer = setTimeout(() => { el.style.display = 'none'; }, 1700);
     }
   }
-  if (window.MultiShare) MultiShare.fx('hp', { hp: Math.round(playerCurrentHP), mx: Math.round(playerMaxHP) });   // マルチ：相手の画面のHPバーへ
+  if (window.MultiShare) MultiShare.fx('hp', { hp: Math.round(playerCurrentHP), mx: Math.round(playerMaxHP), dl: (delta && delta > 0) ? Math.round(delta) : 0 });   // マルチ：相手の画面のHPバーへ（dl＝回復した量。「+〇〇」の数字と回復音を出す）
 }
 
 let enemyDefeatedHandled = false;
@@ -6901,7 +7041,7 @@ function captureJewelAttr(enemy) {
   const monAttr = jewelAttrOfMonster(mon);
   const monMainValid = mon && ENEMY_ATTRS.includes(Array.isArray(mon.attr) ? mon.attr[0] : mon.attr);
   if (mon && !monMainValid && ENEMY_ATTRS.includes(monAttr)) return monAttr;
-  const main = enemy.mainAttr || enemy.attr;
+  const main = enemy.mainAttr || enemy.originalAttr || enemy.attr;   // 属性変化中でも、ジュエルは元の属性の色
   if (ENEMY_ATTRS.includes(main)) return main;
   if (ENEMY_ATTRS.includes(enemy._rawSubAttr)) return enemy._rawSubAttr;
   return (ENEMY_ATTRS.includes(monAttr) ? monAttr : null) || 'dark';
@@ -7503,6 +7643,7 @@ function setOrbLock(r, c, on) {
 //   targets: [[r,c], …]（ロックをかけるマス。ここでロック状態にもする）
 function lockFx(targets) {
   if (!targets || !targets.length) return;
+  if (window.MultiShare) MultiShare.fx('lk', { t: targets.map(q => [q[0], q[1]]) });   // マルチ：ロックの演出を相手（観戦側）の画面でも再生
   playSE('orblock');
   // 大量ロック（全ドロップなど）：ドロップ1個ずつの派手な演出を同時に出すとチカチカして目に悪いので、
   //   盤面全体で1回だけの穏やかな演出（lockFxCalm）に切り替える
@@ -7566,6 +7707,7 @@ function lockSkillKinds(eff) {
 // ロック解除の演出（lock.png が上に跳ねて消える）。targets: [[r,c], …]
 function unlockFx(targets) {
   if (!targets || !targets.length) return;
+  if (window.MultiShare) MultiShare.fx('ul', { t: targets.map(q => [q[0], q[1]]) });   // マルチ：ロック解除の演出も相手の画面へ
   playSE('orblock', 1.5);
   for (const [r, c] of targets) {
     setOrbLock(r, c, false);
@@ -7725,6 +7867,7 @@ function checkLsGuard(effects, ctx, cells) {
     lsGuardRate = rate;
     setLsGuardBadge(rate, true);
     lsGuardFx(cells);
+    if (window.MultiShare) MultiShare.fx('lgx', { k: (cells && cells.length) ? cells.map(q => [q.r, q.c]) : 0 });   // マルチ：軽減が発動した場所の盾の演出も、相手の画面へ
   } else if (rate < lsGuardRate - 1e-9) {
     lsGuardRate = rate;
     setLsGuardBadge(rate, false);
@@ -7818,6 +7961,7 @@ function spawnRoulettes(count, turns, sec) {
     roulettes.push(o);
     renderRoulette(o);
   }
+  if (window.MultiShare) MultiShare.fxRoulette();   // マルチ：ルーレットが現れる演出（場所・ターン・速さ）を相手の画面へ
   startRouletteLoop();
 }
 function startRouletteLoop() {
@@ -7863,6 +8007,7 @@ function rouletteLoop(now) {
 }
 // プレイヤーの1ターンが終わるごとに残りターンを減らす（0になったら消える）
 function tickRouletteTurns() {
+  if (window.MultiShare && roulettes.length) MultiShare.fx('rt', {});   // マルチ：残りターンの数字・消える演出も相手の画面で
   for (const o of roulettes) {
     o.turns--;
     const b = o.el.querySelector('.rl-turn');
@@ -7967,21 +8112,28 @@ let partyMemory = 0; // パーティ共有の現在メモリ（0〜4）
 
 // ── 変化スキル（skill.stages）──
 //   スキル1（skill 本体）→ スキル2（stages[0]）→ … → 最後まで使うとスキル1に戻る。ダンジョンに入るたびにスキル1から。
-//   スキル2以降は、名前・必要SP・説明・効果・カットイン設定（cutin / yumekawa / lace）を持つ（名前・必要SPを書かなければスキル1と同じ。発動条件はスキル1だけ）
+//   スキル2以降は、名前・必要SP・説明・効果・カットイン設定（cutin / yumekawa / lace / manga）を持つ（名前・必要SPを書かなければスキル1と同じ。発動条件はスキル1だけ）
 let _skillStage = {};   // uid → 今のスキル番号（0=スキル1）
 function skillStageIndex(entry, mon) {
   const sk = mon && mon.skill, st = sk && sk.stages;
   if (!entry || !st || !st.length) return 0;
   return (_skillStage[entry.uid] || 0) % (st.length + 1);
 }
+// 変化スキルの「スキル番号 i（0=スキル1）」のスキル（変化スキルでなければ mon.skill そのまま）
+//   マルチで相手の画面に「使ったスキル」だけを出す時（js/multi-share.js）にも、これを使う
+function skillAtStage(mon, i) {
+  const sk = mon && mon.skill;
+  const n = sk && Array.isArray(sk.stages) ? sk.stages.length : 0;
+  if (!sk || !n) return sk;
+  i = ((Math.floor(Number(i)) || 0) % (n + 1) + (n + 1)) % (n + 1);
+  if (!i) return sk;
+  const s = sk.stages[i - 1] || {};
+  const { stages, condition, cutin, yumekawa, lace, manga, ...base } = sk;   // カットイン／音声／ゆめかわ／レース額縁／漫画コマ割りは、スキルごとの設定だけを使う
+  return { ...base, ...(s.cutin === true ? { cutin: true } : {}), ...(s.yumekawa === true ? { yumekawa: true } : {}), ...(s.lace === true ? { lace: true } : {}), ...(s.manga === true ? { manga: true } : {}), name: s.name || sk.name, sp: (typeof s.sp === 'number' && s.sp >= 1) ? s.sp : sk.sp, desc: s.desc || '', effects: s.effects || [] };
+}
 // 今使えるスキル（変化スキルでなければ mon.skill そのまま）
 function curSkill(entry, mon) {
-  const sk = mon && mon.skill;
-  const i = skillStageIndex(entry, mon);
-  if (!sk || !i) return sk;
-  const s = sk.stages[i - 1] || {};
-  const { stages, condition, cutin, yumekawa, lace, ...base } = sk;   // カットイン／音声／ゆめかわ／レース額縁は、スキルごとの設定だけを使う
-  return { ...base, ...(s.cutin === true ? { cutin: true } : {}), ...(s.yumekawa === true ? { yumekawa: true } : {}), ...(s.lace === true ? { lace: true } : {}), name: s.name || sk.name, sp: (typeof s.sp === 'number' && s.sp >= 1) ? s.sp : sk.sp, desc: s.desc || '', effects: s.effects || [] };
+  return skillAtStage(mon, skillStageIndex(entry, mon));
 }
 function advanceSkillStage(entry, mon) {
   const sk = mon && mon.skill, st = sk && sk.stages;
@@ -8246,6 +8398,7 @@ function flushOrbSpawnFx() {
   _orbFxQueue = null;
   if (!q || !q.size) return Promise.resolve();
   const items = Array.from(q.values());
+  if (window.MultiShare) MultiShare.fx('of', { i: items.map(it => [it.r, it.c, it.to]), se: _dropcPlayed ? 'dropc' : 0 });   // マルチ：ドロップ生成・変換の演出（と効果音）を、相手の画面でも同じに再生
   const wrap = document.getElementById('grid-wrap');
   if (window.OrbSpawnFx && wrap) {
     try { return OrbSpawnFx.play(items, { rows: ROWS, cols: COLS, wrap, swap: _orbFxSwap }); }
@@ -8384,6 +8537,11 @@ function runSkillEffect(eff, context) {
       updateEnemyUI();
       break;
     }
+    case 'enemyAttrChange': { // ○ターンの間、敵全体が○属性に変化（js/enemy-attr-change.js）
+      if (window.EnemyAttrChange) EnemyAttrChange.apply(eff.attr, eff.turns);
+      updateEnemyUI();
+      break;
+    }
     case 'damageSingle': { // 敵単体に固定ダメージ
       damageSingleEnemy(eff.value, eff.attr, 'skilldamage', true);
       break;
@@ -8456,6 +8614,7 @@ function runSkillEffect(eff, context) {
     case 'heal': { // 自分の最大HPの割合分を回復
       const heal = Math.floor(playerMaxHP * eff.value);
       playSE('healk');   // 割合回復スキルの回復音：healk.mp3
+      if (window.MultiShare) MultiShare.fx('se', { n: 'healk' });   // マルチ：相手の画面でも回復音
       const _hp0 = playerCurrentHP;
       playerCurrentHP = Math.min(playerMaxHP, playerCurrentHP + heal);
       updatePlayerHP();
@@ -8512,6 +8671,7 @@ function runSkillEffect(eff, context) {
     case 'orbSpawnBoost': {
       addOrbBoost(eff.attr, eff.rate, eff.turns, 0.15);
       playSE('drop_up');
+      if (window.MultiShare) MultiShare.fx('se', { n: 'drop_up' });   // マルチ：相手の画面でも効果音
       renderBuffIcons();
       break;
     }
@@ -8520,6 +8680,7 @@ function runSkillEffect(eff, context) {
       addOrbBoost(eff.attr, eff.rate, eff.turns, 0.10);
       addOrbBoost(eff.attr2, eff.rate2, eff.turns, 0.10);
       playSE('drop_up');
+      if (window.MultiShare) MultiShare.fx('se', { n: 'drop_up' });   // マルチ：相手の画面でも効果音
       renderBuffIcons();
       break;
     }
@@ -8764,7 +8925,7 @@ async function runPendingTransforms() {
     renderBuffIcons();
     // 敵の⚠️技と同じカットイン（変身後の姿を大きく出す）
     // 画像は mp{id}.png（無ければ通常の画像）
-    try { if (window.EnemyCutIn) await window.EnemyCutIn.show({ attr: newMon.attr, sub: newMon.sub, img: `mp${newMon.id}.png`, imgFallback: monsterImg(newMon) }, newMon.name + 'に へんしん！', { face: true, id: newMon.id, yume: !!(newMon.skill && newMon.skill.yumekawa), lace: !!(newMon.skill && newMon.skill.lace) }); } catch (err) {}
+    try { if (window.EnemyCutIn) await window.EnemyCutIn.show({ attr: newMon.attr, sub: newMon.sub, img: `mp${newMon.id}.png`, imgFallback: monsterImg(newMon) }, newMon.name + 'に へんしん！', { face: true, id: newMon.id, yume: !!(newMon.skill && newMon.skill.yumekawa), lace: !!(newMon.skill && newMon.skill.lace), manga: !!(newMon.skill && newMon.skill.manga) }); } catch (err) {}
   }
 }
 
@@ -8820,7 +8981,7 @@ async function confirmSkill() {
   skillUsedThisTurn = true;
   playSkillSound();
 
-  if (window.MultiShare) MultiShare.fx('sk', { n: cs.name, m: entry.monsterId });   // マルチ：スキル発動を相手の画面へ
+  if (window.MultiShare) MultiShare.fx('sk', { n: cs.name, m: entry.monsterId, st: skillStageIndex(entry, mon) });   // マルチ：スキル発動を相手の画面へ（st＝変化スキルの、いま使っているスキル番号。相手には「使ったスキル」だけを見せる）
   // スキルカットイン（全モンスター共通。js/cutin.js の showSkill）
   //   ID5000以降は新カットイン／画像は mp{ID}.png（無ければ通常の画像）
   //   効果音：エディターで「オリジナル音声」にチェックしたモンスターは {ID}.mp3、それ以外は普通のカットイン音 cutin.mp3
@@ -8844,6 +9005,7 @@ async function confirmSkill() {
   renderParty();
   renderBuffIcons();
   await orbSpawnFx;   // ドロップ生成の演出が終わるまで待つ（busy のままなので、この間は盤面を動かせない）
+  if (window.EnemyAttrChange) await EnemyAttrChange.done();   // 敵の属性変化の演出
   isUsingSkill = false;
 
   await runPendingTransforms();   // 「ランダム変身」の演出と入れ替え
@@ -9387,6 +9549,7 @@ function lsShapeFx(cells, hit) {
   try {
     if (!hit) return;
     if (typeof hit === 'string') hit = { kind: 'connect', color: hit };   // 旧形式（色だけ）も受け付ける
+    if (window.MultiShare) MultiShare.fxShape(cells, hit);   // マルチ：消した時の演出（十字斬り・魔法陣など）を、相手（観戦側）の画面でも同じに再生
     if (window.LSFX && hit.kind) {
       const geo = lsFxGeo();
       if (geo && window.LSFX.play(hit.kind, cells, geo, hit)) return;
@@ -10612,6 +10775,7 @@ if (window.ResizeObserver) {
 }
 
 async function startGameFromHome() {
+  if (window.UnderIntro) UnderIntro.reset();   // under-boss：演出を最初からやり直せる状態に・壊れたメニューも元に戻す
   restoreTransforms();   // 念のため：前のダンジョンの変身が残っていたら戻す
   document.getElementById('home').style.display = 'none';
   document.getElementById('game').style.display = 'flex';
@@ -11263,7 +11427,7 @@ function closeMenu() {
   showMenuView('main');
 }
 // Menu（リタイア）を受け付けない状態：敵の行動中／自分の攻撃・スキル演出中（busy）／戦闘終了処理中
-function isMenuLocked() { return isEnemyActing() || busy || _battleEndRunning; }
+function isMenuLocked() { return isEnemyActing() || busy || _battleEndRunning || !!(window.UnderIntro && UnderIntro.menuBroken()); }   // under-boss：メニューが壊れたら、このバトル中はずっと使えない
 document.getElementById('menu-btn').addEventListener('click', function() {
   if (isMenuLocked()) return;   // 敵の行動中・自分の攻撃中はメニューを押せない
   showMenuView('main');
@@ -12106,7 +12270,16 @@ async function _evaluateInner() {
           }
         }
       }
-      if (window.MultiShare) MultiShare.fx('pd', pendingDamages.slice());   // マルチ：各モンスターの攻撃力の積み上がりを相手の画面へ
+      if (window.MultiShare) {   // マルチ：各モンスターの攻撃力の積み上がりを相手の画面へ（副属性の数字・色も一緒に。m=主属性 / s=副属性 / a=副属性の色）
+        const _sv = [], _sa = [];
+        for (let i = 0; i < 6; i++) {
+          const _en = (partyUids[i] !== null && partyUids[i] !== undefined) ? box.find(b => b.uid === partyUids[i]) : null;
+          const _mm = _en ? battleMonOf(_en) : null, _dv = _mm ? subDivisor(_mm) : 0;
+          _sv.push(_dv && pendingSubFull[i] > 0 ? Math.floor(pendingSubFull[i] / _dv) : 0);
+          _sa.push((subMeta[i] && subMeta[i].attr) || 0);
+        }
+        MultiShare.fx('pd', { m: pendingDamages.slice(), s: _sv, a: _sa });
+      }
     }
 
     if (!comboAddTriggered && hasWaterConnect5 && hasDarkConnect5) {
@@ -12346,6 +12519,7 @@ async function _evaluateInner() {
       updatePlayerHP(0);
       _poisonNet = -poisonDmg;
       _showPoisonLabel(_poisonNet);
+      if (window.MultiShare) MultiShare.fx('pz', { d: poisonDmg });   // マルチ：毒ダメージの音・数字を相手の画面へ
       const seg = document.getElementById('hp-poison');
       if (seg) { seg.classList.remove('preview'); setTimeout(() => { seg.style.opacity = '0'; }, 500); }
       const pel = document.getElementById('hp-delta');
@@ -12442,7 +12616,7 @@ async function _evaluateInner() {
         }
       }
     }
-    if (window.MultiShare) MultiShare.fx('fd', finalDamages.slice());   // マルチ：溜め→最終ダメージを相手の画面へ
+    if (window.MultiShare) MultiShare.fx('fd', { m: finalDamages.slice(), s: finalSubs.slice(), a: finalDamages.map((_, i) => (subMeta[i] && subMeta[i].attr) || 0) });   // マルチ：溜め→最終ダメージ（副属性の数字・色つき）を相手の画面へ
     await sleep(900);
     slots.forEach(slot => slot.classList.remove('charging'));
     damageElements.forEach(el => { if (el) el.classList.remove('boosting'); });
@@ -12590,6 +12764,7 @@ async function _evaluateInner() {
   }
 
   tickPlayerBuffs();
+  if (window.EnemyAttrChange) await EnemyAttrChange.done();   // 敵の属性が元に戻る演出
   await tickDelayedEffects();   // 予告スキル：残りターンを減らし、0になったものを発動（ふつうのバフのターン消費のあとなので、発動した効果は丸々そのターン数ぶん続く）
   currentMoveMs = calcCurrentMoveMs();
   if (window.MultiShare) MultiShare.fxStatus();

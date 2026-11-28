@@ -178,6 +178,7 @@ code{background:#eef4ff;padding:1px 5px;border-radius:4px}
     <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skCutin" type="checkbox" style="width:auto"> カットインのオリジナル音声を使う（カットインは全モンスターで出ます）</label>
     <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skYume" type="checkbox" style="width:auto"> 🎀 ゆめかわふわカットインにする（★の線が走って、タイトルカード → 上下に広がってモンスターが登場。背景色は属性で変わります）</label>
     <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skLace" type="checkbox" style="width:auto"> 🖼️ レース額縁カットインにする（金のレース柄の額縁が開いて、縞模様の壁紙の窓に金の斬撃＋モンスターが登場。色は属性で変わります。ゆめかわふわとはどちらか1つ）</label>
+    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skManga" type="checkbox" style="width:auto"> 📖 漫画コマ割りカットインにする（斜めのコマ2枚＝体と顔の白黒の漫画 → 白い閃光＋スピード線 → キャラ登場 → スキル名が縦書き2列で入ります。色は属性で変わります。スキル名は「スペース」か「・」を入れると、そこで右の列／左の列に分かれます 例：エレガント チェイン。ゆめかわふわ・レース額縁とはどれか1つ）</label>
     <p class="small wide" id="skCutinHint" style="margin:0"></p>
     <div class="wide" id="skBaseOnly"><div class="fields">
     <label class="wide">発動条件（条件を満たしていないと、SPが溜まっていても使えません）
@@ -398,6 +399,7 @@ const activeTemplates = {
     {desc:'',effects:[{key:'recMult',data:{type:'recMult',turns:7,value:2}}]}]},fields:[]},
   delayedEffect:{label:'予告（○ターン後に、下の効果が発動）',data:{type:'delayedEffect',turns:3,options:[{desc:'',effects:[{key:'absorbVoid',data:{type:'absorbVoid',turns:2}}]}]},fields:[numF('turns','何ターン後に発動するか')]},
   defenseDown:{label:'敵の防御力を○ターン○%ダウン',data:{type:'defenseDown',target:'all',value:0.5,turns:1},fields:[['target','対象','select','all:敵全体|single:敵単体'],numF('value','ダウン率（50%=0.5）'),numF('turns','ターン数')]},
+  enemyAttrChange:{label:'○ターンの間、敵全体が○属性に変化',data:{type:'enemyAttrChange',turns:1,attr:'wood'},fields:[numF('turns','ターン数'),['attr','属性','select','fire:火|water:水|wood:木|light:光|dark:闇']]},
   selfDamage:{label:'【自傷系】HPを減らす',data:{type:'selfDamage',mode:'percent',value:0.2},fields:[['mode','種類','select','percent:最大HPの○%減少|toOne:HPが1になる'],numF('value','減少割合（20%=0.2。「HPが1になる」の時は無視）')]},
   heal:{label:'最大HP割合を回復',data:{type:'heal',value:0.2},fields:[numF('value','割合（20%=0.2）')]},
   orbChangeRandom:{label:'ランダムにドロップ生成',data:{type:'orbChangeRandom',attr:'light',count:3},fields:[attrF('attr','生成属性'),numF('count','個数')]},
@@ -593,7 +595,7 @@ function flushStage(){
   s.sp = $('skSp').value==='' ? (curStage===0?1:'') : Number($('skSp').value);
   s.desc = $('skDesc').value;
   s.effects = activeEffects;
-  s.cutin = $('skCutin').checked; s.yumekawa = $('skYume').checked; s.lace = $('skLace').checked;
+  s.cutin = $('skCutin').checked; s.yumekawa = $('skYume').checked; s.lace = $('skLace').checked; s.manga = $('skManga').checked;
 }
 // いま選んでいるスキルを画面に出す
 function loadStageToForm(){
@@ -604,7 +606,7 @@ function loadStageToForm(){
   activeEffects = s.effects;
   const base = curStage===0;
   $('skBaseOnly').style.display = base ? '' : 'none';   // 発動条件はスキル1だけ
-  $('skCutin').checked = s.cutin === true; $('skYume').checked = s.yumekawa === true; $('skLace').checked = s.lace === true;   // カットイン・音声はスキルごと
+  $('skCutin').checked = s.cutin === true; $('skYume').checked = s.yumekawa === true; $('skLace').checked = s.lace === true; $('skManga').checked = s.manga === true;   // カットイン・音声はスキルごと
   $('skNameLbl').textContent = base ? 'スキル名' : `スキル${curStage+1}の名前（空欄 = スキル1と同じ名前）`;
   $('skSpLbl').textContent = base ? '必要スキルポイント（SP）' : `スキル${curStage+1}の必要SP（空欄 = スキル1と同じ）`;
   renderEffects('active');
@@ -612,8 +614,8 @@ function loadStageToForm(){
 function loadSkillToForm(sk){
   sk = sk||{};
   writeSkillCond(sk.condition);
-  stages = [{name:sk.name??'',sp:sk.sp??1,desc:sk.desc??'',cutin:sk.cutin===true,yumekawa:sk.yumekawa===true,lace:sk.lace===true,effects:normActiveEffs(sk.effects).map(toActiveEff)}]
-    .concat((Array.isArray(sk.stages)?sk.stages:[]).slice(0,MAX_STAGES-1).map(s=>({name:s.name??'',sp:s.sp??'',desc:s.desc??'',cutin:s.cutin===true,yumekawa:s.yumekawa===true,lace:s.lace===true,effects:normActiveEffs(s.effects).map(toActiveEff)})));
+  stages = [{name:sk.name??'',sp:sk.sp??1,desc:sk.desc??'',cutin:sk.cutin===true,yumekawa:sk.yumekawa===true,lace:sk.lace===true,manga:sk.manga===true,effects:normActiveEffs(sk.effects).map(toActiveEff)}]
+    .concat((Array.isArray(sk.stages)?sk.stages:[]).slice(0,MAX_STAGES-1).map(s=>({name:s.name??'',sp:s.sp??'',desc:s.desc??'',cutin:s.cutin===true,yumekawa:s.yumekawa===true,lace:s.lace===true,manga:s.manga===true,effects:normActiveEffs(s.effects).map(toActiveEff)})));
   curStage = 0;
   loadStageToForm();
 }
@@ -632,7 +634,7 @@ function applyChangeLines(){
 function addStage(){
   if(stages.length>=MAX_STAGES) return;
   flushStage();
-  stages.push({name:'',sp:'',desc:'',cutin:false,yumekawa:false,lace:false,effects:[]});
+  stages.push({name:'',sp:'',desc:'',cutin:false,yumekawa:false,lace:false,manga:false,effects:[]});
   applyChangeLines();
   curStage = stages.length-1; loadStageToForm();
   dirty=true; update();
@@ -784,8 +786,8 @@ function buildMonster(){
   flushStage();
   const cleanActive = list=>list.map(e=>cleanOne(e.data));
   const s0 = stages[0];
-  m.skill = { name:s0.name, sp:Math.max(1,Math.floor(Number(s0.sp)||1)), desc:s0.desc, ...(s0.cutin?{cutin:true}:{}), ...(s0.yumekawa?{yumekawa:true}:{}), ...(s0.lace?{lace:true}:{}), ...readSkillCond(), effects:cleanActive(s0.effects) };
-  if(stages.length>1) m.skill.stages = stages.slice(1).map(s=>({ ...(s.name?{name:s.name}:{}), ...((s.sp!==''&&s.sp!=null&&Number(s.sp)>=1)?{sp:Math.floor(Number(s.sp))}:{}), ...(s.cutin?{cutin:true}:{}), ...(s.yumekawa?{yumekawa:true}:{}), ...(s.lace?{lace:true}:{}), desc:s.desc, effects:cleanActive(s.effects) }));
+  m.skill = { name:s0.name, sp:Math.max(1,Math.floor(Number(s0.sp)||1)), desc:s0.desc, ...(s0.cutin?{cutin:true}:{}), ...(s0.yumekawa?{yumekawa:true}:{}), ...(s0.lace?{lace:true}:{}), ...(s0.manga?{manga:true}:{}), ...readSkillCond(), effects:cleanActive(s0.effects) };
+  if(stages.length>1) m.skill.stages = stages.slice(1).map(s=>({ ...(s.name?{name:s.name}:{}), ...((s.sp!==''&&s.sp!=null&&Number(s.sp)>=1)?{sp:Math.floor(Number(s.sp))}:{}), ...(s.cutin?{cutin:true}:{}), ...(s.yumekawa?{yumekawa:true}:{}), ...(s.lace?{lace:true}:{}), ...(s.manga?{manga:true}:{}), desc:s.desc, effects:cleanActive(s.effects) }));
   m.leaderSkill = { name:$('lsName').value, desc:$('lsDesc').value, effects:leaderEffects.map(e=>cleanEff(e.data)) };
   const soulUpgrades = {}; let soulConfigError='';
   for(const [tier,descId,effectsId] of [[2,'lsSoul2Desc','lsSoul2Effects'],[5,'lsSoul5Desc','lsSoul5Effects']]){
@@ -1053,6 +1055,7 @@ function describeActiveOne(e0){
       case 'selfAtkBuff': out.push(`${e.turns||1}ターンの間、${targetText(e)}の攻撃力が${fmt(e.value)}倍`); break;
       case 'attrChange': out.push(`${e.turns||1}ターンの間、${targetText(e)}の属性が${ATTR_NAME[e.attr]?ATTR_NAME[e.attr]+'属性':'ランダムな属性'}に変化`); break;
       case 'defenseDown': out.push(`${e.turns||1}ターンの間、敵${e.target==='single'?'単体':'全体'}の防御力を${pct(e.value)}ダウン`); break;
+      case 'enemyAttrChange': out.push(`${e.turns||1}ターンの間、敵全体が${ATTR_NAME[e.attr]||'火'}属性に変化`); break;
       case 'damageSelfAtkMult': out.push(`敵${e.target==='single'?'単体':'全体'}に攻撃力×${fmt(e.value)}倍の${a}属性攻撃`); break;
       case 'damageAttrAtkMult': out.push(`敵${e.target==='single'?'単体':'全体'}に${ATTR_NAME[e.srcAttr]||''}属性の攻撃力×${fmt(e.value)}倍の${a}属性攻撃`); break;
       case 'damagePartyAtkMult': out.push(`敵${e.target==='single'?'単体':'全体'}に味方全員の攻撃力合計×${fmt(e.value)}倍の${a}属性攻撃`); break;
@@ -1360,7 +1363,8 @@ function updateCutinHint(){
   const id=$('monId').value||'?';
   const yume = $('skYume') && $('skYume').checked;
   const lace = $('skLace') && $('skLace').checked;
-  const style = yume ? '🎀 ゆめかわふわカットイン' : lace ? '🖼️ レース額縁カットイン' : (Number(id) >= 5000 ? '新カットイン（ID5000以降）' : '通常カットイン');
+  const manga = $('skManga') && $('skManga').checked;
+  const style = yume ? '🎀 ゆめかわふわカットイン' : lace ? '🖼️ レース額縁カットイン' : manga ? '📖 漫画コマ割りカットイン' : (Number(id) >= 5000 ? '新カットイン（ID5000以降）' : '通常カットイン');
   h.textContent = $('skCutin').checked
     ? `${style} ／ 画像：mp${id}.png（無ければ通常の画像） ／ 効果音：オリジナル音声 ${id}.mp3（スキル発動音 skillgo.mp3 のあとに鳴ります。${id}.mp3 が無ければ cutin.mp3）`
     : `${style} ／ 画像：mp${id}.png（無ければ通常の画像） ／ 効果音：普通のカットイン音 cutin.mp3`;
@@ -1469,9 +1473,10 @@ document.addEventListener('change', e=>{
     renderEffects('active'); dirty=true; update();
   } else if(t.dataset.field && t.type==='checkbox'){ /* input で処理済み */ }
 });
-// ゆめかわふわ／レース額縁カットインは、どちらか1つだけ（片方にチェックしたら、もう片方は外す）
-$('skYume').addEventListener('change',()=>{ if($('skYume').checked) $('skLace').checked=false; updateCutinHint(); });
-$('skLace').addEventListener('change',()=>{ if($('skLace').checked) $('skYume').checked=false; updateCutinHint(); });
+// ゆめかわふわ／レース額縁／漫画コマ割りカットインは、どれか1つだけ（1つにチェックしたら、ほかは外す）
+$('skYume').addEventListener('change',()=>{ if($('skYume').checked){ $('skLace').checked=false; $('skManga').checked=false; } updateCutinHint(); });
+$('skLace').addEventListener('change',()=>{ if($('skLace').checked){ $('skYume').checked=false; $('skManga').checked=false; } updateCutinHint(); });
+$('skManga').addEventListener('change',()=>{ if($('skManga').checked){ $('skYume').checked=false; $('skLace').checked=false; } updateCutinHint(); });
 document.addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.stage!==undefined){ showStage(+t.dataset.stage); return; }

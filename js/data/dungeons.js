@@ -69,6 +69,7 @@
 //     rewardMode 'each' は中身ごとに rate（1=100%）で抽選、'table' は weight の重みで rolls 回ランダムに選ぶ。kind は item／ena／monster（monsterId を指定）。
 //   宝箱フロア: battles の中に { chestFloor: { turns: 3, need: 'all', missions: [ { type: 'combo', n: 8 } ], rewardMode: 'each', rewards: [ { kind: 'ena', count: 300, rate: 1 } ] } } を書くと、その階層は敵の代わりに宝箱になる。
 //     中身の書き方は rewardChest と同じ（branch だけ使えない）。全階層を { chestFloor } にすれば、モンスターなしの宝箱だけのダンジョンになる。
+//   特別な登場演出: ボスの敵データに bossIntro: 'void_mist' のように書くと、その敵が選んだ演出で登場する。water_tornado／blizzard／light_swords／sandstorm／void_mist／twin_slash／fire／freezer／thunder（js/boss-cloud.js）
 // ============================================================
 // ============================================================
 // ★ ダンジョンBGM（道中 / ボス）★
@@ -231,7 +232,11 @@ const DUNGEON_BGM = {
   "kourinh-boss": {"field":"ASTRALboss.mp3","boss":"ASTRALboss2.mp3"},
   "kourini-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss.mp3"},
   "kourinj-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
-  "rydie-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"}
+  "rydie-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"},
+  "under-boss": {"field":"under.mp3","boss":"asgore.mp3"},
+  "soph-boss": {"field":"riza.mp3","boss":"rizaboss.mp3"},
+  "kourink-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
+  "kourinl-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -54822,7 +54827,7 @@ const DUNGEON_DATA = {
             "name": "スグハ",
             "img": "mp5100.png",
             "attr": "light",
-            "hp": 10001,
+            "hp": 10000,
             "atk": 1,
             "def": 9999999,
             "turnInterval": 1,
@@ -54958,16 +54963,12 @@ const DUNGEON_DATA = {
                 "once": true,
                 "skills": [
                   {
-                    "type": "bind",
-                    "target": "random",
-                    "countMin": 6,
-                    "countMax": 6,
-                    "turnMin": 3,
-                    "turnMax": 3
-                  },
-                  {
                     "type": "no_fall",
                     "turn": 99
+                  },
+                  {
+                    "type": "super_gut",
+                    "rate": 5
                   }
                 ]
               },
@@ -56730,5 +56731,1004 @@ const DUNGEON_DATA = {
       ]
     },
     "requireAllAttr": true
+  },
+  "under-boss": {
+    "bgImg": "under.png",
+    "bgm": "under.mp3",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "アズゴア",
+            "img": "mp5110.png",
+            "attr": "none",
+            "hp": 1999999,
+            "atk": 10000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "ニンゲンよ…",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "skill_seal",
+                    "turn": 99
+                  }
+                ]
+              },
+              {
+                "name": "きみと　であえて　よかった",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "no_fall",
+                    "turn": 99
+                  },
+                  {
+                    "type": "super_gut",
+                    "rate": 5
+                  }
+                ]
+              },
+              {
+                "name": "さらばだ",
+                "condition": "battle_start",
+                "once": true,
+                "skills": []
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.05,
+              "count": 1
+            },
+            "subAttr": ""
+          }
+        ]
+      }
+    ]
+  },
+  "soph-boss": {
+    "bgImg": "riza.png",
+    "bgm": "riza.mp3",
+    "env": "forest",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "ソフィー",
+            "img": "mp5115.png",
+            "attr": "wood",
+            "hp": 200000,
+            "atk": 8000,
+            "def": 80000,
+            "turnInterval": 2,
+            "size": "XL",
+            "exp": 50000,
+            "coin": 1000,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.3
+            },
+            "drops": [
+              {
+                "item": "puzzle34",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "バイタルブースト",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_ratio",
+                    "basis": "max",
+                    "rate": 100
+                  },
+                  {
+                    "type": "heal_self",
+                    "rate": 0.2
+                  }
+                ]
+              },
+              {
+                "name": "ソフィアブロウ",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "combo_absorb",
+                    "turn": 1,
+                    "combo": 5
+                  }
+                ]
+              },
+              {
+                "name": "⚠️百花繚乱の法",
+                "condition": "normal",
+                "weight": 20,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "イージスゾーン",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "rec_down",
+                    "value": 0,
+                    "turn": 3
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "actionMode": "sequence",
+            "subAttr": "",
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.1,
+              "count": 1
+            }
+          }
+        ]
+      }
+    ],
+    "random": {
+      "floors": 4,
+      "monsters": {
+        "m1": {
+          "name": "デデンネ",
+          "img": "mp702.png",
+          "attr": "light",
+          "hp": 84350,
+          "atk": 4600,
+          "def": 6000,
+          "turnInterval": 1,
+          "size": "S",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05
+          },
+          "drops": [
+            {
+              "item": "puzzle42",
+              "rate": 0.05,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "isBoss": false
+        },
+        "m2": {
+          "name": "キテルグマ",
+          "img": "mp760.png",
+          "attr": "none",
+          "hp": 400000,
+          "atk": 14000,
+          "def": 0,
+          "turnInterval": 2,
+          "size": "M",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05,
+            "monsterId": 759
+          },
+          "drops": [
+            {
+              "item": "spuzzle_1",
+              "rate": 0.05,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "name": "げきど",
+              "condition": "hp<=50%",
+              "once": true,
+              "skills": [
+                {
+                  "type": "action_change",
+                  "interval": 1
+                }
+              ]
+            }
+          ]
+        },
+        "m3": {
+          "name": "クロバット",
+          "img": "mp169.png",
+          "attr": "dark",
+          "hp": 200000,
+          "atk": 5000,
+          "def": 0,
+          "turnInterval": 1,
+          "size": "L",
+          "exp": 0,
+          "coin": 0,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.05,
+            "monsterId": 41
+          },
+          "drops": [
+            {
+              "item": "puzzle5",
+              "rate": 0.1,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "name": "アクロバット",
+              "condition": "normal",
+              "weight": 100,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_ratio",
+                  "basis": "max",
+                  "rate": 150
+                }
+              ]
+            }
+          ],
+          "isBoss": false,
+          "actionMode": "sequence"
+        }
+      },
+      "patterns": [
+        {
+          "weight": 30,
+          "enemies": [
+            "m1",
+            "m1"
+          ]
+        },
+        {
+          "weight": 40,
+          "enemies": [
+            "m3"
+          ]
+        },
+        {
+          "weight": 30,
+          "enemies": [
+            "m2"
+          ]
+        }
+      ]
+    }
+  },
+  "kourink-boss": {
+    "bgImg": "dungeon11.png",
+    "bgm": "ASTRALb.mp3",
+    "env": "powerplant",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "チョンチー",
+            "img": "mp170.png",
+            "attr": "water",
+            "hp": 80000,
+            "atk": 3000,
+            "def": 5600,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "puzzle2",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          },
+          {
+            "name": "マタドガス",
+            "img": "mp110.png",
+            "attr": "dark",
+            "hp": 40000,
+            "atk": 30000,
+            "def": 10000,
+            "turnInterval": 4,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05,
+              "monsterId": 109
+            },
+            "drops": [
+              {
+                "item": "spuzzle_52",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "ダークシールド",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "attr_guard",
+                    "attr": "dark",
+                    "rate": 50,
+                    "turn": -1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": ""
+          },
+          {
+            "name": "チョンチー",
+            "img": "mp170.png",
+            "attr": "water",
+            "hp": 80000,
+            "atk": 3000,
+            "def": 5600,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "puzzle2",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "アマルルガ",
+            "img": "mp699.png",
+            "attr": "water",
+            "hp": 50000,
+            "atk": 4000,
+            "def": 25000,
+            "turnInterval": 1,
+            "size": "L",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1,
+              "monsterId": 698
+            },
+            "drops": [
+              {
+                "item": "puzzle23",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "こごえるけはい",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "bind",
+                    "target": "random",
+                    "turnMin": 1,
+                    "turnMax": 4,
+                    "countMin": 1,
+                    "countMax": 4
+                  },
+                  {
+                    "type": "damage_ratio",
+                    "basis": "current",
+                    "rate": 50
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ロトルゲ",
+            "img": "mp5111.png",
+            "attr": "light",
+            "hp": 100000,
+            "atk": 500000,
+            "def": 50000,
+            "turnInterval": 3,
+            "size": "XL",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle44",
+                "rate": 0.05,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "ポルターガイスト",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "time_reduce",
+                    "seconds": 2,
+                    "turn": 3
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.03,
+              "count": 1
+            },
+            "subAttr": "",
+            "bossIntro": "thunder"
+          }
+        ]
+      }
+    ],
+    "intrusion": {
+      "rate": 20,
+      "monsters": [
+        {
+          "name": "ゲルトロ",
+          "img": "mp5112.png",
+          "attr": "dark",
+          "hp": 500000,
+          "atk": 500000,
+          "def": 50000,
+          "turnInterval": 3,
+          "size": "XL",
+          "exp": 25000,
+          "coin": 500,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.3
+          },
+          "drops": [
+            {
+              "item": "puzzle54",
+              "rate": 0.1,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "ポルターガイスト",
+              "condition": "battle_start",
+              "once": true,
+              "skills": [
+                {
+                  "type": "time_reduce",
+                  "seconds": 1,
+                  "turn": 3
+                }
+              ]
+            },
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "isBoss": true,
+          "ofudaDrop": {
+            "enabled": true,
+            "item": "ohuda1",
+            "rate": 0.03,
+            "count": 1
+          },
+          "replaceBoss": true
+        }
+      ]
+    }
+  },
+  "kourinl-boss": {
+    "bgImg": "dungeon20-4.png",
+    "bgm": "ASTRALb.mp3",
+    "env": "swamp",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "ヤミカラス",
+            "img": "mp198.png",
+            "attr": "dark",
+            "hp": 200000,
+            "atk": 8000,
+            "def": 0,
+            "turnInterval": 2,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle5",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "イカサマ",
+                "condition": "ally_dead",
+                "ally": 1,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 3
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          },
+          {
+            "name": "ソーナンス",
+            "img": "mp202.png",
+            "attr": "dark",
+            "hp": 500000,
+            "atk": 50000,
+            "def": 0,
+            "turnInterval": 3,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle5",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": ""
+          },
+          {
+            "name": "ヤミカラス",
+            "img": "mp198.png",
+            "attr": "dark",
+            "hp": 200000,
+            "atk": 8000,
+            "def": 0,
+            "turnInterval": 2,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle5",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "イカサマ",
+                "condition": "ally_dead",
+                "ally": 1,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 3
+                  }
+                ]
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ムウマ",
+            "img": "mp200.png",
+            "attr": "dark",
+            "hp": 50000,
+            "atk": 9000,
+            "def": 100000,
+            "turnInterval": 1,
+            "size": "S",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.2
+            },
+            "drops": [
+              {
+                "item": "puzzle53",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ネ・ラ",
+            "img": "mp5113.png",
+            "attr": "dark",
+            "hp": 100000,
+            "atk": 500000,
+            "def": 50000,
+            "turnInterval": 3,
+            "size": "XL",
+            "exp": 25000,
+            "coin": 500,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.1
+            },
+            "drops": [
+              {
+                "item": "puzzle54",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.03,
+              "count": 1
+            },
+            "subAttr": "",
+            "bossIntro": "void_mist"
+          }
+        ]
+      }
+    ],
+    "intrusion": {
+      "rate": 20,
+      "monsters": [
+        {
+          "name": "ネ・ティア",
+          "img": "mp5114.png",
+          "attr": "light",
+          "hp": 100000,
+          "atk": 500000,
+          "def": 50000,
+          "turnInterval": 3,
+          "size": "XL",
+          "exp": 25000,
+          "coin": 500,
+          "monsterDrop": {
+            "enabled": true,
+            "rate": 0.1
+          },
+          "drops": [
+            {
+              "item": "puzzle44",
+              "rate": 0.1,
+              "count": 1
+            }
+          ],
+          "actions": [
+            {
+              "name": "通常攻撃",
+              "condition": "normal",
+              "weight": 100,
+              "once": false,
+              "skills": [
+                {
+                  "type": "damage_mult",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "isBoss": true,
+          "ofudaDrop": {
+            "enabled": true,
+            "item": "ohuda1",
+            "rate": 0.03,
+            "count": 1
+          },
+          "bossIntro": "light_swords",
+          "replaceBoss": true
+        }
+      ]
+    }
   }
 };

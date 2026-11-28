@@ -46,7 +46,7 @@
     MS.kills = []; MS.remote = false; MS.applying = false; MS.spectating = false; cancelLive();
     try { dropPendingLive(); stopRemoteDrag(); } catch (e) {}
     rlSync = null;
-    MS.rp = null; MS.remoteView = false; MS.solo = false;
+    MS.rp = null; MS.remoteView = false; MS.solo = false; MS.pnet = null;
     const g = document.getElementById('game'); if (g) g.classList.remove('mt-spectate', 'mt-remote');
   };
 
@@ -86,7 +86,7 @@
   const ENEMY_KEYS = ['hp', 'maxHp', 'atk', 'turnProgress', 'turnInterval', '_baseTurnInterval', '_baseAtk', '_atkBuffTurns',
     'healUsed', 'preemptiveDone', '_hpCondUsed', '_orbNoneSeq', '_actSeq', '_delayed', '_fled', '_killCombo',
     '_comboAbsorb', '_statusShield', '_dmgReduce', '_attrGuards', '_attrAbsorbs', '_superGut', 'defDown',
-    '_comboRule', '_allyDeadUsed', '_allySeen', '_allyPend'];   // 【〇コンボしろ】の指定：次の人の画面にも表示され、次の人のターンで判定される
+    '_comboRule', '_allyDeadUsed', '_allySeen', '_allyPend', '_attrShift'];   // 【〇コンボしろ】の指定：次の人の画面にも表示され、次の人のターンで判定される
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   const gridStr = () => grid.map(r => r.map(v => v || '').join(',')).join('|');
   // ロック：盤面は2人で共通なので、ロックの位置も一緒に渡す（'1'＝ロック。blindと同じ形式）
@@ -175,18 +175,18 @@
       setBlindEl(r, c);
     }
   }
-  function restoreRoulettes(list) {
+  function restoreRoulettes(list, spawn) {   // spawn=true：新しく現れた時の演出（game.js の spawnRoulettes と同じ 'spawn'）つき
     clearRoulettes();
     const L = rouletteLayer(), B = rouletteBackLayer();
     if (!L || !B || !list || !list.length) return;
     for (const d of list) {
       const el = document.createElement('div');
-      el.className = 'rl';
+      el.className = spawn ? 'rl spawn' : 'rl';
       el.style.gridRow = String(d.r + 1); el.style.gridColumn = String(d.c + 1);
       el.innerHTML = '<i class="rl-sweep"></i><i class="rl-ring"></i><b class="rl-turn"></b>';
       L.appendChild(el);
       const elB = document.createElement('div');
-      elB.className = 'rlb';
+      elB.className = spawn ? 'rlb spawn' : 'rlb';
       elB.style.gridRow = String(d.r + 1); elB.style.gridColumn = String(d.c + 1);
       elB.innerHTML = '<i class="rl-sweep-b"></i>';
       B.appendChild(elB);
@@ -275,6 +275,8 @@
     if (!s) return;
     MS.applying = true;
     dropPendingLive(); stopRemoteDrag(); rlSync = null;   // ターンの確定状態で上書きするので、見せるだけの操作中の表示はここで終わり
+    MS.pnet = null;
+    try { const _pz = document.getElementById('hp-poison'); if (_pz) { _pz.classList.remove('preview'); _pz.style.opacity = '0'; } } catch (e) {}   // 毒の予告の残りを片づける
     try {
       try { clearComboChips(); rdmg.forEach(el => { if (el) { el.textContent = ''; el.classList.remove('show', 'pop', 'boosting'); } }); } catch (e) {}
       if (s.bi > currentBattleIndex) await advanceTo(s);
@@ -836,6 +838,31 @@
     try { MultiOnline.sendFx({ tk: MultiTurn.current + ':' + MultiTurn.round, t, d: d === undefined ? null : d }); } catch (e) {}
   };
   MS.fxGrid = function () { MS.fx('g', { g: gridStr(), lk: lockStr() }); };
+  // 消した塊の「リーダースキル条件の演出」（lsShapeFx）を、相手の画面へ
+  MS.fxShape = function (cells, hit) {
+    if (!cells || !hit) return;
+    MS.fx('lf', { k: cells.map(q => [q.r, q.c]), h: clone(hit) });
+  };
+  // ---- 敵のギミックを、相手（観戦側）の画面でも本人と同じ演出で見せる ----
+  // 自己強化・暗闇・攻撃力ダウンなど：本人の画面で演出を始める瞬間に、スキルの中身を送る（受信側は sf）
+  //   バインド（bd）・スキル使用不可／落ちコンなし（st）・ルーレット（rl）は別の知らせで届くので、ここには含めない
+  const SELF_REPLAY = { combo_absorb: 1, status_shield: 1, dmg_reduce: 1, attr_guard: 1, attr_absorb: 1, super_gut: 1, attack_buff: 1, heal_self: 1, action_change: 1, blind: 1, atk_down: 1 };
+  MS.fxSelf = function (enemy, sk) {
+    if (!sk || !SELF_REPLAY[sk.type]) return;
+    if (!on() || MS.remote || MS.spectating || MS.applying) return;
+    const i = enemyList.indexOf(enemy);
+    if (i < 0) return;
+    try { if (sk.type === 'attr_guard') guardAttrOf(sk); else if (sk.type === 'attr_absorb') absorbAttrsOf(sk); } catch (e) {}   // ランダム属性は、ここで決めて同じものを送る
+    let o = null;
+    try { o = clone(sk); } catch (e) { return; }
+    delete o._fxApplied; delete o._noApply;
+    if (sk._noApply) o._noApply = true;   // 半分以下のキュアー：効果は別の知らせで届くので、受信側は演出だけ
+    MS.fx('sf', { i, sk: o });
+  };
+  // 盤面の変化（ドロップ変換・暗闇の盤面…）：変わった瞬間の盤面・ロック・暗闇を送る（受信側は bg）
+  MS.fxBoard = function (se) { MS.fx('bg', { g: gridStr(), lk: lockStr(), bl: blindCells.map(r => r.map(b => (b ? 1 : 0)).join('')).join('|'), se: se || 0 }); };
+  // ルーレットが現れた：場所・残りターン・速さをそのまま送る（受信側は rl）
+  MS.fxRoulette = function () { MS.fx('rl', { l: roulettes.map(o => ({ r: o.r, c: o.c, turns: o.turns, period: o.period, t: o.t })) }); };
   // 敵の状態（防御ダウン・行動遅延・攻撃アップ・各種軽減…）と、味方のバフ／敵からのデバフを、操作中の相手の画面へ流す
   //   （HPは at1 / en で別に流れる。ここは「状態」だけ。本物は、ターン終わりのスナップショットで必ず上書きされる）
   MS.fxStatus = function () {
@@ -851,10 +878,18 @@
 
   // 相手がスキルを使ったとき：どのモンスターの何のスキルか、画面の上にしばらく表示する（約3.5秒。次のスキルが来たら置き換え）
   let skToastTimer = null;
+  // 相手が実際に使ったスキル（変化スキルなら、いま使った番号のスキル）。変化スキルでなければ mon.skill そのまま
+  function usedSkillOf(mon, d) {
+    if (!mon || !mon.skill) return null;
+    try { if (typeof skillAtStage === 'function') return skillAtStage(mon, Number(d && d.st) || 0) || mon.skill; } catch (e) {}
+    return mon.skill;
+  }
   function showRemoteSkillToast(d) {
     const dg = $id('dungeon');
     if (!dg) return;
     const mon = d.m != null ? MONSTER_DATA[d.m] : null;
+    const cs = usedSkillOf(mon, d);   // 変化スキルは「全段階の一覧」ではなく、使ったスキルだけを出す（一覧だと画面を覆ってしまう）
+    const staged = !!(mon && mon.skill && Array.isArray(mon.skill.stages) && mon.skill.stages.length);
     let el = $id('mt-skill-toast');
     if (!el) { el = document.createElement('div'); el.id = 'mt-skill-toast'; dg.appendChild(el); }
     const who = (window.MultiTurn ? MultiTurn.name(MultiTurn.current) : '相手');
@@ -866,12 +901,12 @@
       el.appendChild(img);
     }
     const tx = document.createElement('div'); tx.className = 'mst-text';
-    const h = document.createElement('div'); h.className = 'mst-who'; h.textContent = who + ' のスキル' + (mon ? '：' + mon.name : '');
-    const n = document.createElement('div'); n.className = 'mst-name'; n.textContent = '✨ ' + ((mon && mon.skill && mon.skill.name) || d.n || 'スキル発動！');
+    const h = document.createElement('div'); h.className = 'mst-who'; h.textContent = who + ' のスキル' + (mon ? '：' + mon.name : '') + (staged ? '（スキル' + ((Math.floor(Number(d.st)) || 0) % (mon.skill.stages.length + 1) + 1) + '）' : '');
+    const n = document.createElement('div'); n.className = 'mst-name'; n.textContent = '✨ ' + ((cs && cs.name) || d.n || 'スキル発動！');
     tx.append(h, n);
-    if (mon && mon.skill && mon.skill.desc) {
+    if (cs && cs.desc) {
       const ds = document.createElement('div'); ds.className = 'mst-desc';
-      try { setSkillDesc(ds, mon.skill); } catch (e) { ds.textContent = mon.skill.desc; }
+      try { setSkillText(ds, cs.desc); } catch (e) { ds.textContent = cs.desc; }   // 説明文だけ（発動条件・他の段階は出さない）
       tx.appendChild(ds);
     }
     el.appendChild(tx);
@@ -986,8 +1021,63 @@
     vanishing = new Set();
     setTimeout(() => { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const e = cellEl(r, c); if (e) e.classList.remove('drop-fast'); } }, 140 + maxFall * 22 + COLS * 6 + 120);
   }
+  // パーティのモンスターの上の数字：本人の画面と同じ書き方（主属性の数字＋その下に副属性の色の小さい数字）
+  function paintDmg(el, main, sub, subAttr) {
+    try { setMonsterDamageText(el, main, sub, subAttr || undefined); }
+    catch (_) { el.textContent = main > 0 ? Number(main).toLocaleString() : ''; }
+  }
+  // [[r,c],…] → [{r,c},…]
+  function cellsOf(k) { return asArr(k).map(a => { a = asArr(a); return { r: Number(a[0]), c: Number(a[1]) }; }); }
+  // 回復の数字（HPバーの上の「+〇〇」）と回復音。毒を受けたあとの回復は、毒の「−」に足した合計を出す（本人の画面と同じ）
+  function remoteHealFx(dl) {
+    try { playSE('heal'); } catch (_) {}
+    const el = $id('hp-delta');
+    if (!el) return;
+    if (MS.pnet !== null && MS.pnet !== undefined) {
+      MS.pnet += dl;
+      try { _showPoisonLabel(MS.pnet); } catch (_) {}
+    } else {
+      el.className = ''; void el.offsetWidth;
+      el.textContent = '+' + Math.round(dl).toLocaleString();
+      el.classList.add('heal-delta');
+      el.style.display = 'block';
+    }
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.style.display = 'none'; }, 1700);
+  }
+  // pd / fd の中身。新しい形 { m:主属性[], s:副属性[], a:副属性の色[] } も、古い形（主属性の配列だけ）も受け付ける
+  function dmgPack(d) {
+    const isNew = d && !Array.isArray(d) && typeof d === 'object' && d.m !== undefined;
+    const m = asArr(isNew ? d.m : d).map(v => Number(v) || 0);
+    const s = isNew ? asArr(d.s).map(v => Number(v) || 0) : [];
+    const a = isNew ? asArr(d.a) : [];
+    return { m, s, a, n: Math.max(m.length, s.length) };
+  }
+  // 敵の「攻撃力ダウン」：本人の画面の fxAtkDown（game.js）と同じ見た目。見ている側は相手のパーティーを表示しているので、相手の編成で対象を決める
+  async function fxAtkDownRemote(sk, apply) {
+    apply();   // 効果音（down.mp3）は apply の中で鳴る
+    const attr = sk.target === 'all' ? 'all' : (sk.attr || 'fire');
+    const slots = document.querySelectorAll('#party-grid .party-slot');
+    const p = MS.rp;
+    asArr(p && p.s).forEach((ent, i) => {
+      const id = Array.isArray(ent) ? ent[0] : null;
+      const mon = id != null ? MONSTER_DATA[id] : null;
+      if (!mon) return;
+      const shf = asArr(p.as).map(asArr).find(x => x[0] === i && x[2] > 0);   // 属性変化中は、変わったあとの属性で判定
+      const main = shf ? shf[1] : mon.attr;
+      if (attr !== 'all' && main !== attr && (mon.sub || null) !== attr) return;
+      const slot = slots[i];
+      if (!slot || !slot.animate) return;
+      const f = document.createElement('div');
+      f.textContent = '▼';
+      f.style.cssText = 'position:absolute;inset:0;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:#9cc4ff;text-shadow:0 0 8px #1d4ed8;background:radial-gradient(circle,rgba(40,80,200,.55),rgba(10,20,60,.15) 70%);border-radius:4px;';
+      slot.appendChild(f);
+      f.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, offset: .3, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 700, easing: 'ease-out' }).onfinish = () => f.remove();
+    });
+    await sleep(750);
+  }
   // 敵のHPを、相手の画面と同じ値にする（減った分は着弾の演出つき。倒れたらドロップも）
-  function hitEnemies(hps, cb, attr, slot, subs) {
+  function hitEnemies(hps, cb, attr, slot, subs, quiet) {   // quiet＝ダメージ数字・揺れを出さない（にげる／消滅など）
     const subList = asArr(subs).filter(o => o && typeof o === 'object');
     const units = document.querySelectorAll('#enemy-area .enemy-unit');
     asArr(hps).forEach((hp, i) => {
@@ -995,7 +1085,7 @@
       if (!e) return;
       const prev = e.hp;
       if (prev === hp) return;
-      if (hp < prev) {
+      if (hp < prev && !quiet) {
         const unit = units[i];
         if (unit) {
           const r = unit.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -1057,20 +1147,64 @@
     rm(d) { try { showRemainingOrbsMult(d.m); } catch (_) {} },
     // リーダースキルのダメージ軽減（HPバー右端のマーク）
     lg(d) { try { setLsGuardBadge(d.r || 0, false); } catch (_) {} },
-    g(d) { if (typeof d === 'string') applyGridAnimated(d); else if (d) applyGridAnimated(d.g, d.lk); },
-    // 各モンスターの攻撃力が積み上がる数字
-    pd(a) {
-      asArr(a).forEach((v, i) => { const el = rdmg[i]; if (el && v > 0) { el.textContent = Number(v).toLocaleString(); el.classList.add('show'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } });
+    // 消した塊がリーダースキルの条件を満たした時の演出（十字斬り・L字・四閃・魔法陣・属性ごとの解放…）。本人の画面と同じ lsShapeFx で再生
+    lf(d) {
+      if (!d || !d.h) return;
+      const h = Object.assign({}, d.h);
+      if (h.colors != null) h.colors = asArr(h.colors);
+      if (h.leaders != null) h.leaders = asArr(h.leaders);
+      try { lsShapeFx(cellsOf(d.k), h); } catch (_) {}
     },
-    // 最終ダメージ（溜めて光る）
+    // リーダースキルのダメージ軽減が発動した場所の盾の演出（kei.mp3 つき）
+    lgx(d) { try { lsGuardFx(d && d.k ? cellsOf(d.k) : null); } catch (_) {} },
+    // 効果音だけ（回復スキルの音など）
+    se(d) { try { if (d && d.n) playSE(d.n); } catch (_) {} },
+    // 毒：消している最中の「これから受けるダメージ」の紫ゲージ ／ d あり＝毒ダメージが確定（音・数字）
+    pz(d) {
+      if (!d) return;
+      const seg = $id('hp-poison');
+      if (d.d !== undefined) {
+        const dmg = Number(d.d) || 0;
+        try { playSE('poison'); } catch (_) {}
+        MS.pnet = -dmg;
+        try { _showPoisonLabel(MS.pnet); } catch (_) {}
+        if (seg) { seg.classList.remove('preview'); setTimeout(() => { seg.style.opacity = '0'; }, 500); }
+        const pel = $id('hp-delta');
+        if (pel) pel._timer = setTimeout(() => { pel.style.display = 'none'; }, 1700);
+        return;
+      }
+      const p = MS.rp;
+      if (!seg || !p) return;
+      const n = Number(d.n) || 0, mx = Math.max(0, p.mx || 0), hp = Math.max(0, p.hp || 0);
+      if (n < 3 || d.im || mx <= 0) { seg.style.opacity = '0'; return; }
+      const dmg = Math.floor(mx * (n + 1) * 0.05), shown = Math.min(dmg, hp);
+      seg.style.left = ((hp - shown) / mx * 100) + '%';
+      seg.style.width = (shown / mx * 100) + '%';
+      seg.classList.add('preview'); seg.style.opacity = '1';
+      try { _showPoisonLabel(-dmg); } catch (_) {}
+    },
+    g(d) { if (typeof d === 'string') applyGridAnimated(d); else if (d) applyGridAnimated(d.g, d.lk); },
+    // 各モンスターの攻撃力が積み上がる数字（主属性の数字の下に、副属性の小さい数字。本人の画面と同じ setMonsterDamageText）
+    pd(a) {
+      const p = dmgPack(a);
+      for (let i = 0; i < p.n; i++) {
+        const el = rdmg[i], main = p.m[i], sub = p.s[i];
+        if (!el || !(main > 0 || sub > 0)) continue;
+        paintDmg(el, main, sub, p.a[i]);
+        el.classList.add('show'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      }
+    },
+    // 最終ダメージ（溜めて光る。副属性の数字も）
     fd(a) {
+      const p = dmgPack(a);
       const slots = document.querySelectorAll('#party-grid .party-slot');
-      asArr(a).forEach((v, i) => {
-        if (!(v > 0)) return;
+      for (let i = 0; i < p.n; i++) {
+        const main = p.m[i], sub = p.s[i];
+        if (!(main > 0 || sub > 0)) continue;
         if (slots[i]) slots[i].classList.add('charging');
         const el = rdmg[i];
-        if (el) { el.textContent = Number(v).toLocaleString(); el.classList.add('show'); el.classList.remove('pop', 'boosting'); void el.offsetWidth; el.classList.add('boosting'); }
-      });
+        if (el) { paintDmg(el, main, sub, p.a[i]); el.classList.add('show'); el.classList.remove('pop', 'boosting'); void el.offsetWidth; el.classList.add('boosting'); }
+      }
       setTimeout(() => { slots.forEach(s => s.classList.remove('charging')); rdmg.forEach(el => el && el.classList.remove('boosting')); }, 900);
     },
     // 攻撃開始：相手のモンスターから敵へ弾が飛ぶ
@@ -1090,7 +1224,80 @@
     // 着弾：敵のHPが減る
     at1(d) { hitEnemies(d.hp, d.cb, d.a, d.s, d.sb); },
     // スキルなどで敵のHPが変わった
-    en(d) { hitEnemies(d.hp, 0, null, null); },
+    en(d) { hitEnemies(d.hp, 0, null, null, null, !!d.q); },
+    // 敵の自己強化・暗闇・攻撃力ダウンなどの演出：本人の画面と同じ関数（game.js の ENEMY_SELF_FX）で再生する。終わるまで次の知らせを待つ（本人の画面も順番に進むので）
+    //   効果そのものは、本人と同じ値をここでも付ける（ランダムは本人が決めた値を使う）。本物は状態の知らせ（st）とターン終わりで上書きされる
+    sf(d) {
+      if (!d || !d.sk || MS.applying) return;
+      const e = enemyList[Number(d.i)];
+      const sk = Object.assign({}, d.sk);
+      const fn = (typeof ENEMY_SELF_FX !== 'undefined') ? ENEMY_SELF_FX[sk.type] : null;
+      if (!e || !fn) return;
+      const apply = () => {
+        if (sk._noApply) return;
+        try { buildEnemyActionFn([sk], e)(e); } catch (err) { console.error('[multi-share] sf apply', err); }
+        try { updateEnemyUI(); } catch (_) {}
+      };
+      let run;
+      try { run = (sk.type === 'atk_down' && MS.remoteView && MS.rp) ? fxAtkDownRemote(sk, apply) : fn(e, sk, apply); }
+      catch (err) { console.error('[multi-share] sf', err); return; }
+      return Promise.race([Promise.resolve(run).catch(err => console.error('[multi-share] sf', err)), new Promise(r => setTimeout(r, 4500))]);   // 演出が止まっても、ここで固まらない
+    },
+    // 盤面の変化（敵のドロップ変換・暗闇の盤面）：本人の画面と同じ瞬間に、同じ盤面にして効果音を鳴らす
+    bg(d) {
+      if (!d || MS.applying) return;
+      if (typeof d.g === 'string') setGridFromStr(d.g, d.lk, true);
+      if (d.bl !== undefined) { try { applyBlind(d.bl); } catch (_) {} }
+      if (d.se) { try { playSE(d.se); } catch (_) {} }
+    },
+    // ルーレットが現れた（敵・味方どちらのスキルでも）：ポンッと現れる演出＋roo.mp3
+    rl(d) {
+      if (!d || MS.applying) return;
+      try { playSE('roo'); } catch (_) {}
+      restoreRoulettes(asArr(d.l).filter(o => o).map(o => ({ r: Number(o.r), c: Number(o.c), turns: Number(o.turns) || 1, period: Number(o.period) || 2000, t: Number(o.t) || 0 })), true);
+    },
+    // ルーレットの残りターンが減る／消える
+    rt() { try { tickRouletteTurns(); } catch (_) {} },
+    // 味方スキルのドロップ生成・変換：本人の画面と同じ演出（js/orb-spawn-fx.js）で入れ替える。終わるまで次の知らせ（盤面 g）を待つ
+    of(d) {
+      if (!d || MS.applying) return;
+      if (d.se) { try { playSE(d.se); } catch (_) {} }
+      const items = [];
+      asArr(d.i).forEach(a => {
+        a = asArr(a);
+        const r = Number(a[0]), c = Number(a[1]), to = a[2], el = cellEl(r, c);
+        if (el && to) items.push({ r, c, el, from: grid[r] ? grid[r][c] : null, to });
+      });
+      if (!items.length) return;
+      const swap = it => {
+        const { r, c, el } = it;
+        if (!el || !(orbEls[r] && orbEls[r][c] === el)) return;
+        grid[r][c] = it.to;
+        if (blindCells[r]) blindCells[r][c] = false;   // 暗闇は入れ替わる瞬間に解ける（本人の画面と同じ）
+        el.className = 'orb ' + it.to; el.style.transform = '';
+        try { setBlindEl(r, c); } catch (_) {}
+      };
+      const wrap = $id('grid-wrap');
+      let run = null;
+      try { if (window.OrbSpawnFx && wrap) run = OrbSpawnFx.play(items, { rows: ROWS, cols: COLS, wrap, swap }); else items.forEach(swap); }
+      catch (err) { items.forEach(swap); }
+      return Promise.race([Promise.resolve(run).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+    },
+    // ドロップのロック／ロック解除：本人の画面と同じ lockFx / unlockFx（鍵の演出＋効果音）
+    lk(d) { try { lockFx(asArr(d && d.t).map(asArr)); } catch (_) {} },
+    ul(d) { try { unlockFx(asArr(d && d.t).map(asArr)); } catch (_) {} },
+    // スキル「敵全体が○属性に変化」／ターン切れで元に戻る：本人の画面と同じ演出
+    ec(d) { if (window.EnemyAttrChange) return EnemyAttrChange.remote(d); },
+    // 敵の属性チェンジ（HPが半分以下など）：本人の画面と同じ演出
+    ac(d) {
+      const e = d ? enemyList[Number(d.i)] : null;
+      if (!e || !d.to) return;
+      const shown = e._shownAttr || e.mainAttr;
+      if (shown === d.to) return;
+      let run;
+      try { run = fxEnemyAttrChange(e, Number(d.i), d.to); } catch (err) { return; }
+      return Promise.race([Promise.resolve(run).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
+    },
     // 敵の行動：スキルウインドウ／カットイン・ため・弾・着弾（フラッシュ・揺れ）を、自分の画面と同じ演出で再生する
     //   （攻撃の効果そのものは適用しない：ダメージ数字は eh、HPは hp / ターン終わりの本物で）
     ea(d) {
@@ -1162,6 +1369,7 @@
       paintRemoteHp();
       const tr = $id('hp-track');
       if (d.hp < prev && tr && tr.animate) tr.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2) saturate(1.6)' }, { filter: 'brightness(1)' }], { duration: 300 });
+      if (d.dl > 0) remoteHealFx(Number(d.dl));   // 回復ドロップなどで回復した：「+〇〇」の数字と回復音（本人の画面と同じ）
     },
     // 相手のSP
     sp(d) { if (!MS.rp) return; MS.rp.sp = d.sp; MS.rp.mem = d.mem; paintRemoteSp(); },
@@ -1171,8 +1379,9 @@
     async sk(d) {
       try { playSkillSound(); showRemoteSkillToast(d || {}); } catch (_) {}
       const mon = d && d.m != null ? MONSTER_DATA[d.m] : null;
-      if (mon && mon.skill && window.EnemyCutIn && window.EnemyCutIn.showSkill) {
-        try { await window.EnemyCutIn.showSkill(mon); } catch (_) {}
+      const cs = usedSkillOf(mon, d);   // 変化スキルは、使ったスキル番号の名前・音声・カットイン設定で出す（本人の画面と同じ）
+      if (mon && cs && window.EnemyCutIn && window.EnemyCutIn.showSkill) {
+        try { await window.EnemyCutIn.showSkill(cs === mon.skill ? mon : Object.assign({}, mon, { skill: cs })); } catch (_) {}
       }
     },
   };

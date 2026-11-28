@@ -1,0 +1,32 @@
+/* ============================================================
+   漫画コマ割りカットイン — js/cutin-manga.js が使う
+   敵エリアが暗くなる → 斜めのコマが2枚入る（体／顔の白黒）→ 白い閃光＋スピード線 → キャラ登場 → 縦書き2列のスキル名
+   動くものに filter / clip-path は使わない（iPhone で落ちにくくするため）。絵は ぜんぶ canvas に1回だけ描いてある
+   ============================================================ */
+.cvm-root { position:absolute; inset:0; z-index:70; pointer-events:none; overflow:hidden; }
+
+/* 敵エリアを、暗い色でほぼ覆う */
+.cvm-dim { position:absolute; inset:0; opacity:0; background:#07070c; }
+
+/* 舞台（幅いっぱいの帯。はみ出した所は切る） */
+.cvm-stage { position:absolute; left:0; width:100%; overflow:hidden; background:#0b0b14; }
+.cvm-fill { position:absolute; left:0; top:0; width:100%; height:100%; }
+.cvm-abs { position:absolute; }
+.cvm-cv { position:absolute; display:block; }
+
+/* 最初の灰色（パズドラの切り替えの瞬間の、灰色〜薄紫） */
+.cvm-gray { background:linear-gradient(90deg,#4d484c 0%,#545284 55%,#a39af4 100%); }
+
+/* キャラ */
+.cvm-art > .cvm-mon { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:contain; display:block; }
+
+/* スキル名（縦2列。全体は右に傾く） */
+.cvm-namewrap { pointer-events:none; }
+.cvm-col { display:block; }
+
+/* 舞台の上下の縁の、細い金属の線 */
+.cvm-steel { position:absolute; left:0; background:linear-gradient(180deg,#2c2b33 0%,#c9c8d4 38%,#8f8e9c 62%,#2a2930 100%); }
+
+/* ぼんやり光る丸（止まった radial-gradient だけ） */
+.cvm-tw { position:absolute; display:block; border-radius:50%;
+  background:radial-gradient(circle, #ffffff 0%, rgba(170,205,255,.75) 34%, rgba(170,205,255,0) 70%); }

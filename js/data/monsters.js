@@ -234,7 +234,17 @@ const MONSTER_DATA = {
     baseExp: 5000,
     stats: { hp: { min: 350, max: 2700 }, atk: { min: 190, max: 1100 }, rec: { min: 140, max: 400 } },
     skill: { name: 'ハートエンハンス', sp: 3, desc: '1ターンの間、回復力が1.5倍。', effects: [ { type: 'recMult', turns: 1, value: 1.5 } ] },
-    leaderSkill: { name: '木のルーン・大', desc: '木属性の回復力2倍。', effects: [ { type: 'rec', attr: 'wood', value: 2 } ] }
+    leaderSkill: { name: '木のルーン・大', desc: '木属性の回復力2倍。', effects: [ { type: 'rec', attr: 'wood', value: 2 } ] },
+    soulUpgrades: {
+      '2': {
+        desc: '木属性の回復力2倍。\n水属性から受けるダメージを10%軽減。',
+        effects: [ { type: 'rec', attr: 'wood', value: 2 }, { type: 'dmgReduction', attr: 'water', value: 0.1 } ]
+      },
+      '5': {
+        desc: '木属性の回復力2倍。\n水属性から受けるダメージを20%軽減。',
+        effects: [ { type: 'rec', attr: 'wood', value: 2 }, { type: 'dmgReduction', attr: 'water', value: 0.2 } ]
+      }
+    }
   },
   13: {
     id: 13,
@@ -290,15 +300,8 @@ const MONSTER_DATA = {
     skill: {
       name: 'ドロップリフレッシュ',
       sp: 3,
-      desc: 'ドロップをリフレッシュする',
-      effects: [
-        { type: 'orbChangeRandom', attr: 'fire', count: 3 },
-        { type: 'orbChangeRandom', attr: 'water', count: 3 },
-        { type: 'orbChangeRandom', attr: 'wood', count: 3 },
-        { type: 'orbChangeRandom', attr: 'light', count: 3 },
-        { type: 'orbChangeRandom', attr: 'dark', count: 3 },
-        { type: 'orbChangeRandom', attr: 'heal', count: 3 }
-      ]
+      desc: 'ロックを解除し、ドロップを5属性＋回復ドロップに変化。',
+      effects: [ { type: 'orbUnlock', target: 'all' }, { type: 'orbChange5ColorHeal' } ]
     },
     leaderSkill: {
       name: 'ジェットスピア',
@@ -378,15 +381,29 @@ const MONSTER_DATA = {
     baseExp: 5000,
     stats: { hp: { min: 490, max: 3250 }, atk: { min: 220, max: 1520 }, rec: { min: 46, max: 200 } },
     skill: {
-      name: 'たつまき',
+      name: 'とっぷう',
       sp: 3,
-      desc: '敵全体に攻撃力×8倍の木属性攻撃。\n1ターンの間、敵全体に攻撃。',
-      effects: [ { type: 'damageSelfAtkMult', value: 8, attr: 'wood' }, { type: 'allAttackBuff', turns: 1 } ]
+      desc: '敵全体に攻撃力×15倍の木属性攻撃。\n1ターンの間、敵全体に攻撃、全ドロップのロックを解除。',
+      effects: [
+        { type: 'damageSelfAtkMult', value: 15, attr: 'wood' },
+        { type: 'allAttackBuff', turns: 1 },
+        { type: 'orbUnlock', target: 'all' }
+      ]
     },
     leaderSkill: {
       name: 'スーパーヘルスパワー',
       desc: 'HP満タン時、攻撃2倍、受けるダメージ5%軽減。',
       effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 2, reduce: 0.05 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'HP満タン時、攻撃2倍、受けるダメージ15%軽減。',
+        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 2, reduce: 0.15 } ]
+      },
+      '5': {
+        desc: 'HP満タン時、攻撃2倍、受けるダメージ20%軽減。',
+        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 2, reduce: 0.2 } ]
+      }
     }
   },
   19: {
@@ -541,6 +558,16 @@ const MONSTER_DATA = {
       name: 'ライトニング',
       desc: '光を6個以上つなげて消すと攻撃2倍。',
       effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 6, value: 2 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '光を6個以上つなげて消すと攻撃2.2倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 6, value: 2.2 } ]
+      },
+      '5': {
+        desc: '光を6個以上つなげて消すと攻撃2.5倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 6, value: 2.5 } ]
+      }
     }
   },
   27: {
@@ -705,6 +732,16 @@ const MONSTER_DATA = {
       name: 'ダブルフォース・水闇',
       desc: '水と闇ドロップを同時に4個以上つなげて消すと攻撃2倍。',
       effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 4, value: 2, attr2: 'dark' } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水と闇ドロップを同時に4個以上つなげて消すと攻撃2.5倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 4, value: 2.5, attr2: 'dark' } ]
+      },
+      '5': {
+        desc: '水と闇ドロップを同時に4個以上つなげて消すと攻撃2.8倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 4, value: 2.8, attr2: 'dark' } ]
+      }
     }
   },
   35: {
@@ -775,6 +812,16 @@ const MONSTER_DATA = {
       name: '火のオーラ・中',
       desc: '火属性のHP1.5倍。',
       effects: [ { type: 'hp', attr: 'fire', value: 1.5 }, { type: 'atk', condition: 'type', attr: 'こうげき', value: 0.01 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '火属性のHP1.7倍。',
+        effects: [ { type: 'hp', attr: 'fire', value: 1.7 }, { type: 'atk', condition: 'type', attr: 'こうげき', value: 0.01 } ]
+      },
+      '5': {
+        desc: '火属性のHP2倍。',
+        effects: [ { type: 'hp', attr: 'fire', value: 2 }, { type: 'atk', condition: 'type', attr: 'こうげき', value: 0.01 } ]
+      }
     }
   },
   39: {
@@ -929,7 +976,23 @@ const MONSTER_DATA = {
       desc: '敵単体の行動を3ターン遅らせる。',
       effects: [ { type: 'enemyDelay', target: 'single', turns: 3 } ]
     },
-    leaderSkill: { name: '木のルーン・中', desc: '木属性の回復力1.7倍。', effects: [ { type: 'rec', attr: 'wood', value: 1.7 } ] }
+    leaderSkill: { name: '木のルーン・中', desc: '木属性の回復力1.7倍。', effects: [ { type: 'rec', attr: 'wood', value: 1.7 } ] },
+    soulUpgrades: {
+      '2': {
+        desc: '木属性の回復力1.6倍。\nバランスタイプの全パラメータが1.1倍。',
+        effects: [
+          { type: 'rec', attr: 'wood', value: 1.6 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.1 }
+        ]
+      },
+      '5': {
+        desc: '木属性の回復力1.6倍。\nバランスタイプの全パラメータが1.2倍。',
+        effects: [
+          { type: 'rec', attr: 'wood', value: 1.6 },
+          { type: 'allStat', condition: 'type', attr: 'バランス', value: 1.2 }
+        ]
+      }
+    }
   },
   48: {
     id: 48,
@@ -1608,6 +1671,24 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'combo', count: 9, value: 1.6, reduce: 0.03 },
         { type: 'noDrop', value: true }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】3コンボ以上で攻撃1.2倍。\n8コンボ以上で攻撃1.6倍、受けるダメージ5%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 3, value: 1.2 },
+          { type: 'atk', condition: 'combo', count: 8, value: 1.6, reduce: 0.05 },
+          { type: 'noDrop', value: true }
+        ]
+      },
+      '5': {
+        desc: '【落ちコンなし】3コンボ以上で攻撃1.2倍。\n8コンボ以上で攻撃2倍、受けるダメージ8%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 3, value: 1.2 },
+          { type: 'atk', condition: 'combo', count: 8, value: 2, reduce: 0.05 },
+          { type: 'noDrop', value: true }
+        ]
+      }
     }
   },
   83: {
@@ -1633,6 +1714,24 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'lShapes', value: 1.35 },
         { type: 'atk', condition: 'exact4', value: 1.35 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '十字/L字消しすると攻撃1.4倍。\nちょうど4個消しで攻撃1.4倍。',
+        effects: [
+          { type: 'atk', condition: 'cross', value: 1.4 },
+          { type: 'atk', condition: 'lShapes', value: 1.4 },
+          { type: 'atk', condition: 'exact4', value: 1.4 }
+        ]
+      },
+      '5': {
+        desc: '十字/L字消しすると攻撃1.6倍。\nちょうど4個消しで攻撃1.6倍。',
+        effects: [
+          { type: 'atk', condition: 'cross', value: 1.6 },
+          { type: 'atk', condition: 'lShapes', value: 1.6 },
+          { type: 'atk', condition: 'exact4', value: 1.6 }
+        ]
+      }
     }
   },
   84: {
@@ -2242,6 +2341,10 @@ const MONSTER_DATA = {
     stats: { hp: { min: 600, max: 5500 }, atk: { min: 1, max: 25 }, rec: { min: 5, max: 25 } },
     skill: { name: 'タマゴうみ', sp: 5, desc: 'HPを最大HPの70%回復。', effects: [ { type: 'heal', value: 0.7 } ] },
     leaderSkill: { name: 'ハピハピハッピー', desc: 'リーダー/フレンドの時、チップドロップ率が1.2倍。', effects: [ { type: 'chipDropUp', value: 10 } ] },
+    soulUpgrades: {
+      '2': { desc: 'リーダー/フレンドの時、チップドロップ率が1.25倍。', effects: [ { type: 'chipDropUp', value: 15 } ] },
+      '5': { desc: 'リーダー/フレンドの時、チップドロップ率が1.4倍。', effects: [ { type: 'chipDropUp', value: 20 } ] }
+    },
     evolutions: [ { to: 242, materials: [ { item: 'puzzle43', count: 1 } ] } ]
   },
   114: {
@@ -2262,6 +2365,16 @@ const MONSTER_DATA = {
       name: 'ソーラーパワー',
       desc: '木を6個以上つなげて消すと攻撃2倍。',
       effects: [ { type: 'atk', condition: 'orbConnect', attr: 'wood', count: 6, value: 2 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '木を6個以上つなげて消すと攻撃2.5倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'wood', count: 6, value: 2.5 } ]
+      },
+      '5': {
+        desc: '木を6個以上つなげて消すと攻撃2.8倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'wood', count: 6, value: 2.8 } ]
+      }
     }
   },
   115: {
@@ -2273,22 +2386,15 @@ const MONSTER_DATA = {
     maxLevel: 99,
     baseExp: 5000,
     stats: { hp: { min: 530, max: 3500 }, atk: { min: 220, max: 1420 }, rec: { min: 182, max: 230 } },
-    skill: {
-      name: 'リフレッシュ・ファイブ',
-      sp: 3,
-      desc: '5属性ドロップをランダムで2つずつ生成。',
-      effects: [
-        { type: 'orbChangeRandom', attr: 'fire', count: 2 },
-        { type: 'orbChangeRandom', attr: 'water', count: 2 },
-        { type: 'orbChangeRandom', attr: 'wood', count: 2 },
-        { type: 'orbChangeRandom', attr: 'light', count: 2 },
-        { type: 'orbChangeRandom', attr: 'dark', count: 2 }
-      ]
-    },
+    skill: { name: 'リフレッシュ・ファイブ', sp: 3, desc: 'ドロップを5属性＋回復ドロップに変化。', effects: [ { type: 'orbChange5ColorHeal' } ] },
     leaderSkill: {
       name: 'かがやくひとみ',
       desc: '5色同時に消すと攻撃1.8倍。',
       effects: [ { type: 'atk', condition: 'colorCount', count: 5, value: 1.8 } ]
+    },
+    soulUpgrades: {
+      '2': { desc: '5色同時に消すと攻撃2倍。', effects: [ { type: 'atk', condition: 'colorCount', count: 5, value: 2 } ] },
+      '5': { desc: '5色同時に消すと攻撃2.5倍。', effects: [ { type: 'atk', condition: 'colorCount', count: 5, value: 2.5 } ] }
     }
   },
   116: {
@@ -2417,6 +2523,24 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'remainingOrbs', threshold: 5, value: 1.4 },
         { type: 'noDrop', value: true }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】4色以上同時に消すと攻撃1.5倍。\n残りドロップ5個以下で攻撃1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'colorCount', value: 1.5, count: 4 },
+          { type: 'atk', condition: 'remainingOrbs', threshold: 5, value: 1.5 },
+          { type: 'noDrop', value: true }
+        ]
+      },
+      '5': {
+        desc: '【落ちコンなし】4色以上同時に消すと攻撃1.5倍。\n残りドロップ6個以下で攻撃1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'colorCount', value: 1.5, count: 4 },
+          { type: 'atk', condition: 'remainingOrbs', threshold: 6, value: 1.5 },
+          { type: 'noDrop', value: true }
+        ]
+      }
     }
   },
   122: {
@@ -2434,14 +2558,10 @@ const MONSTER_DATA = {
       desc: '3ターンの間、ダメージを25%軽減。',
       effects: [ { type: 'dmgReductionBuff', turns: 3, value: 0.25 } ]
     },
-    leaderSkill: {
-      name: '闇のアミュレット',
-      desc: '闇属性の全パラメータが1.2倍。',
-      effects: [
-        { type: 'hp', attr: 'dark', value: 1.2 },
-        { type: 'atk', attr: 'dark', value: 1.2 },
-        { type: 'rec', attr: 'dark', value: 1.2 }
-      ]
+    leaderSkill: { name: '闇のアミュレット', desc: '闇属性の全パラメータが1.2倍。', effects: [ { type: 'allStat', attr: 'dark', value: 1.2 } ] },
+    soulUpgrades: {
+      '2': { desc: '闇属性の全パラメータが1.3倍。', effects: [ { type: 'allStat', attr: 'dark', value: 1.3 } ] },
+      '5': { desc: '闇属性の全パラメータが1.5倍。', effects: [ { type: 'allStat', attr: 'dark', value: 1.5 } ] }
     }
   },
   123: {
@@ -2500,6 +2620,10 @@ const MONSTER_DATA = {
       name: 'こうげきのソウル',
       desc: 'こうげきタイプの攻撃1.5倍。',
       effects: [ { type: 'atk', condition: 'type', attr: 'こうげき', value: 1.5 } ]
+    },
+    soulUpgrades: {
+      '2': { desc: 'こうげきタイプの攻撃2倍。', effects: [ { type: 'atk', condition: 'type', attr: 'こうげき', value: 2 } ] },
+      '5': { desc: 'こうげきタイプの攻撃2.3倍。', effects: [ { type: 'atk', condition: 'type', attr: 'こうげき', value: 2.3 } ] }
     }
   },
   126: {
@@ -2521,7 +2645,11 @@ const MONSTER_DATA = {
         { type: 'orbChangeLine', dir: 'row', index: 1, count: 1, attr: 'fire' }
       ]
     },
-    leaderSkill: { name: '火のアミュレット', desc: '火属性の全パラメータが1.2倍。', effects: [ { type: 'allStat', attr: 'fire', value: 1.2 } ] }
+    leaderSkill: { name: '火のアミュレット', desc: '火属性の全パラメータが1.2倍。', effects: [ { type: 'allStat', attr: 'fire', value: 1.2 } ] },
+    soulUpgrades: {
+      '2': { desc: '火属性の全パラメータが1.3倍。', effects: [ { type: 'allStat', attr: 'fire', value: 1.3 } ] },
+      '5': { desc: '火属性の全パラメータが1.5倍。', effects: [ { type: 'allStat', attr: 'fire', value: 1.5 } ] }
+    }
   },
   127: {
     id: 127,
@@ -2591,6 +2719,16 @@ const MONSTER_DATA = {
       name: 'だいこうずい',
       desc: '水を8個以上つなげて消すと攻撃2倍、1コンボ加算。',
       effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 8, value: 2, comboAdd: 1 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水を8個以上つなげて消すと攻撃2.2倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 8, value: 2.2, comboAdd: 1 } ]
+      },
+      '5': {
+        desc: '水を7個以上つなげて消すと攻撃2.3倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 7, value: 2.3, comboAdd: 1 } ]
+      }
     }
   },
   131: {
@@ -2727,6 +2865,16 @@ const MONSTER_DATA = {
       name: 'じきゅうりょく',
       desc: 'HP50%以下で受けるダメージ25%軽減。',
       effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.5, value: 1, reduce: 0.25 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'HP50%以下で受けるダメージ30%軽減。',
+        effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.5, value: 1, reduce: 0.3 } ]
+      },
+      '5': {
+        desc: 'HP55%以下で受けるダメージ30%軽減。',
+        effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.55, value: 1, reduce: 0.3 } ]
+      }
     }
   },
   135: {
@@ -2751,6 +2899,22 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'exactCount', attr: 'light', count: 5, value: 1.5 },
         { type: 'atk', condition: 'skillUsed', value: 1.3, reduce: 0.03 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '光をちょうど5個消すと攻撃1.5倍。\nスキル使用時、攻撃1.3倍、受けるダメージ8%軽減。',
+        effects: [
+          { type: 'atk', condition: 'exactCount', attr: 'light', count: 5, value: 1.5 },
+          { type: 'atk', condition: 'skillUsed', value: 1.3, reduce: 0.08 }
+        ]
+      },
+      '5': {
+        desc: '光をちょうど5個消すと攻撃1.5倍。\nスキル使用時、攻撃1.5倍、受けるダメージ8%軽減。',
+        effects: [
+          { type: 'atk', condition: 'exactCount', attr: 'light', count: 5, value: 1.5 },
+          { type: 'atk', condition: 'skillUsed', value: 2, reduce: 0.08 }
+        ]
+      }
     }
   },
   136: {
@@ -2770,12 +2934,30 @@ const MONSTER_DATA = {
     },
     leaderSkill: {
       name: 'セブンフォース',
-      desc: '【落ちコンなし】7コンボ以上で攻撃2倍、受けるダメージ15%軽減。\n神秘タイプの攻撃0倍。',
+      desc: '【落ちコンなし】\n7コンボ以上で攻撃2倍、受けるダメージ15%軽減。',
       effects: [
         { type: 'atk', condition: 'combo', count: 7, value: 2, reduce: 0.15 },
         { type: 'noDrop', value: true },
         { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】\n7コンボ以上で攻撃2.2倍、受けるダメージ15%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2.2, reduce: 0.15 },
+          { type: 'noDrop', value: true },
+          { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
+        ]
+      },
+      '5': {
+        desc: '【落ちコンなし】\n7コンボ以上で攻撃2.4倍、受けるダメージ15%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2.3, reduce: 0.15 },
+          { type: 'noDrop', value: true },
+          { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
+        ]
+      }
     }
   },
   137: {
@@ -2892,6 +3074,20 @@ const MONSTER_DATA = {
       name: 'ジェラシックパワー',
       desc: '【落ちコンなし】残りドロップ4個以下で攻撃2倍。',
       effects: [ { type: 'noDrop', value: true }, { type: 'atk', condition: 'remainingOrbs', threshold: 4, value: 2 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】残りドロップ4個以下で攻撃2.5倍。',
+        effects: [ { type: 'noDrop', value: true }, { type: 'atk', condition: 'remainingOrbs', threshold: 4, value: 2.5 } ]
+      },
+      '5': {
+        desc: '【落ちコンなし】残りドロップ4個以下で攻撃2.5倍、受けるダメージ20%軽減。',
+        effects: [
+          { type: 'noDrop', value: true },
+          { type: 'atk', condition: 'remainingOrbs', threshold: 4, value: 2.5 },
+          { type: 'dmgReduction', value: 0.2 }
+        ]
+      }
     }
   },
   143: {
@@ -3538,6 +3734,24 @@ const MONSTER_DATA = {
         { type: 'moveTimeAdd', value: 1 },
         { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '7コンボ以上で攻撃2.5倍。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2.5 },
+          { type: 'moveTimeAdd', value: 1 },
+          { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
+        ]
+      },
+      '5': {
+        desc: '7コンボ以上で攻撃2.3倍。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2.3 },
+          { type: 'moveTimeAdd', value: 1 },
+          { type: 'atk', condition: 'type', attr: '神秘', value: 0.0001 }
+        ]
+      }
     }
   },
   170: {
@@ -3548,7 +3762,7 @@ const MONSTER_DATA = {
     type: 'たいりょく',
     maxLevel: 25,
     baseExp: 5000,
-    stats: { hp: { min: 260, max: 2575 }, atk: { min: 90, max: 695 }, rec: { min: 7, max: 222 } },
+    stats: { hp: { min: 260, max: 3575 }, atk: { min: 90, max: 695 }, rec: { min: 7, max: 222 } },
     skill: {
       name: 'アクアボルト',
       sp: 2,
@@ -3645,16 +3859,76 @@ const MONSTER_DATA = {
           }
         ]
       }
-    }
+    },
+    evolutions: [ { to: 171, materials: [ { item: 'puzzle24', count: 1 }, { item: 'puzzle44', count: 1 } ] } ]
   },
   171: {
     id: 171,
     name: 'ランターン',
     rarity: 3,
+    attr: 'water',
     type: 'たいりょく',
     maxLevel: 99,
-    baseExp: 500,
-    stats: { hp: { min: 625, max: 4130 }, atk: { min: 210, max: 1510 }, rec: { min: 40, max: 115 } }
+    baseExp: 50000,
+    stats: { hp: { min: 625, max: 4130 }, atk: { min: 210, max: 1510 }, rec: { min: 40, max: 215 } },
+    skill: {
+      name: 'アクアボルト+',
+      sp: 2,
+      desc: '火ドロップを水ドロップに変化。\n闇ドロップを光ドロップに変化。\n【1ターン後に発動】水ドロップをランダムで3つ生成。\nスキル2に変化。',
+      condition: { type: 'orbBoost', attr: 'water' },
+      effects: [
+        { type: 'orbConvert', from: 'fire', to: 'water' },
+        { type: 'orbConvert', from: 'dark', to: 'light' },
+        {
+          type: 'delayedEffect',
+          turns: 1,
+          desc: '水ドロップをランダムで3つ生成',
+          effects: [ { type: 'orbChangeRandom', attr: 'water', count: 3 } ]
+        }
+      ],
+      stages: [
+        {
+          name: 'μ\'sボルテックス+',
+          sp: 1,
+          desc: '【1ターン後に発動】1ターンの間、水と光属性の攻撃が2倍。\nスキル1に変化。',
+          effects: [
+            {
+              type: 'delayedEffect',
+              turns: 1,
+              desc: '1ターンの間、水属性の攻撃が3倍、1ターンの間、光属性の攻撃が3倍',
+              effects: [
+                { type: 'atkBuff', attr: 'water', value: 3, turns: 1 },
+                { type: 'atkBuff', attr: 'light', value: 3, turns: 1 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'かいていでんこう',
+      desc: '水ドロップ/光ドロップを5個以上つなげて消す度に攻撃1.3倍。',
+      effects: [
+        {
+          type: 'atk',
+          condition: 'connectEach',
+          attr: 'water',
+          count: 5,
+          value: 1.3,
+          exponential: true,
+          reduce: 0.03
+        },
+        {
+          type: 'atk',
+          condition: 'connectEach',
+          attr: 'light',
+          count: 5,
+          value: 1.3,
+          exponential: true,
+          reduce: 0.03
+        }
+      ]
+    }
   },
   172: {
     id: 172,
@@ -3678,10 +3952,13 @@ const MONSTER_DATA = {
     id: 174,
     name: 'ププリン',
     rarity: 1,
+    attr: 'fire',
     type: 'かいふく',
     maxLevel: 25,
     baseExp: 100,
-    stats: { hp: { min: 180, max: 395 }, atk: { min: 65, max: 145 }, rec: { min: 29, max: 55 } }
+    stats: { hp: { min: 180, max: 395 }, atk: { min: 65, max: 145 }, rec: { min: 29, max: 55 } },
+    skill: { name: '', sp: 1, desc: '', effects: [] },
+    leaderSkill: { name: '', desc: '', effects: [] }
   },
   175: {
     id: 175,
@@ -3937,10 +4214,18 @@ const MONSTER_DATA = {
     id: 198,
     name: 'ヤミカラス',
     rarity: 2,
+    attr: 'dark',
     type: 'こうげき',
     maxLevel: 50,
-    baseExp: 300,
-    stats: { hp: { min: 270, max: 990 }, atk: { min: 220, max: 800 }, rec: { min: 12, max: 28 } }
+    baseExp: 3000,
+    stats: { hp: { min: 270, max: 990 }, atk: { min: 220, max: 800 }, rec: { min: 12, max: 28 } },
+    skill: {
+      name: 'ドロップチェンジ・闇',
+      sp: 3,
+      desc: '光ドロップを闇ドロップに変化。',
+      effects: [ { type: 'orbConvert', from: 'light', to: 'dark' } ]
+    },
+    leaderSkill: { name: '暗闇のソウル', desc: '闇属性の攻撃1.5倍。', effects: [ { type: 'atk', attr: 'dark', value: 1.5 } ] }
   },
   199: {
     id: 199,
@@ -3970,10 +4255,52 @@ const MONSTER_DATA = {
     id: 200,
     name: 'ムウマ',
     rarity: 2,
-    type: 'こうげき',
+    attr: 'dark',
+    type: 'バランス',
     maxLevel: 50,
-    baseExp: 300,
-    stats: { hp: { min: 290, max: 1070 }, atk: { min: 215, max: 795 }, rec: { min: 12, max: 28 } }
+    baseExp: 3000,
+    stats: { hp: { min: 290, max: 4570 }, atk: { min: 215, max: 850 }, rec: { min: 12, max: 280 } },
+    skill: {
+      name: 'マジックチェイン',
+      sp: 2,
+      desc: '最上段の横1列を回復ドロップに変化。\n闇と回復ドロップをロック。',
+      effects: [
+        { type: 'orbChangeLine', dir: 'row', index: 0, count: 1, attr: 'heal' },
+        { type: 'orbLock', target: 'attrs', orb_heal: true, orb_dark: true }
+      ]
+    },
+    leaderSkill: {
+      name: 'ムーンシェイド',
+      desc: '闇ドロップを消す度に攻撃1.2倍、受けるダメージ5%軽減。',
+      effects: [
+        { type: 'atk', condition: 'eraseAttr', attr: 'dark', value: 1.2, reduce: 0.05 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'chipDropUp', value: 30 },
+        { type: 'coinMult', value: 2 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '闇ドロップを消す度に攻撃1.2倍、受けるダメージ6%軽減。',
+        effects: [
+          { type: 'atk', condition: 'eraseAttr', attr: 'dark', value: 1.2, reduce: 0.06 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'chipDropUp', value: 30 },
+          { type: 'coinMult', value: 2 }
+        ]
+      },
+      '5': {
+        desc: '【操作時間1秒延長】闇ドロップを消す度に攻撃1.2倍、受けるダメージ6%軽減。',
+        effects: [
+          { type: 'atk', condition: 'eraseAttr', attr: 'dark', value: 1.21, reduce: 0.06 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'chipDropUp', value: 30 },
+          { type: 'coinMult', value: 2 },
+          { type: 'moveTimeFixed', value: 5000 }
+        ]
+      }
+    },
+    bindImmune: true
   },
   201: {
     id: 201,
@@ -3988,10 +4315,22 @@ const MONSTER_DATA = {
     id: 202,
     name: 'ソーナンス',
     rarity: 3,
+    attr: 'dark',
     type: 'たいりょく',
     maxLevel: 99,
-    baseExp: 500,
-    stats: { hp: { min: 670, max: 4430 }, atk: { min: 205, max: 1480 }, rec: { min: 40, max: 110 } }
+    baseExp: 25000,
+    stats: { hp: { min: 670, max: 5000 }, atk: { min: 205, max: 1480 }, rec: { min: 40, max: 110 } },
+    skill: {
+      name: 'かげふみ',
+      sp: 1,
+      desc: '1ターンの間、落ちコンなし。\n1ターンの間、敵単体の防御力を25%ダウン。',
+      effects: [ { type: 'noFallBuff', turns: 1 }, { type: 'defenseDown', target: 'single', value: 0.25, turns: 1 } ]
+    },
+    leaderSkill: { name: '闇のオーラ・中', desc: '闇属性のHP1.5倍。', effects: [ { type: 'hp', attr: 'dark', value: 1.5 } ] },
+    soulUpgrades: {
+      '2': { desc: '闇属性のHP1.8倍。', effects: [ { type: 'hp', attr: 'dark', value: 1.8 } ] },
+      '5': { desc: '闇属性のHP2.2倍。', effects: [ { type: 'hp', attr: 'dark', value: 2.2 } ] }
+    }
   },
   203: {
     id: 203,
@@ -4299,14 +4638,10 @@ const MONSTER_DATA = {
       desc: '木ドロップを水ドロップに変化。',
       effects: [ { type: 'orbConvert', from: 'wood', to: 'water' } ]
     },
-    leaderSkill: {
-      name: '水のアミュレット',
-      desc: '水属性の全パラメータが1.2倍。',
-      effects: [
-        { type: 'hp', attr: 'water', value: 1.3 },
-        { type: 'atk', attr: 'water', value: 1.3 },
-        { type: 'rec', attr: 'water', value: 1.3 }
-      ]
+    leaderSkill: { name: '水のアミュレット', desc: '水属性の全パラメータが1.2倍。', effects: [ { type: 'allStat', attr: 'water', value: 1.3 } ] },
+    soulUpgrades: {
+      '2': { desc: '水属性の全パラメータが1.5倍。', effects: [ { type: 'allStat', attr: 'water', value: 1.5 } ] },
+      '5': { desc: '水属性の全パラメータが1.7倍。', effects: [ { type: 'allStat', attr: 'water', value: 1.9 } ] }
     }
   },
   227: {
@@ -4367,6 +4702,16 @@ const MONSTER_DATA = {
       name: 'だいこうずい',
       desc: '水を8個以上つなげて消すと攻撃2倍、1コンボ加算。',
       effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 8, value: 2, comboAdd: 1 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水を9個以上つなげて消すと攻撃2.5倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 9, value: 2.5, comboAdd: 1 } ]
+      },
+      '5': {
+        desc: '水を10個以上つなげて消すと攻撃3倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'water', count: 10, value: 3, comboAdd: 1 } ]
+      }
     }
   },
   231: {
@@ -5900,6 +6245,22 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 6, value: 2, attr2: 'light' },
         { type: 'hp', attr: 'dark', value: 1.2 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'お邪魔と光ドロップを同時に6個以上つなげて消すと攻撃2倍。\n闇属性のHP1.4倍。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 6, value: 2, attr2: 'light' },
+          { type: 'hp', attr: 'dark', value: 1.4 }
+        ]
+      },
+      '5': {
+        desc: 'お邪魔と光ドロップを同時に6個以上つなげて消すと攻撃2倍。\n闇属性のHP1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 6, value: 2, attr2: 'light' },
+          { type: 'hp', attr: 'dark', value: 1.5 }
+        ]
+      }
     }
   },
   710: {
@@ -5909,19 +6270,19 @@ const MONSTER_DATA = {
     attr: 'dark',
     type: 'バランス',
     baseExp: 200,
-    stats: { hp: { min: 306, max: 466 }, atk: { min: 156, max: 253 }, rec: { min: 25, max: 50 } },
+    stats: { hp: { min: 306, max: 2066 }, atk: { min: 156, max: 253 }, rec: { min: 25, max: 250 } },
     skill: {
-      name: 'スリードロップ・邪光改',
-      sp: 5,
-      desc: '光とお邪魔ドロップをランダムで6つずつ生成。',
-      effects: [ { type: 'orbChangeRandom', attr: 'light', count: 6 }, { type: 'orbChangeRandom', attr: 'ojama', count: 6 } ]
+      name: 'ミニドロップ・邪光',
+      sp: 1,
+      desc: '光とお邪魔ドロップをランダムで2つずつ生成。',
+      effects: [ { type: 'orbChangeRandom', attr: 'light', count: 2 }, { type: 'orbChangeRandom', attr: 'ojama', count: 2 } ]
     },
     leaderSkill: {
       name: 'トリックオア',
-      desc: '【落ちコンなし】お邪魔ドロップを6個以上つなげて消すと攻撃1.8倍。',
+      desc: '【落ちコンなし】お邪魔を6個以上つなげて消すと攻撃1.8倍、1コンボ加算。',
       effects: [
         { type: 'noDrop', value: true },
-        { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 6, value: 1.8 }
+        { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 6, value: 1.8, comboAdd: 1 }
       ]
     },
     evolutions: [ { to: 711, materials: [ { item: 'spuzzle_5', count: 3 }, { item: 'puzzle32', count: 2 } ] } ]
@@ -5937,7 +6298,7 @@ const MONSTER_DATA = {
     stats: { hp: { min: 560, max: 3900 }, atk: { min: 210, max: 1480 }, rec: { min: 151, max: 230 } },
     skill: {
       name: 'スリードロップ・邪光改',
-      sp: 5,
+      sp: 4,
       desc: '光とお邪魔ドロップをランダムで6つずつ生成。',
       effects: [ { type: 'orbChangeRandom', attr: 'light', count: 6 }, { type: 'orbChangeRandom', attr: 'ojama', count: 6 } ]
     },
@@ -5948,6 +6309,22 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 5, value: 2, attr2: 'light' },
         { type: 'rec', attr: 'dark', value: 1.3 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'お邪魔と光ドロップを同時に5個以上つなげて消すと攻撃2倍。\n闇属性の回復力1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 5, value: 2, attr2: 'light' },
+          { type: 'rec', attr: 'dark', value: 1.5 }
+        ]
+      },
+      '5': {
+        desc: 'お邪魔と光ドロップを同時に5個以上つなげて消すと攻撃2.5倍。\n闇属性の回復力1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'ojama', count: 5, value: 2.5, attr2: 'light' },
+          { type: 'rec', attr: 'dark', value: 1.5 }
+        ]
+      }
     }
   },
   712: {
@@ -5976,15 +6353,14 @@ const MONSTER_DATA = {
     type: 'たいりょく',
     maxLevel: 99,
     baseExp: 500,
-    stats: { hp: { min: 690, max: 5500 }, atk: { min: 140, max: 1400 }, rec: { min: 0, max: 0 } },
+    stats: { hp: { min: 690, max: 5600 }, atk: { min: 140, max: 1500 }, rec: { min: 0, max: 0 } },
     skill: {
       name: 'ひょうざんくずし',
       sp: 6,
       desc: '最下段横2列を水ドロップに変化。\n1ターンの間、ダメージを25%軽減。',
       condition: { type: 'hpBelow', value: 75 },
       effects: [
-        { type: 'orbChangeLine', dir: 'row', index: 3, count: 1, attr: 'water' },
-        { type: 'orbChangeLine', dir: 'row', index: 4, count: 1, attr: 'water' },
+        { type: 'orbChangeLine', dir: 'row', index: 3, count: 2, attr: 'water' },
         { type: 'dmgReductionBuff', turns: 1, value: 0.25 }
       ]
     },
@@ -6139,7 +6515,7 @@ const MONSTER_DATA = {
     },
     soulUpgrades: {
       '2': { desc: 'HP1で攻撃3倍。', effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.01, value: 3 } ] },
-      '5': { desc: 'HP1で攻撃3.5倍。', effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.01, value: 3.5 } ] }
+      '5': { desc: 'HP1%以下で攻撃4倍。', effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.01, value: 4 } ] }
     }
   },
   718: {
@@ -9179,10 +9555,9 @@ const MONSTER_DATA = {
       sp: 3,
       desc: '1ターンの間、回復力が1.5倍、水ドロップと木ドロップが少し落ちやすくなる。\n水・木・回復ドロップをロック。',
       cutin: true,
-      condition: { type: 'orbBoost', attr: 'wood' },
       effects: [
         { type: 'recMult', turns: 1, value: 1.5 },
-        { type: 'orbSpawnBoost2', attr: 'water', rate: 0.15, attr2: 'wood', rate2: 0.15, turns: 1 },
+        { type: 'enemyAttrChange', turns: 1, attr: 'fire' },
         { type: 'orbLock', target: 'attrs', orb_water: true, orb_wood: true, orb_heal: true }
       ]
     },
@@ -9228,9 +9603,8 @@ const MONSTER_DATA = {
     stats: { hp: { min: 750, max: 3100 }, atk: { min: 1000, max: 1800 }, rec: { min: 250, max: 600 } },
     skill: {
       name: '急急如律令！！',
-      sp: 5,
+      sp: 4,
       desc: 'ドロップを水・木・回復ドロップに変化。',
-      cutin: true,
       condition: { type: 'orbBoost', attr: 'wood' },
       effects: [ { type: 'orbChangeMulti', orb_heal: true, orb_wood: true, orb_water: true } ]
     },
@@ -10022,7 +10396,8 @@ const MONSTER_DATA = {
           exact: true,
           reduce: 0.09
         },
-        { type: 'spCharge', size: 'medium' }
+        { type: 'spCharge', size: 'medium' },
+        { type: 'moveTimeFixed', value: 6000 }
       ]
     },
     evolutions: [ { to: 5059, materials: [ { item: 'puzzle1', count: 4 }, { item: 'puzzle2', count: 4 } ] } ]
@@ -10116,19 +10491,36 @@ const MONSTER_DATA = {
     skill: {
       name: 'キャンバス拡張',
       sp: 1,
-      desc: '99ターンの間、自分の属性が木属性に変化。\n1ターンの間、操作時間が1秒延長。',
+      desc: '99ターンの間、自分の属性が木属性に変化。\n1ターンの間、操作時間が1秒延長。\nスキル2に変化。',
       cutin: true,
-      effects: [ { type: 'attrChange', attr: 'wood', turns: 99 }, { type: 'moveTimeBuff', turns: 1, seconds: 1, mult: 1 } ]
+      effects: [ { type: 'attrChange', attr: 'wood', turns: 99 }, { type: 'moveTimeBuff', turns: 1, seconds: 1, mult: 1 } ],
+      stages: [
+        {
+          name: '令嬢戦術：爆花',
+          sp: 1,
+          cutin: true,
+          desc: '木のL字と回復の十字を生成する。\n1ターンの間、落ちコンなし。\nスキル1に変化。',
+          effects: [
+            { type: 'orbChangeLine', dir: 'col', index: 0, count: 3, attr: 'dark' },
+            { type: 'orbChangeReverseL', attr: 'wood' },
+            { type: 'orbChangeCross', row: 1, col: 4, attr: 'heal' },
+            { type: 'moveTimeBuff', turns: 1, seconds: 1, mult: 1 },
+            { type: 'noFallBuff', turns: 1 }
+          ]
+        }
+      ]
     },
     leaderSkill: {
       name: '令嬢戦術：爆花',
-      desc: 'チームのレア度が全員同じ場合、攻撃力とHPが1.2倍。\n木ドロップ/闇ドロップのL字消しする度に攻撃1.6倍、受けるダメージ5%軽減。',
+      desc: 'チームのレア度が全員同じ場合、攻撃力とHPが1.3倍。\n木ドロップ/闇ドロップのL字消しする度に攻撃1.6倍、受けるダメージ5%軽減。',
       effects: [
         { type: 'rarity', condition: 'allSame', atk: true, value: 1.3, hp: true },
         { type: 'atk', condition: 'lShapes', shapeAttr: 'wood', value: 1.6, exponential: true, reduce: 0.05 },
         { type: 'atk', condition: 'lShapes', shapeAttr: 'dark', value: 1.6, exponential: true, reduce: 0.05 },
         { type: 'eggDropUp', value: 15 },
-        { type: 'coinMult', value: 1.2 }
+        { type: 'coinMult', value: 2 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'moveTimeFixed', value: 5500 }
       ]
     }
   },
@@ -11515,7 +11907,10 @@ const MONSTER_DATA = {
       desc: '【3ターン後に発動】3ターンの間、属性吸収を無効化。\nスキル2に変化。',
       cutin: true,
       lace: true,
-      effects: [ { type: 'delayedEffect', turns: 3, desc: '3ターンの間、属性吸収を無効化', effects: [ { type: 'absorbVoid', turns: 3 } ] } ],
+      effects: [
+        { type: 'delayedEffect', turns: 3, desc: '3ターンの間、属性吸収を無効化', effects: [ { type: 'absorbVoid', turns: 3 } ] },
+        { type: 'orbUnlock', target: 'all' }
+      ],
       stages: [
         {
           name: 'ゼロポイントピラー',
@@ -12098,6 +12493,562 @@ const MONSTER_DATA = {
         ]
       }
     }
+  },
+  5110: {
+    id: 5110,
+    name: 'アズゴア',
+    rarity: 3,
+    attr: 'none',
+    sub: 'fire',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 350, max: 3500 }, atk: { min: 250, max: 2500 }, rec: { min: 6, max: 6 } },
+    skill: {
+      name: '王の三叉槍',
+      sp: 4,
+      desc: '最左の縦1列を火ドロップ、最右は光ドロップに変化。\n1ターンの間、敵単体の防御力を50%ダウン。',
+      manga: true,
+      condition: { type: 'orbCount', attr: 'heal', value: 1 },
+      effects: [
+        { type: 'orbChangeLine', dir: 'col', index: 0, count: 1, attr: 'fire' },
+        { type: 'orbChangeLine', dir: 'col', index: 4, count: 1, attr: 'light' },
+        { type: 'defenseDown', target: 'single', value: 0.5, turns: 1 }
+      ]
+    },
+    leaderSkill: {
+      name: '地下世界を統べる王',
+      desc: '【落ちコンなし】7コンボ以上で攻撃2倍。\n火光の同時攻撃で受けるダメージ15%軽減。',
+      effects: [
+        { type: 'atk', condition: 'combo', count: 7, value: 2 },
+        { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 3, value: 1, attr2: 'light', reduce: 0.1 },
+        { type: 'noDrop', value: true }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】7コンボ以上で攻撃2倍。\n火光の同時攻撃で受けるダメージ18%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2 },
+          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 3, value: 1, attr2: 'light', reduce: 0.15 },
+          { type: 'noDrop', value: true }
+        ]
+      },
+      '5': {
+        desc: '【落ちコンなし】7コンボ以上で攻撃2.1倍。\n火光の同時攻撃で受けるダメージ18%軽減。',
+        effects: [
+          { type: 'atk', condition: 'combo', count: 7, value: 2.1 },
+          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 3, value: 1, attr2: 'light', reduce: 0.15 },
+          { type: 'noDrop', value: true }
+        ]
+      }
+    }
+  },
+  5111: {
+    id: 5111,
+    name: 'ロトルゲ',
+    rarity: 4,
+    attr: 'light',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 800, max: 3000 }, atk: { min: 200, max: 2200 }, rec: { min: 10, max: 100 } },
+    skill: {
+      name: 'ポルタータイム',
+      sp: 4,
+      desc: '【2ターン後に発動】1ターンの間、操作時間が2倍。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 2,
+          desc: '1ターンの間、操作時間が2倍',
+          effects: [ { type: 'moveTimeBuff', turns: 1, seconds: 0, mult: 2 } ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'ポルターアミュレット',
+      desc: '光属性の攻撃2倍。\n悪魔タイプのHP1.1倍。',
+      effects: [ { type: 'atk', attr: 'light', value: 2 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.1 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '光属性の攻撃2.1倍。\n悪魔タイプのHP1.1倍。',
+        effects: [ { type: 'atk', attr: 'light', value: 2.1 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.1 } ]
+      },
+      '5': {
+        desc: '光属性の攻撃2.1倍。\n悪魔タイプのHP1.2倍。',
+        effects: [ { type: 'atk', attr: 'light', value: 2.1 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.2 } ]
+      }
+    },
+    evolutions: [ { to: 5112, materials: [ { item: 'puzzle54', count: 1 }, { item: 'spuzzle_42', count: 2 } ] } ]
+  },
+  5112: {
+    id: 5112,
+    name: 'ゲルトロ',
+    rarity: 4,
+    attr: 'dark',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 800, max: 3000 }, atk: { min: 200, max: 2350 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: 'ネースタイム',
+      sp: 1,
+      desc: '【2ターン後に発動】1ターンの間、操作時間が2倍。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 2,
+          desc: '1ターンの間、操作時間が2倍',
+          effects: [ { type: 'moveTimeBuff', turns: 1, seconds: 0, mult: 2 } ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'ネースアミュレット',
+      desc: '闇属性の攻撃2倍。\n悪魔タイプのHP1.3倍。',
+      effects: [ { type: 'atk', attr: 'dark', value: 2 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.3 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '闇属性の攻撃2倍。\n悪魔タイプのHP1.5倍。',
+        effects: [ { type: 'atk', attr: 'dark', value: 2 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.5 } ]
+      },
+      '5': {
+        desc: '闇属性の攻撃2倍。\n悪魔タイプのHP1.7倍。',
+        effects: [ { type: 'atk', attr: 'dark', value: 2 }, { type: 'hp', condition: 'type', attr: '悪魔', value: 1.7 } ]
+      }
+    },
+    bindImmune: true
+  },
+  5113: {
+    id: 5113,
+    name: 'ネ・ラ',
+    rarity: 4,
+    attr: 'dark',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 250000,
+    stats: { hp: { min: 1000, max: 3800 }, atk: { min: 200, max: 2200 }, rec: { min: 0, max: 200 } },
+    skill: {
+      name: '虚空の雨',
+      sp: 1,
+      desc: '【5ターン後に発動】敵全体に攻撃力×100倍の闇属性攻撃。\nスキル2に変化。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 5,
+          desc: '敵全体に攻撃力×100倍の闇属性攻撃',
+          effects: [ { type: 'damageSelfAtkMult', target: 'all', value: 100, attr: 'dark' } ]
+        }
+      ],
+      stages: [
+        {
+          name: '虚無の力',
+          sp: 3,
+          lace: true,
+          desc: '1ターンの間、闇属性の攻撃が1.5倍。\nドロップを闇・回復・お邪魔ドロップに変化。\nスキル3に変化。',
+          effects: [
+            { type: 'atkBuff', attr: 'dark', value: 1.5, turns: 1 },
+            { type: 'orbChangeMulti', orb_heal: true, orb_dark: true, orb_ojama: true }
+          ]
+        },
+        {
+          name: 'ヴォイドクロー',
+          sp: 1,
+          lace: true,
+          desc: '敵全体に80,000の固定ダメージ。\nスキル1に変化。',
+          effects: [ { type: 'damageAll', target: 'all', value: 100000 } ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'ヴォイドアミュレット',
+      desc: '闇属性の全パラメータが1.7倍。\nSPの上限が5アップ（最大15）。',
+      effects: [
+        { type: 'allStat', attr: 'dark', value: 1.8 },
+        { type: 'chipDropUp', value: 20 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'spCapUp', value: 5 },
+        { type: 'expMult', value: 2 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '闇属性の全パラメータが1.8倍。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'allStat', attr: 'dark', value: 1.85 },
+          { type: 'chipDropUp', value: 20 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'spCapUp', value: 5 },
+          { type: 'expMult', value: 2 }
+        ]
+      },
+      '5': {
+        desc: '闇属性の全パラメータが1.9倍。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'allStat', attr: 'dark', value: 2 },
+          { type: 'chipDropUp', value: 20 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'spCapUp', value: 5 },
+          { type: 'expMult', value: 2 }
+        ]
+      }
+    },
+    bindImmune: true
+  },
+  5114: {
+    id: 5114,
+    name: 'ネ・ティア',
+    rarity: 4,
+    attr: 'light',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 250000,
+    stats: { hp: { min: 1000, max: 3800 }, atk: { min: 100, max: 1800 }, rec: { min: 200, max: 400 } },
+    skill: {
+      name: '閃輝の雨',
+      sp: 1,
+      desc: '【5ターン後に発動】敵全体に攻撃力×20倍の光属性攻撃、敵全体の行動を3ターン遅らせる。\nスキル2に変化。',
+      lace: true,
+      effects: [
+        {
+          type: 'delayedEffect',
+          turns: 5,
+          desc: '敵全体に攻撃力×50倍の光属性攻撃、敵全体の行動を3ターン遅らせる',
+          effects: [
+            { type: 'damageSelfAtkMult', target: 'all', value: 50, attr: 'light' },
+            { type: 'enemyDelay', target: 'all', turns: 3 }
+          ]
+        }
+      ],
+      stages: [
+        {
+          name: '閃輝の力',
+          sp: 3,
+          lace: true,
+          desc: '1ターンの間、光属性の攻撃が2.5倍。\nドロップを光・お邪魔ドロップに変化。\nスキル3に変化。',
+          effects: [
+            { type: 'atkBuff', attr: 'light', value: 3, turns: 1 },
+            { type: 'orbChangeMulti', orb_light: true, orb_ojama: true }
+          ]
+        },
+        {
+          name: 'スカイフレア',
+          sp: 2,
+          lace: true,
+          desc: '2ターンの間、属性吸収を無効化。\nスキル1に変化。',
+          effects: [ { type: 'absorbVoid', turns: 2 } ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'スカイフレア・アミュレット',
+      desc: '光属性の全パラメータが1.7倍。\nSPの上限が5アップ（最大15）。',
+      effects: [
+        { type: 'allStat', attr: 'light', value: 1.8 },
+        { type: 'chipDropUp', value: 20 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'spCapUp', value: 5 },
+        { type: 'expMult', value: 2 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '光属性の全パラメータが1.8倍。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'allStat', attr: 'light', value: 1.9 },
+          { type: 'chipDropUp', value: 20 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'spCapUp', value: 5 },
+          { type: 'expMult', value: 2 }
+        ]
+      },
+      '5': {
+        desc: '光属性の全パラメータが1.9倍。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'allStat', attr: 'light', value: 2 },
+          { type: 'chipDropUp', value: 20 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'spCapUp', value: 5 },
+          { type: 'expMult', value: 2 }
+        ]
+      }
+    },
+    bindImmune: true
+  },
+  5115: {
+    id: 5115,
+    name: 'ソフィー',
+    rarity: 6,
+    attr: 'wood',
+    sub: 'light',
+    type: 'かいふく',
+    maxLevel: 99,
+    baseExp: 100000,
+    stats: { hp: { min: 1500, max: 3000 }, atk: { min: 750, max: 1500 }, rec: { min: 250, max: 500 } },
+    skill: {
+      name: 'イージスゾーン',
+      sp: 2,
+      desc: 'HPを最大HPの50%回復。\n【1〜3ターン後にかけて再発動する】\nスキル2に変化。',
+      condition: { type: 'orbBoost', attr: 'light' },
+      effects: [
+        { type: 'heal', value: 0.5 },
+        { type: 'delayedEffect', turns: 1, desc: 'HPを最大HPの50%回復', effects: [ { type: 'heal', value: 0.5 } ] },
+        { type: 'delayedEffect', turns: 2, desc: 'HPを最大HPの50%回復', effects: [ { type: 'heal', value: 0.5 } ] },
+        { type: 'delayedEffect', turns: 3, desc: 'HPを最大HPの50%回復', effects: [ { type: 'heal', value: 0.5 } ] }
+      ],
+      stages: [
+        {
+          name: 'ソフィアブロウ',
+          sp: 2,
+          desc: '自分の攻撃力が2倍。\nスキル3に変化。',
+          effects: [ { type: 'selfAtkBuff', target: 'self', value: 2, turns: 99, includeSelf: true } ]
+        },
+        {
+          name: 'フォースブレイク',
+          sp: 2,
+          desc: '2ターンの間、敵全体の防御力を50%ダウン。\n2ターンの間、属性吸収を無効化。\nスキル4に変化。',
+          effects: [ { type: 'defenseDown', target: 'all', value: 0.5, turns: 2 }, { type: 'absorbVoid', turns: 2 } ]
+        },
+        {
+          name: 'ハートフルシャワー',
+          sp: 2,
+          desc: '99ターンの間、木と回復ドロップが落ちやすくなる。\n1ターンの間、回復力が3倍。\nスキル5に変化。',
+          effects: [
+            { type: 'orbSpawnBoost2', attr: 'wood', rate: 0.2, attr2: 'heal', rate2: 0.2, turns: 99 },
+            { type: 'recMult', turns: 1, value: 3 }
+          ]
+        },
+        {
+          name: 'リリーフナレッジ',
+          sp: 1,
+          desc: '1ターンの間、木と光属性の攻撃が上がる。\nスキル1に変化。',
+          effects: [
+            { type: 'atkBuff', attr: 'light', value: 5, turns: 1 },
+            { type: 'atkBuff', attr: 'wood', value: 5, turns: 1 }
+          ]
+        }
+      ]
+    },
+    leaderSkill: {
+      name: 'おばあちゃんから学んだこと',
+      desc: 'チームのレア度が全員同じ場合、攻撃力と回復力が2倍。\n7コンボ以上で受けるダメージ25%軽減。',
+      effects: [
+        { type: 'rarity', condition: 'allSame', atk: true, value: 2, rec: true },
+        { type: 'atk', condition: 'combo', count: 7, value: 1, reduce: 0.25 },
+        { type: 'rarity', condition: 'allDiff', value: 0.001 },
+        { type: 'coinMult', value: 2 },
+        { type: 'expMult', value: 2 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'moveTimeAdd', value: 1 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'チームのレア度が全員同じ場合、攻撃力と回復力が2.2倍。\n7コンボ以上で受けるダメージ25%軽減。',
+        effects: [
+          { type: 'rarity', condition: 'allSame', atk: true, value: 2.2, rec: true },
+          { type: 'atk', condition: 'combo', count: 7, value: 1, reduce: 0.25 },
+          { type: 'rarity', condition: 'allDiff', value: 0.001 },
+          { type: 'coinMult', value: 2 },
+          { type: 'expMult', value: 2 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'moveTimeAdd', value: 1 }
+        ]
+      },
+      '5': {
+        desc: 'チームのレア度が全員同じ場合、攻撃力と回復力が2.5倍。\n7コンボ以上で受けるダメージ25%軽減。',
+        effects: [
+          { type: 'rarity', condition: 'allSame', atk: true, value: 3, rec: true },
+          { type: 'atk', condition: 'combo', count: 7, value: 1, reduce: 0.25 },
+          { type: 'rarity', condition: 'allDiff', value: 0.001 },
+          { type: 'coinMult', value: 2 },
+          { type: 'expMult', value: 2 },
+          { type: 'spCharge', size: 'medium' },
+          { type: 'moveTimeAdd', value: 1 }
+        ]
+      }
+    },
+    bindImmune: true
+  },
+  5116: {
+    id: 5116,
+    name: 'エピローグ',
+    rarity: 5,
+    attr: 'none',
+    sub: 'dark',
+    type: 'こうげき',
+    maxLevel: 99,
+    baseExp: 2500,
+    stats: { hp: { min: 50, max: 50 }, atk: { min: 999, max: 9999 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: '『貫』',
+      sp: 3,
+      desc: '1ターンの間、敵単体の防御を貫通する。\nHPが最大HPの50%減る。',
+      effects: [
+        { type: 'defenseDown', target: 'single', value: 1, turns: 1, message: '💥 防御力ダウン！' },
+        { type: 'selfDamage', mode: 'percent', value: 0.5 }
+      ]
+    },
+    leaderSkill: {
+      name: '『剣』',
+      desc: 'ドロップをちょうど4個消す度に攻撃1.05倍。',
+      effects: [ { type: 'atk', condition: 'exact4', value: 1.05, exponential: true } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'ドロップをちょうど4個消す度に攻撃1.1倍。',
+        effects: [ { type: 'atk', condition: 'exact4', value: 1.1, exponential: true } ]
+      },
+      '5': {
+        desc: 'ドロップをちょうど4個消す度に攻撃1.13倍。',
+        effects: [ { type: 'atk', condition: 'exact4', value: 1.13, exponential: true } ]
+      }
+    }
+  },
+  5117: {
+    id: 5117,
+    name: 'ジュノサイド',
+    rarity: 3,
+    attr: 'wood',
+    type: '悪魔',
+    maxLevel: 99,
+    baseExp: 2500,
+    stats: { hp: { min: 250, max: 2500 }, atk: { min: 200, max: 2000 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: 'ダークエンハンス・中',
+      sp: 4,
+      desc: '1ターンの間、闇属性の攻撃が1.5倍。',
+      effects: [ { type: 'atkBuff', attr: 'dark', value: 1.5, turns: 1 } ]
+    },
+    leaderSkill: { name: '暗闇のソウル', desc: '闇属性の攻撃1.5倍。', effects: [ { type: 'atk', attr: 'dark', value: 1.5 } ] },
+    soulUpgrades: {
+      '2': { desc: '闇属性の攻撃1.7倍。', effects: [ { type: 'atk', attr: 'dark', value: 1.7 } ] },
+      '5': { desc: '闇属性の攻撃1.9倍。', effects: [ { type: 'atk', attr: 'dark', value: 1.9 } ] }
+    }
+  },
+  5118: {
+    id: 5118,
+    name: 'ジコチュウ',
+    rarity: 3,
+    attr: 'dark',
+    type: 'こうげき',
+    maxLevel: 99,
+    baseExp: 10000,
+    stats: { hp: { min: 300, max: 3000 }, atk: { min: 300, max: 3000 }, rec: { min: 10, max: 100 } },
+    skill: {
+      name: 'ジコチュウ',
+      sp: 2,
+      desc: 'ロックを解除し、2ターンの間、自分の攻撃力が1.5倍。',
+      effects: [ { type: 'orbUnlock', target: 'all' }, { type: 'selfAtkBuff', target: 'self', value: 2, turns: 2 } ]
+    },
+    leaderSkill: {
+      name: 'スーパーヘルスパワー',
+      desc: 'HP満タン時、攻撃2倍、受けるダメージ5%軽減。',
+      effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 2, reduce: 0.05 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'HP満タン時、攻撃2.5倍、受けるダメージ10%軽減。',
+        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 2.5, reduce: 0.1 } ]
+      },
+      '5': {
+        desc: 'HP満タン時、攻撃3倍、受けるダメージ10%軽減。',
+        effects: [ { type: 'atk', condition: 'hpAbove', threshold: 1, value: 3, reduce: 0.1 } ]
+      }
+    }
+  },
+  5119: {
+    id: 5119,
+    name: 'カタストリー',
+    rarity: 3,
+    attr: 'light',
+    type: 'たいりょく',
+    maxLevel: 99,
+    baseExp: 5000,
+    stats: { hp: { min: 630, max: 4500 }, atk: { min: 190, max: 1500 }, rec: { min: 40, max: 150 } },
+    skill: {
+      name: 'トパーズチェンジ',
+      sp: 2,
+      desc: '毒ドロップを回復ドロップに変化。\nお邪魔ドロップを光ドロップに変化。',
+      condition: { type: 'orbBoost', attr: 'light' },
+      effects: [
+        { type: 'orbUnlock', target: 'all' },
+        { type: 'orbConvert', from: 'poison', to: 'heal' },
+        { type: 'orbConvert', from: 'ojama', to: 'light' }
+      ]
+    },
+    leaderSkill: {
+      name: 'シャイニング',
+      desc: '光を8個以上つなげて消すと攻撃2倍、1コンボ加算。',
+      effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 8, value: 2, comboAdd: 1 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '光を8個以上つなげて消すと攻撃2.5倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 8, value: 2.5, comboAdd: 1 } ]
+      },
+      '5': {
+        desc: '光を8個以上つなげて消すと攻撃3倍、1コンボ加算。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'light', count: 8, value: 3, comboAdd: 1 } ]
+      }
+    }
+  },
+  5120: {
+    id: 5120,
+    name: 'フリーナ',
+    rarity: 3,
+    attr: 'water',
+    type: 'たいりょく',
+    maxLevel: 99,
+    baseExp: 5000,
+    stats: { hp: { min: 2000, max: 5700 }, atk: { min: 200, max: 1400 }, rec: { min: 10, max: 200 } },
+    skill: {
+      name: 'ダブルチェンジハート・水',
+      sp: 5,
+      desc: '火と木ドロップを回復ドロップに変化。',
+      effects: [ { type: 'orbConvert', from: 'wood', to: 'heal' }, { type: 'orbConvert', from: 'fire', to: 'heal' } ]
+    },
+    leaderSkill: {
+      name: 'アクアファンファーレ',
+      desc: '水ドロップの3コンボ以上で攻撃2.5倍、受けるダメージ15%軽減。\nHP50%以下で攻撃1.5倍。',
+      effects: [
+        { type: 'atk', condition: 'attrCombos', attr: 'water', count: 3, value: 2.5, reduce: 0.15 },
+        { type: 'atk', condition: 'hpBelow', threshold: 0.5, value: 1.5 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水ドロップの3コンボ以上で攻撃2.5倍、受けるダメージ20%軽減。\nHP50%以下で攻撃1.5倍。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'water', count: 3, value: 2.5, reduce: 0.2 },
+          { type: 'atk', condition: 'hpBelow', threshold: 0.5, value: 1.5 }
+        ]
+      },
+      '5': {
+        desc: '水ドロップの3コンボ以上で攻撃2.5倍、受けるダメージ25%軽減。\nHP50%以下で攻撃2.5倍。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'water', count: 3, value: 2.5, reduce: 0.25 },
+          { type: 'atk', condition: 'hpBelow', threshold: 0.5, value: 2.5 }
+        ]
+      }
+    }
+  },
+  5121: {
+    id: 5121,
+    name: '新モンスター',
+    rarity: 3,
+    attr: 'fire',
+    type: 'バランス',
+    baseExp: 100,
+    stats: { hp: { min: 500, max: 1500 }, atk: { min: 200, max: 600 }, rec: { min: 50, max: 150 } },
+    skill: { name: 'スキル名', sp: 1, desc: '', effects: [] },
+    leaderSkill: { name: 'リーダースキル名', desc: '', effects: [ { type: 'atk', attr: 'fire', value: 1.2 } ] }
   }
 };
 
