@@ -5414,6 +5414,10 @@ const MONSTER_DATA = {
       effects: [ { type: 'orbConvert', from: 'water', to: 'wood' } ]
     },
     leaderSkill: { name: 'いやし', desc: 'ドロップを消すと最大HPの20%回復。', effects: [ { type: 'hpRecovery', value: 0.15 } ] },
+    soulUpgrades: {
+      '2': { desc: 'ドロップを消すと最大HPの20%回復。', effects: [ { type: 'hpRecovery', value: 0.2 } ] },
+      '5': { desc: 'ドロップを消すと最大HPの25%回復。', effects: [ { type: 'hpRecovery', value: 0.25 } ] }
+    },
     evolutions: [ { to: 673, materials: [ { item: 'puzzle32', count: 4 } ] } ]
   },
   673: {
@@ -5510,6 +5514,16 @@ const MONSTER_DATA = {
     stats: { hp: { min: 210, max: 460 }, atk: { min: 95, max: 210 }, rec: { min: 15, max: 80 } },
     skill: { name: 'ハートエンハンス', sp: 3, desc: '1ターンの間、回復力が1.5倍。', effects: [ { type: 'recMult', turns: 1, value: 1.5 } ] },
     leaderSkill: { name: '闇のルーン・中', desc: '闇属性の回復力1.7倍。', effects: [ { type: 'rec', attr: 'dark', value: 1.7 } ] },
+    soulUpgrades: {
+      '2': { desc: '闇属性の回復力2.2倍。', effects: [ { type: 'rec', attr: 'dark', value: 2.2 } ] },
+      '5': {
+        desc: '闇属性の回復力2.2倍。\n闇ドロップの2コンボ以上で攻撃1.5倍。',
+        effects: [
+          { type: 'rec', attr: 'dark', value: 2.2 },
+          { type: 'atk', condition: 'attrCombos', attr: 'dark', count: 2, value: 1.5 }
+        ]
+      }
+    },
     evolutions: [ { to: 678, materials: [ { item: 'puzzle52', count: 4 } ] } ]
   },
   678: {
@@ -5829,6 +5843,16 @@ const MONSTER_DATA = {
       name: 'ウォーターコンボ',
       desc: '水ドロップの2コンボ以上で攻撃1.7倍。',
       effects: [ { type: 'atk', condition: 'attrCombos', attr: 'water', count: 2, value: 1.7 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '水ドロップの2コンボ以上で攻撃2.2倍。',
+        effects: [ { type: 'atk', condition: 'attrCombos', attr: 'water', count: 2, value: 2.2 } ]
+      },
+      '5': {
+        desc: '水ドロップの2コンボ以上で攻撃2.8倍。',
+        effects: [ { type: 'atk', condition: 'attrCombos', attr: 'water', count: 2, value: 2.8 } ]
+      }
     },
     evolutions: [ { to: 693, materials: [ { item: 'puzzle22', count: 1 }, { item: 'spuzzle_52', count: 3 } ] } ]
   },
@@ -6197,6 +6221,13 @@ const MONSTER_DATA = {
       name: 'バランスのルーン・中',
       desc: 'バランスタイプの回復力1.7倍。',
       effects: [ { type: 'rec', condition: 'type', attr: 'バランス', value: 1.7 } ]
+    },
+    soulUpgrades: {
+      '2': { desc: 'バランスタイプの回復力2倍。', effects: [ { type: 'rec', condition: 'type', attr: 'バランス', value: 2 } ] },
+      '5': {
+        desc: 'バランスタイプの回復力2倍。\n光属性の攻撃1.2倍。',
+        effects: [ { type: 'rec', condition: 'type', attr: 'バランス', value: 2 }, { type: 'atk', attr: 'light', value: 1.2 } ]
+      }
     }
   },
   708: {
@@ -11226,6 +11257,28 @@ const MONSTER_DATA = {
         { type: 'rarity', condition: 'allDiff', value: 0.01 }
       ]
     },
+    soulUpgrades: {
+      '2': {
+        desc: '火の2コンボ以上で攻撃2.5倍、受けるダメージ25%軽減。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'fire', count: 2, value: 2.5, reduce: 0.25 },
+          { type: 'eggDropUp', value: 20 },
+          { type: 'expMult', value: 2 },
+          { type: 'spCapUp', value: 5 },
+          { type: 'rarity', condition: 'allDiff', value: 0.01 }
+        ]
+      },
+      '5': {
+        desc: '火の2コンボ以上で攻撃2.5倍、受けるダメージ30%軽減。\nSPの上限が5アップ（最大15）。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'fire', count: 2, value: 2.5, reduce: 0.3 },
+          { type: 'eggDropUp', value: 20 },
+          { type: 'expMult', value: 2 },
+          { type: 'spCapUp', value: 5 },
+          { type: 'rarity', condition: 'allDiff', value: 0.01 }
+        ]
+      }
+    },
     bindImmune: true,
     evolutions: [ { to: 5085, materials: [ { item: 'puzzle1', count: 5 }, { item: 'spuzzle_1', count: 5 } ] } ]
   },
@@ -11371,6 +11424,30 @@ const MONSTER_DATA = {
         { type: 'rarity', condition: 'allDiff', value: 0.0001 },
         { type: 'atk', condition: 'remainingOrbs', threshold: 5, value: 1.3, recValue: 1.2 }
       ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【チームのレア度が全員別の場合発動/落ちコンなし】光ドロップの2コンボ以上で攻撃2.5倍、受けるダメージ20%軽減。\n残りドロップ5個以下で攻撃と回復力1.1倍。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'light', count: 2, value: 2.5, reduce: 0.2 },
+          { type: 'eggDropUp', value: 20 },
+          { type: 'expMult', value: 2 },
+          { type: 'noDrop', value: true },
+          { type: 'rarity', condition: 'allDiff', value: 0.0001 },
+          { type: 'atk', condition: 'remainingOrbs', threshold: 5, value: 1.3, recValue: 1.2 }
+        ]
+      },
+      '5': {
+        desc: '【チームのレア度が全員別の場合発動/落ちコンなし】光ドロップの2コンボ以上で攻撃2.5倍、受けるダメージ20%軽減。\n残りドロップ5個以下で攻撃2倍、回復力1.2倍。',
+        effects: [
+          { type: 'atk', condition: 'attrCombos', attr: 'light', count: 2, value: 2.5, reduce: 0.2 },
+          { type: 'eggDropUp', value: 20 },
+          { type: 'expMult', value: 2 },
+          { type: 'noDrop', value: true },
+          { type: 'rarity', condition: 'allDiff', value: 0.0001 },
+          { type: 'atk', condition: 'remainingOrbs', threshold: 5, value: 2, recValue: 1.2 }
+        ]
+      }
     },
     bindImmune: true,
     evolutions: [
@@ -13225,7 +13302,8 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'attrCombos', attr: 'fire', count: 3, value: 3, recValue: 2 }
       ]
     },
-    bindImmune: true
+    bindImmune: true,
+    evolutions: [ { to: 5126, materials: [ { item: 'puzzle44', count: 5 } ] } ]
   },
   5126: {
     id: 5126,
