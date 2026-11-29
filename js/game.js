@@ -4501,11 +4501,11 @@ window.addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGame(); });
 
 // ============================================================
-// パーティー 1〜10（localStorage に保存）
+// パーティー 1〜20（localStorage に保存）
 //   teams[n] = そのパーティーの6枠（uid or null）
 //   currentTeam / partyUids は「今選んでいるパーティー」の中身
 // ============================================================
-const TEAM_COUNT = 10;
+const TEAM_COUNT = 20;
 const TEAMS_STORAGE_KEY = 'pdlike_teams_v1';
 let teams = Array.from({ length: TEAM_COUNT }, () => [null, null, null, null, null, null]);
 teams[0] = [1, 2, 3, null, null, null];   // はじめてのパーティー（BOXの1番目〜3番目 = ID1・4・7）
@@ -4547,10 +4547,16 @@ function purgeUidsFromTeams(uids) {
 function updateTeamNavLabels() {
   document.querySelectorAll('.team-nav .tn-no').forEach(el => { el.textContent = currentTeamNo + 1; });
 }
-// dir: 1=次(1→2) / -1=前(1→10)。画面が開いていればその場で描き直す
+// dir: 1=次(1→2) / -1=前(1→20)
 function switchTeam(dir) {
+  goTeam(((currentTeamNo + dir) % TEAM_COUNT + TEAM_COUNT) % TEAM_COUNT, dir);
+}
+// 番号を直接えらんで移動（dir はスライドの向き。省略すると番号の大小で決める）
+function goTeam(no, dir) {
+  if (!(no >= 0 && no < TEAM_COUNT)) return;
+  if (dir === undefined) dir = no >= currentTeamNo ? 1 : -1;
   persistTeams();
-  currentTeamNo = ((currentTeamNo + dir) % TEAM_COUNT + TEAM_COUNT) % TEAM_COUNT;
+  currentTeamNo = no;
   currentTeam = teams[currentTeamNo].slice();
   partyUids = teams[currentTeamNo].slice();
   selectedSlotIndex = 0;
@@ -4567,6 +4573,40 @@ function switchTeam(dir) {
     animate(document.getElementById('de-monster-row-wrap'));
   }
   playTapSound();
+}
+
+// 「番号で移動」ポップアップ（1〜TEAM_COUNT のボタンを出して、押した番号へ一発で移動）
+function openTeamJump(btn) {
+  const host = (btn.closest && btn.closest('.ui-screen')) || document.body;
+  host.querySelectorAll('.team-jump-sheet').forEach(el => el.remove());
+  const sheet = document.createElement('div');
+  sheet.className = 'team-jump-sheet';
+  const box = document.createElement('div');
+  box.className = 'tj-box';
+  const title = document.createElement('div');
+  title.className = 'tj-title';
+  title.textContent = 'パーティーを えらぶ';
+  const grid = document.createElement('div');
+  grid.className = 'tj-grid';
+  const close = () => sheet.remove();
+  for (let n = 0; n < TEAM_COUNT; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tj-num' + (n === currentTeamNo ? ' now' : '');
+    b.textContent = n + 1;
+    b.setAttribute('aria-label', 'パーティー' + (n + 1));
+    b.addEventListener('click', e => { e.stopPropagation(); close(); if (n !== currentTeamNo) goTeam(n); else playTapSound(); });
+    grid.appendChild(b);
+  }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn btn-sm tj-close';
+  cancel.textContent = 'とじる';
+  cancel.addEventListener('click', e => { e.stopPropagation(); close(); });
+  box.append(title, grid, cancel);
+  sheet.appendChild(box);
+  sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  host.appendChild(sheet);
 }
 
 // 左右スワイプ（少しの動きでは切り替えない: 横70px以上 かつ 縦の1.8倍以上横に動いたときだけ）
@@ -7678,8 +7718,11 @@ document.getElementById('te-reset-btn').addEventListener('click', () => {
 });
 
 // パーティー切り替え（矢印ボタン / 左右スワイプ）
-document.querySelectorAll('.team-nav .tn-btn').forEach(btn => {
+document.querySelectorAll('.team-nav .tn-btn[data-dir]').forEach(btn => {
   btn.addEventListener('click', () => switchTeam(parseInt(btn.dataset.dir, 10)));
+});
+document.querySelectorAll('.team-nav .tn-jump').forEach(btn => {
+  btn.addEventListener('click', () => openTeamJump(btn));
 });
 attachTeamSwipe(document.getElementById('te-party-area'), t => teSwapMode && t.closest && t.closest('.te-party-slot'));
 attachTeamSwipe(document.getElementById('de-team-panel'), t => t.closest && t.closest('.btn, .team-nav'));

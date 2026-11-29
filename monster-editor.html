@@ -1,377 +1,738 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2563eb">
 <title>モンスターエディター</title>
 <style>
-:root{--bg:#f4f8ff;--panel:#ffffff;--line:#c3d5f0;--text:#1e293b;--muted:#5a6b85;--accent:#2563eb;--good:#15803d;--bad:#dc2626}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(160deg,#dbeafe 0%,#f4f8ff 45%,#ffffff 100%);font-family:system-ui,"Yu Gothic",sans-serif;color:var(--text)}
-main{max-width:1240px;margin:auto;padding:28px 18px 60px}
-h1{margin:0 0 6px;font-size:1.7rem}
-.lead{color:var(--muted);margin:0 0 18px;line-height:1.6}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-.grid>*,.panel{min-width:0}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.panel{background:rgba(255,255,255,.98);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(37,99,235,.13)}
-.panel.full{grid-column:1/-1}
-h2{font-size:1.05rem;margin:0 0 14px;color:#1d4ed8}
-.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.wide{grid-column:1/-1}
-label{display:block;font-size:.82rem;color:var(--muted)}
-input,textarea,select,button{font:inherit}
-input,textarea,select{width:100%;margin-top:5px;padding:9px;border-radius:8px;border:1px solid var(--line);background:#ffffff;color:var(--text)}
-input[type=checkbox]{width:auto;margin:0 6px 0 0;vertical-align:middle}
-textarea{min-height:72px;resize:vertical}
-.soul-upgrade-editor{margin-top:12px;padding:12px;border:1px solid #bcd0ee;border-radius:10px;background:#f7faff}
-.soul-upgrade-editor summary{font-weight:800;color:#1d4ed8;cursor:pointer}
-.soul-upgrade-editor h3{margin:12px 0 5px;font-size:.9rem;color:#7c3aed}
-.soul-upgrade-editor label{margin:8px 0}
-.soul-effects-json{min-height:120px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
-.soul-copy-btn{margin:2px 0 8px}
-.effect{margin:10px 0;padding:12px;border:1px solid #bcd0ee;border-radius:10px;background:#eef4ff}
-.effect-top{display:flex;gap:8px;align-items:center}
-.effect-top select{margin:0;flex:1}
-.effect .fields{margin-top:10px}
-.rand-ev{margin-top:8px}
-.rand-opt{margin:10px 0;padding:10px;border:1px dashed #7aa2e3;border-radius:10px;background:#f7faff}
-.rand-opt .effect{background:#eef4ff}
-.rand-preview{color:#1e40af}
-.small{font-size:.78rem;color:var(--muted);margin:6px 0 0}
-button{border:0;border-radius:8px;padding:9px 13px;background:var(--accent);color:#ffffff;font-weight:800;cursor:pointer}
-button:hover{filter:brightness(1.1)}
-.remove{background:#64748b;color:#ffffff;padding:6px 9px}
-.add{background:#dbeafe;color:#1e40af;margin-top:4px}
-.sub{background:#dbeafe;color:#1e40af}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
-pre{margin:0;white-space:pre-wrap;word-break:break-word;background:#eef4ff;border:1px solid var(--line);padding:14px;border-radius:10px;min-height:220px;max-height:560px;overflow:auto;color:#1e3a8a;font-size:.82rem}
-.notice{color:#15803d;font-size:.86rem;min-height:1.3em}
-.notice.err{color:var(--bad)}
-#maxLvHint,#skCondHint,#skCutinHint{display:none!important}
-.hint{font-size:.85rem;color:var(--muted);line-height:1.6;margin:8px 0 0}
-.topbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.topbar label{flex:1;min-width:220px}
-.preview{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85rem}
-.preview th,.preview td{border:1px solid var(--line);padding:6px 8px;text-align:right}
-.preview th{background:#eef4ff;color:#1d4ed8;font-weight:600}
-.preview td:first-child,.preview th:first-child{text-align:left}
-.evo{border:1px solid #bcd0ee;border-radius:10px;padding:10px;margin:10px 0;background:#eef4ff}
-.mat{display:flex;gap:8px;align-items:end;margin-top:6px}
-.mat label{flex:1}
-.lib{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
-.lib h3{margin:0 0 8px;font-size:.9rem;color:#1d4ed8}
-.liblist{max-height:260px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#ffffff}
-.libitem{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #dbe6f5}
-.libitem:last-child{border-bottom:0}
-.libitem .info{flex:1;min-width:0}
-.libitem .nm{font-weight:700;font-size:.9rem}
-.libitem .ds{font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.libitem .sp{font-size:.76rem;color:#15803d;white-space:nowrap}
-.libitem button{padding:6px 10px}
-code{background:#eef4ff;padding:1px 5px;border-radius:4px}
-@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.fields,.fields.three{grid-template-columns:minmax(0,1fr)}.panel.full{grid-column:auto}}
-
-[hidden]{display:none!important}
-.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap;position:sticky;top:0;z-index:20;padding:8px 0;background:rgba(244,248,255,.94);backdrop-filter:blur(6px)}
-.stagebar{margin:0 0 12px}
-.stagetabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.stagetabs .stg{background:#fff;color:#1d4ed8;border:1px solid var(--line);padding:7px 13px;border-radius:9px}
-.stagetabs .stg.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.stagetabs .stgadd{background:#eff6ff;color:#1d4ed8;border:1px dashed #93c5fd;padding:7px 13px;border-radius:9px}
-.stagetabs .stgadd:disabled{opacity:.4;cursor:not-allowed}
-.stagetabs .stgdel{background:#fff1f2;color:#be123c;border:1px solid #fecdd3;padding:7px 13px;border-radius:9px;margin-left:auto}
-.sk-change{color:#2b8cff;font-weight:900}
-.tabbtn{background:#ffffff;color:#1d4ed8;border:1px solid var(--line);padding:11px 18px;border-radius:10px}
-.tabbtn.on{background:var(--accent);color:#ffffff;border-color:var(--accent)}
-.chip{display:inline-flex;align-items:center;gap:4px;margin:3px 6px 3px 0;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:#eef4ff;color:var(--text);font-size:.8rem;cursor:pointer}
-.chip input{margin:0 4px 0 0}
-.libitem.pick{cursor:pointer}
-.libitem.pick:hover{background:#eef4ff}
-.libitem.sel{background:#dbeafe}
-.libitem .cnt{font-size:.78rem;color:#b45309;white-space:nowrap}
-.tag{display:inline-block;font-size:.68rem;margin-left:6px;padding:1px 6px;border-radius:6px;background:#fef3c7;color:#92400e;font-weight:600}
-.unsaved{color:#d97706;font-size:.86rem;font-weight:700}
-.stwrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:#ffffff}
-.sttable{border-collapse:separate;border-spacing:0;width:100%;font-size:.85rem;min-width:640px}
-.sttable th{position:sticky;top:0;z-index:2;background:#eef4ff;color:#1d4ed8;font-weight:700;padding:8px 6px;white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid var(--line);text-align:right}
-.sttable th.l,.sttable td.l{text-align:left}
-.sttable th.on{color:#b45309}
-.sttable td{padding:3px 6px;border-bottom:1px solid #dbe6f5;white-space:nowrap;text-align:right}
-.sttable tr:hover td{background:#eef4ff}
-.sttable input{width:100px;margin:0;padding:6px 8px;text-align:right;-moz-appearance:textfield;appearance:textfield}
-.sttable input::-webkit-outer-spin-button,.sttable input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.sttable input.chg{border-color:#d97706;background:#fef3c7}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:baseline}
-.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
-.filters label{flex:1;min-width:130px}
-
-/* ===== スマホ表示（幅780px以下）：文字を大きく、入力欄・ボタンを押しやすく ===== */
-@media(max-width:780px){
-  main{padding:12px 10px 48px}
-  h1{font-size:1.4rem}
-  .grid{gap:12px}
-  .panel{padding:14px 12px;border-radius:12px}
-  h2{font-size:1.2rem;margin-bottom:12px}
-  .lib h3{font-size:1.05rem}
-  label{font-size:1rem}
-  input,textarea,select{font-size:16px;padding:12px 10px}
-  textarea{min-height:96px}
-  input[type=checkbox]{width:22px!important;height:22px!important;margin-right:10px}
-  button{font-size:1rem;padding:12px 14px;min-height:46px}
-  .remove{padding:10px 13px}
-  .small{font-size:.92rem}
-  .hint{font-size:.95rem}
-  .notice,.unsaved{font-size:.95rem}
-  .tabs{gap:6px}
-  .tabbtn{flex:1 1 auto;padding:13px 10px;font-size:1rem;text-align:center}
-  .stagetabs .stg,.stagetabs .stgadd,.stagetabs .stgdel{padding:11px 15px;font-size:1rem}
-  .effect{padding:10px}
-  .effect-top,.mat{flex-wrap:wrap}
-  .effect-top select{min-width:0}
-  .rand-opt{padding:8px}
-  .chip{font-size:1rem;padding:8px 13px}
-  .topbar label,.filters label{min-width:0;flex-basis:100%}
-  .topbar,.filters{gap:10px}
-  .liblist{max-height:320px}
-  .libitem{padding:11px 10px}
-  .libitem .nm{font-size:1.05rem}
-  .libitem .ds{font-size:.9rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .libitem .sp,.libitem .cnt{font-size:.9rem}
-  .libitem button{padding:11px 14px}
-  .preview{font-size:1rem}
-  .preview th,.preview td{padding:8px 8px}
-  .stwrap{max-height:70vh}
-  .sttable{font-size:1rem;min-width:560px}
-  .sttable th{padding:10px 8px}
-  .sttable input{width:96px;font-size:16px;padding:9px 8px}
-  .soul-effects-json{font-size:.9rem}
-  pre{font-size:.9rem;padding:10px}
+/* =====================================================================
+   モンスターエディター（スマホ縦持ち基準）
+   - 下部ナビ（一覧／編集／リーダー一括／ステータス）
+   - 編集は「基本・スキル・リーダー・進化・出力」に分けて、1画面を短く
+   - 入力欄 48px・文字 16px 以上（iPhone の自動ズーム防止）
+   - 選択肢の多いものはボトムシートで検索して選ぶ
+   - PC（900px〜）は左ナビ＋中央カラム
+   ===================================================================== */
+:root{
+  --bg:#f2f5fa;--surface:#ffffff;--surface2:#f5f7fb;--line:#d3dcec;--line2:#e5ebf4;
+  --text:#15213a;--muted:#5d6c85;--label:#374763;
+  --accent:#2563eb;--accent-d:#1d4ed8;--accent-soft:#e6eeff;--accent-ink:#ffffff;
+  --good:#15803d;--warn:#9a5200;--warn-soft:#fff2d9;--bad:#d42a2a;--bad-soft:#fdeaea;
+  --shadow:0 1px 2px rgba(20,40,80,.06),0 8px 24px rgba(20,40,80,.07);
+  --bar-h:56px;--nav-h:62px;--r:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --bar-top:calc(var(--bar-h) + env(safe-area-inset-top,0px));
 }
-</style></head>
-<body><main>
-<h1>モンスターエディター</h1>
-<p class="lead">モンスターの基本情報・最大レベル・ステータス・スキル・リーダースキル・進化先をここで作れます。<br>
-使い方：① <code>js/data/monsters.js</code> を読み込む → ② 編集したいモンスターを選ぶ（新規も可。既存モンスターをテンプレートにしてコピー作成もできます）→ ③ 下の「monsters.js を保存」で書き出し、元のファイルと置き換えます。</p>
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1320;--surface:#161e2e;--surface2:#1c2638;--line:#2c3a52;--line2:#233047;
+    --text:#e8eefb;--muted:#9aa9c2;--label:#c3cee3;
+    --accent:#5b93ff;--accent-d:#8db3ff;--accent-soft:#1b2f57;--accent-ink:#071430;
+    --good:#4ade80;--warn:#fbbf24;--warn-soft:#3a2d12;--bad:#ff7070;--bad-soft:#3b1d22;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body.lock{overflow:hidden}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+code{background:var(--accent-soft);color:var(--accent-d);padding:1px 6px;border-radius:6px;font-size:.9em}
+p{margin:0}
+h2,h3{margin:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 
-<nav class="tabs" role="tablist">
-  <button type="button" class="tabbtn on" data-tab="single">個別編集</button>
-  <button type="button" class="tabbtn" data-tab="leader">リーダースキル一括編集</button>
-  <button type="button" class="tabbtn" data-tab="stats">ステータス一覧</button>
-</nav>
+/* ---------- 上のバー ---------- */
+.bar{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line2);padding-top:env(safe-area-inset-top,0px)}
+.bar-in{height:var(--bar-h);display:flex;align-items:center;gap:6px;padding:0 10px;max-width:880px;margin:0 auto}
+.ibtn{flex:none;width:44px;height:44px;border-radius:12px;display:inline-grid;place-items:center;color:var(--text)}
+.ibtn:active{background:var(--surface2)}
+.bar-title{flex:1;min-width:0;padding-left:4px}
+.bar-h{font-size:17px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.savebtn{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px 0 12px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px}
+.savebtn svg.i{width:20px;height:20px}
+.savebtn .dotmark{position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#f59e0b;border:2px solid var(--surface);display:none}
+body.has-unsaved .savebtn .dotmark{display:block}
 
+/* ---------- 本文 ---------- */
+main{max-width:880px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) calc(var(--nav-h) + var(--safe-b) + 32px) max(16px,env(safe-area-inset-left))}
+
+/* ---------- 下ナビ ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:var(--surface);border-top:1px solid var(--line2)}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700;text-align:center}
+.nav .ic{display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background .15s}
+.nav button.on{color:var(--accent-d)}
+.nav button.on .ic{background:var(--accent-soft)}
+@media(pointer:coarse){body.typing .nav,body.typing .fab{display:none}}
+
+/* ---------- カード・見出し ---------- */
+.card{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card>h2,.card-h h2{font-size:16px;font-weight:800;margin:0 0 12px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.card-h h2{margin:0}
+.flabel{font-size:14px;font-weight:700;color:var(--label);margin-bottom:6px}
+.fld{display:block;font-size:14px;font-weight:700;color:var(--label);min-width:0}
+.fld-block{margin-top:14px}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.hint{font-size:13px;color:var(--muted);line-height:1.6;margin-top:8px}
+.empty{padding:14px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px;text-align:center;margin-top:10px}
+.notice{font-size:14px;color:var(--good);line-height:1.5}
+.notice.err{color:var(--bad)}
+.warnbox{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:700;line-height:1.5}
+.warnbox:empty{display:none}
+#maxLvHint,#skCondHint,#skCutinHint{display:none!important}
+
+/* ---------- 入力 ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;font:inherit;font-size:16px;font-weight:500;color:var(--text);background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;outline:none;-webkit-appearance:none;appearance:none}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--surface)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+textarea{min-height:96px;resize:vertical;line-height:1.55}
+#skDesc,#lsDesc{min-height:84px}
+textarea.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;min-height:140px}
+select{padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2364728a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 10px center}
+input.chg{border-color:#d97706!important;background:var(--warn-soft)!important}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
+.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fields.idname{grid-template-columns:104px minmax(0,1fr)}
+.fields>.wide,.wide{grid-column:1/-1}
+.fields+.fields,.fld-block+.fields,.pills+.fields{margin-top:14px}
+@media(max-width:339px){.fields,.fields.three{grid-template-columns:minmax(0,1fr)}.fields.idname{grid-template-columns:96px minmax(0,1fr)}}
+
+/* スイッチ */
+.sw{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:14px;min-height:50px;padding:6px 0;cursor:pointer;position:relative;font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
+.sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.sw .track{flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:background .15s}
+.sw .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
+.sw input:checked+.track{background:var(--accent)}
+.sw input:checked+.track::after{transform:translateX(20px)}
+.sw input:focus-visible+.track{outline:3px solid var(--accent);outline-offset:2px}
+.sw .sw-text{min-width:0}
+.fields>.sw{border-top:1px solid var(--line2)}
+.fields>.sw:first-child{border-top:0}
+
+/* えらぶボタン（ピル） */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0;margin:0 -16px;padding-inline:16px;-webkit-overflow-scrolling:touch}
+.pills.scroll::-webkit-scrollbar{display:none}
+.pill{position:relative;display:inline-flex;margin:0;cursor:pointer;flex:none}
+.pill>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pill>span,button.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font-weight:700;font-size:15px;line-height:1.2;white-space:nowrap}
+.pill>input:checked+span,button.pill.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pill>input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.pill .dot,.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.pill>input:checked+span .dot,button.pill.on .dot{box-shadow:0 0 0 2px var(--accent-ink)}
+.pills.small .pill>span,.pills.small button.pill,button.pill.sm{min-height:36px;padding:0 12px;font-size:14px}
+button.pill.add-pill{border-style:dashed;color:var(--accent-d);background:transparent}
+.pills.g4,.pills.g3{display:grid;gap:8px}
+.pills.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pills.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pills.g4 .pill,.pills.g3 .pill{display:flex}
+.pills.g4 .pill>span,.pills.g3 .pill>span{width:100%;justify-content:center;padding:0 4px;font-size:14px;min-height:46px}
+@media(max-width:359px){.pills.g4{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pills.fill .pill{flex:1 1 0}
+.pills.fill .pill>span{width:100%;justify-content:center;white-space:normal;text-align:center}
+
+/* ボタン */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 18px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px}
+.btn:active,.sub:active,.add:active,.remove:active,.savebtn:active{transform:scale(.98)}
+.sub{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border-radius:12px;background:var(--accent-soft);color:var(--accent-d);font-weight:800;font-size:15px;text-align:center}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;margin-top:12px;border:1.5px dashed var(--accent);border-radius:12px;color:var(--accent-d);font-weight:800;font-size:15px}
+.remove{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border-radius:12px;background:var(--bad-soft);color:var(--bad);font-weight:800;font-size:15px}
+.sm{min-height:38px!important;padding:0 12px!important;font-size:13.5px!important;border-radius:10px!important}
+.link{color:var(--accent-d);font-weight:800;font-size:14px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btnrow>.wide{grid-column:1/-1}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lrow .flabel{margin:0}
+
+/* ---------- 検索・ツールバー ---------- */
+.tools{padding:10px 0 8px;margin:0 0 6px}
+.tools.sticky{position:sticky;top:var(--bar-top);z-index:20;background:var(--bg);margin-top:-12px;padding-top:12px}
+.search{position:relative}
+.search svg.i{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.search input{margin:0!important;padding-left:42px!important;border-radius:14px!important;background:var(--surface)!important}
+.chips-row{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips-row::-webkit-scrollbar{display:none}
+.toolrow{display:flex;gap:8px;align-items:end;margin-top:10px}
+.toolrow .fld{flex:1}
+.toolrow select{margin-top:4px;min-height:44px}
+.toolrow .sub{min-height:44px;flex:none}
+.filterpanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding:12px;background:var(--surface);border:1px solid var(--line2);border-radius:12px}
+.filterpanel select{min-height:44px}
+@media(max-width:420px){.filterpanel{grid-template-columns:1fr 1fr}}
+.statusline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px;min-height:28px}
+.statusline .notice{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+.statusline .notice.err{color:var(--bad)}
+.countline{font-size:13px;color:var(--muted);margin:0 2px 8px;display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px}
+.banner{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:var(--accent-soft);color:var(--text);margin:0 0 12px;border:1.5px solid var(--accent)}
+.banner b{color:var(--accent-d)}
+.banner .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+/* ---------- モンスター一覧 ---------- */
+.monlist,.stlist{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mcard{position:relative;min-width:0;display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 12px 10px 16px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:inset 5px 0 0 var(--c,#94a3b8);content-visibility:auto;contain-intrinsic-size:auto 78px;overflow:hidden}
+.mcard:active{background:var(--surface2)}
+.mthumb{flex:none;width:58px;height:58px;display:grid;place-items:center;background:none;border:0;border-radius:0;box-shadow:none}
+.mthumb img{display:block;width:100%;height:100%;object-fit:contain;background:none;border:0;border-radius:0;box-shadow:none;opacity:0;transition:opacity .15s}
+.mthumb.ok img{opacity:1}
+.mcard.cur{border-color:var(--accent);background:var(--accent-soft)}
+.minfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.m1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.mid{font-size:12px;font-weight:800;color:var(--muted);flex:none}
+.mnm{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m2{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--text);flex-wrap:wrap}
+.m2 .sep{color:var(--muted)}
+.m2 .rar{margin-left:auto;font-weight:800;color:#b7791f}
+.m3{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.curtag{position:absolute;top:8px;right:10px;font-size:11px;font-weight:800;color:var(--accent-d)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(var(--nav-h) + var(--safe-b) + 16px);z-index:35;display:inline-flex;align-items:center;gap:6px;height:54px;padding:0 20px 0 16px;border-radius:27px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;box-shadow:0 6px 20px rgba(37,99,235,.4)}
+.fab:active{transform:scale(.97)}
+
+/* ---------- 編集のタブ ---------- */
+.subtabs{position:sticky;top:var(--bar-top);z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:6px;overflow-x:auto;padding:12px 0 10px;margin:-12px 0 4px;background:var(--bg);scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs button{position:relative;min-height:44px;padding:0 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line2);color:var(--muted);font-weight:800;font-size:14px;text-align:center;white-space:nowrap}
+.subtabs button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.badge{position:absolute;top:-7px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#f59e0b;color:#1f1300;font-size:11px;font-weight:800;line-height:20px;text-align:center}
+.badge:empty{display:none}
+
+/* 基本 */
+.imgrow{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.thumb{flex:none}
+.thumb[hidden]{display:none}
+.thumb img{display:block;width:auto;height:auto;max-width:88px;max-height:88px;border:0;background:none;border-radius:0}
+.imgtxt{font-size:13px;color:var(--muted);line-height:1.6;min-width:0;overflow-wrap:anywhere}
+.imgtxt .sub{margin-top:6px}
+.stgrid{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+.stgrid b{font-size:13px;color:var(--muted);text-align:center}
+.stgrid .rl{font-size:13px;font-weight:800;color:var(--muted)}
+.stgrid input{margin:0!important;padding:10px 6px!important;text-align:center}
+.preview{width:100%;border-collapse:separate;border-spacing:0;margin-top:14px;font-size:14px;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.preview th,.preview td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line2)}
+.preview tr:last-child td{border-bottom:0}
+.preview th{background:var(--surface2);color:var(--muted);font-weight:700;font-size:12px}
+.preview td:first-child,.preview th:first-child{text-align:left}
+
+/* スキル */
+.stagebar{margin-bottom:14px}
+.stagetabs{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 4px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stagetabs::-webkit-scrollbar{display:none}
+.stagedel{margin-top:8px}
+.descprev{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px dashed var(--line);color:var(--text);font-size:14px;line-height:1.6;word-break:break-word}
+.descprev:empty{display:none}
+.sk-change{color:#2b8cff;font-weight:900}
+details.fold{margin-top:14px;border:1.5px solid var(--line2);border-radius:12px;background:var(--surface2)}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:8px 14px;cursor:pointer;font-weight:800;font-size:15px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"";flex:none;width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+details.fold .sumval{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+details.fold>.fold-in{padding:4px 14px 14px}
+.soul-upgrade-editor h3{margin:16px 0 4px;font-size:14px;color:var(--accent-d)}
+.soul-upgrade-editor .btnrow .sub{width:100%}
+.soul-effects-json{min-height:120px}
+
+/* 効果カード */
+.effect{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);margin-top:12px;overflow:hidden}
+.effect.subfx{background:var(--surface);border-style:solid;padding:12px;margin-top:10px}
+.eff-head{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;min-height:60px;text-align:left}
+.eff-head:active{background:var(--surface2)}
+.eff-no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);display:grid;place-items:center;font-size:13px;font-weight:800}
+.eff-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.eff-name{font-weight:800;font-size:15px;line-height:1.4}
+.eff-sum{font-size:13px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eff-sum:empty{display:none}
+.chev{flex:none;width:22px;height:22px;color:var(--muted);transition:transform .15s}
+.effect.open>.eff-head .chev{transform:rotate(180deg)}
+.eff-body{display:none;padding:2px 14px 14px;border-top:1px solid var(--line2)}
+.effect.open>.eff-body{display:block;padding-top:14px}
+.kindrow{margin-bottom:14px}
+.delrow{display:flex;justify-content:flex-end;margin-top:16px}
+.kindbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface2);font-weight:700;font-size:15px;text-align:left;line-height:1.35}
+.kindbtn .kb-l{flex:1;min-width:0}
+.delbtn{min-width:132px}
+.rand-opt{margin-top:12px;padding:12px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface2)}
+.rand-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rand-head b{font-size:15px}
+.rand-preview{margin-top:10px;color:var(--accent-d);font-size:13px}
+.sub-top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.sub-top .kindbtn{flex:1;min-width:0}
+.rand-ev>.add:last-child{margin-top:12px}
+.evo{padding:0}
+.evo-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.evo-head b{flex:1;font-size:15px}
+.evo-body{padding:14px}
+.evo-name{margin-top:6px;min-height:20px;color:var(--accent-d);font-weight:700;font-size:14px}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) 84px 46px;gap:8px;align-items:end;margin-top:10px}
+.mat .ibtn{background:var(--bad-soft);color:var(--bad);height:48px;width:46px;font-size:22px;font-weight:700}
+.item-name{font-size:12px;color:var(--accent-d);min-height:16px;margin-top:3px;font-weight:700}
+
+/* 出力 */
+.outcard .hint{margin-top:10px}
+details.fold pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55;color:var(--text);max-height:420px;overflow:auto;padding:4px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* ---------- ライブラリ・選択リスト ---------- */
+.libitem{min-width:0;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;min-height:64px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 80px}
+.libitem:active{background:var(--surface2)}
+.libitem.sel{border-color:var(--accent);background:var(--accent-soft)}
+.libitem .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.libitem .nm{font-weight:800;font-size:15px;line-height:1.35}
+.libitem .ds{font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.libitem .from{font-size:12px;color:var(--accent-d);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libitem .sp,.libitem .cnt{flex:none;font-size:13px;font-weight:800;color:#b45309;white-space:nowrap}
+.libitem .go{flex:none;padding:8px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent-d);font-weight:800;font-size:13px}
+.tag{display:inline-block;font-size:11px;margin-left:6px;padding:1px 7px;border-radius:6px;background:var(--warn-soft);color:var(--warn);font-weight:800;vertical-align:middle}
+.kgrp{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin:16px 2px 6px}
+.kgrp:first-child{margin-top:4px}
+.kopt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 14px;margin-bottom:8px;background:var(--surface);border:1px solid var(--line2);border-radius:12px;font-weight:600;font-size:15px;line-height:1.4;text-align:left}
+.kopt:active{background:var(--surface2)}
+.kopt.cur{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-d);font-weight:800}
+.kopt .ck{flex:none;font-weight:900}
+
+/* ---------- ボトムシート ---------- */
+.sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:rgba(8,16,34,.5)}
+.sheet-panel{position:relative;display:flex;flex-direction:column;width:100%;max-width:680px;max-height:90vh;max-height:90dvh;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:sheetUp .22s ease-out;padding-bottom:var(--safe-b)}
+.sheet-grab{flex:none;width:42px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 0}
+.sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 18px}
+.sheet-head h3{font-size:17px;font-weight:800}
+.sheet-search{flex:none;padding:6px 16px 8px}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px 20px}
+.bigopt{display:flex;align-items:center;gap:14px;width:100%;padding:16px;margin-bottom:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;text-align:left}
+.bigopt:active{background:var(--surface2)}
+.bigopt .bi{flex:none;width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent-d);display:grid;place-items:center}
+.bigopt b{display:block;font-size:16px}
+.bigopt span.t{display:block;font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+.filebtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin-top:10px;background:var(--surface);border:1.5px dashed var(--accent);border-radius:14px;cursor:pointer;font-weight:800;color:var(--accent-d)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.howto{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.howto li{counter-increment:s;display:flex;gap:10px;font-size:14px;line-height:1.55;color:var(--text)}
+.howto li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+@keyframes sheetUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+
+/* 全画面（リーダー一括編集） */
+.fullsheet{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:var(--bg);animation:sheetUp .2s ease-out}
+.fullsheet .bar{position:relative}
+.fs-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fs-in{max-width:880px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+.fs-foot{flex:none;background:var(--surface);border-top:1px solid var(--line2);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + var(--safe-b)) max(16px,env(safe-area-inset-left))}
+.fs-foot .fs-in{padding:0}
+.chip{display:inline-flex;align-items:center;margin:0 8px 8px 0;cursor:pointer;position:relative}
+.chip input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font-size:14px;font-weight:700}
+.chip input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-d)}
+.chip input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- ステータス一覧（カード） ---------- */
+.stcard{padding:12px 14px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;content-visibility:auto;contain-intrinsic-size:auto 128px}
+.stcard.changed{border-color:#d97706}
+.st-top{display:flex;align-items:center;gap:8px;min-height:30px}
+.st-id{font-size:12px;font-weight:800;color:var(--muted)}
+.st-name{flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-meta{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.st-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st-inputs input{text-align:center;padding:10px 6px!important}
+.st-inputs .fld{text-align:center}
+.unsaved{color:#d97706;font-size:13px;font-weight:800}
+
+/* ---------- トースト ---------- */
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 84px);transform:translate(-50%,16px);max-width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:#1c2536;color:#fff;border:1px solid rgba(255,255,255,.14);font-size:14px;font-weight:700;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#a82020}
+
+/* ---------- PC（広い画面）：左ナビ ---------- */
+@media(min-width:900px){
+  .app{padding-left:92px}
+  .nav{top:0;right:auto;bottom:0;width:92px;height:auto;grid-template-columns:1fr;grid-auto-rows:84px;align-content:start;padding:14px 0 0;border-top:0;border-right:1px solid var(--line2)}
+  .nav .ic{width:52px;height:34px}
+  .nav button{font-size:12px}
+  main{padding-bottom:60px}
+  .monlist,.stlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fab{bottom:28px;right:32px}
+  .toast{bottom:32px}
+  .sheet{align-items:center}
+  .sheet-panel{border-radius:22px;max-height:80vh}
+  .sheet-grab{display:none}
+  .sheet-head{padding-top:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<header class="bar">
+  <div class="bar-in">
+    <button class="ibtn" id="barBack" type="button" aria-label="一覧へ戻る" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="bar-title"><div class="bar-h" id="barTitle">モンスター</div><div class="bar-s" id="barSub"></div></div>
+    <button class="savebtn" id="topSave" type="button" aria-label="monsters.js を保存"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg>保存<i class="dotmark"></i></button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= 個別編集 ================= -->
 <div id="tabSingle">
-<div class="grid">
 
-<section class="panel full">
-  <h2>データの読み込み・選択</h2>
-  <div class="topbar">
-    <label>monsters.js を読み込む<input id="fileMonsters" type="file" accept=".js,text/javascript"></label>
-    <label>items.js を読み込む<input id="fileItems" type="file" accept=".js,text/javascript"></label>
-    <label>編集するモンスター<select id="monSelect"></select></label>
-  </div>
-  <p class="notice" id="loadNotice"></p>
-  <div class="lib">
-    <h3>既存モンスターをテンプレートにして新規作成</h3>
-    <input id="tplSearch" placeholder="ID・名前・属性・タイプ・スキル名で絞り込み">
-    <label style="margin-top:8px"><input type="checkbox" id="tplEvo">進化先・進化素材もコピーする（通常はオフ）</label>
-    <div id="tplList" class="liblist"></div>
-  </div>
-</section>
+  <!-- ---- 一覧 ---- -->
+  <section id="viewList">
+    <div class="tools sticky">
+      <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="tplSearch" type="search" placeholder="ID・名前・タイプ・スキル名で検索" autocomplete="off" enterkeyhint="search"></div>
+      <div class="chips-row" id="listAttrChips"></div>
+    </div>
+    <div class="banner" id="tplBanner" hidden>
+      <div><b>コピー元のモンスターを選んでください</b><div class="small">選んだモンスターをコピーして、新しいIDで作ります。</div></div>
+      <label class="sw"><input type="checkbox" id="tplEvo"><span class="track"></span><span class="sw-text">進化先・進化素材もコピーする</span></label>
+      <div class="row"><span></span><button class="sub sm" type="button" id="tplCancel">やめる</button></div>
+    </div>
+    <div class="statusline"><span class="notice" id="loadNotice"></span><button class="link" type="button" data-open="shData">データ読み込み</button></div>
+    <div class="countline"><span id="listCount"></span></div>
+    <div id="tplList" class="monlist"></div>
+    <button class="fab" id="fabNew" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新規</button>
+  </section>
 
-<section class="panel">
-  <h2>基本情報</h2>
-  <div class="fields">
-    <label>モンスターID<input id="monId" type="number" min="1" value="100"></label>
-    <label>名前<input id="monName" value="新モンスター"></label>
-    <label>レアリティ（★の数）<input id="monRarity" type="number" min="1" max="10" value="3"></label>
-    <label>属性<select id="monAttr"></select></label>
-    <label>副属性（なし＝空欄）<select id="monSub"></select></label>
-    <label>タイプ<input id="monType" list="typeList" value="バランス"><datalist id="typeList"></datalist></label>
-    <div class="hint" id="imgHint" style="margin:0"></div>
-    <label>最大レベル<input id="monMaxLevel" type="number" min="1" max="99" placeholder="自動"></label>
-    <label>経験値<input id="monBaseExp" type="number" min="0" value="100"></label>
-  </div>
-  <p class="hint" id="maxLvHint"></p>
-</section>
+  <!-- ---- 編集 ---- -->
+  <section id="viewEdit" hidden>
+    <div class="subtabs" id="subtabs" role="tablist">
+      <button type="button" data-sec="basic" class="on">基本</button>
+      <button type="button" data-sec="skill">スキル<span class="badge" id="bdSkill"></span></button>
+      <button type="button" data-sec="leader">リーダー<span class="badge" id="bdLeader"></span></button>
+      <button type="button" data-sec="evo">進化<span class="badge" id="bdEvo"></span></button>
+      <button type="button" data-sec="out">出力</button>
+    </div>
 
-<section class="panel">
-  <h2>ステータス</h2>
-  <div class="fields three">
-    <label>HP（Lv1）<input id="hpMin" type="number" min="0" value="500"></label>
-    <label>攻撃（Lv1）<input id="atkMin" type="number" min="0" value="200"></label>
-    <label>回復（Lv1）<input id="recMin" type="number" min="0" value="50"></label>
-    <label>HP（最大Lv）<input id="hpMax" type="number" min="0" value="1500"></label>
-    <label>攻撃（最大Lv）<input id="atkMax" type="number" min="0" value="600"></label>
-    <label>回復（最大Lv）<input id="recMax" type="number" min="0" value="150"></label>
-  </div>
-  <table class="preview" id="statPreview"></table>
-</section>
+    <!-- 基本 -->
+    <div data-secbody="basic">
+      <section class="card">
+        <h2>基本情報</h2>
+        <div class="imgrow"><div class="thumb" id="imgThumb"></div><div class="imgtxt" id="imgHint"></div></div>
+        <div class="fields idname">
+          <label class="fld">ID<input id="monId" type="number" inputmode="numeric" min="1" value="100"></label>
+          <label class="fld">名前<input id="monName" value="新モンスター" autocomplete="off"></label>
+        </div>
+        <div class="fld-block">
+          <div class="flabel">属性</div>
+          <select id="monAttr" class="vh" tabindex="-1" aria-hidden="true"></select>
+          <div class="pills" data-pills="monAttr"></div>
+        </div>
+        <div class="fld-block">
+          <div class="flabel">副属性</div>
+          <select id="monSub" class="vh" tabindex="-1" aria-hidden="true"></select>
+          <div class="pills g4" data-pills="monSub"></div>
+        </div>
+        <div class="fld-block">
+          <label class="fld">タイプ<input id="monType" list="typeList" value="バランス" autocomplete="off"></label>
+          <datalist id="typeList"></datalist>
+          <div class="pills small" id="typePills" style="margin-top:10px"></div>
+        </div>
+        <div class="fields three" style="margin-top:14px">
+          <label class="fld">レア度（★）<input id="monRarity" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
+          <label class="fld">最大Lv<input id="monMaxLevel" type="number" inputmode="numeric" min="1" max="99" placeholder="自動"></label>
+          <label class="fld">経験値<input id="monBaseExp" type="number" inputmode="numeric" min="0" value="100"></label>
+        </div>
+        <p class="hint" id="maxLvHint"></p>
+      </section>
 
-<section class="panel">
-  <h2>アクティブスキル</h2>
-  <div class="stagebar">
-    <div id="stageTabs" class="stagetabs"></div>
-  </div>
-  <div class="fields">
-    <label class="wide"><span id="skNameLbl">スキル名</span><input id="skName" value="スキル名"></label>
-    <label class="wide"><span id="skSpLbl">必要スキルポイント（SP）</span><input id="skSp" type="number" min="1" max="10" step="1" value="1"></label>
-    <label class="wide">説明（ゲーム内表示用）<textarea id="skDesc"></textarea></label>
-    <div class="wide small" id="skDescPrev" style="margin:-4px 0 0"></div>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skCutin" type="checkbox" style="width:auto"> カットインのオリジナル音声を使う</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skYume" type="checkbox" style="width:auto"> 🎀 ゆめかわふわカットインにする</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skLace" type="checkbox" style="width:auto"> 🖼️ レース額縁カットインにする</label>
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="skManga" type="checkbox" style="width:auto"> 📖 漫画コマ割りカットインにする</label>
-    <p class="small wide" id="skCutinHint" style="margin:0"></p>
-    <div class="wide" id="skBaseOnly"><div class="fields">
-    <label class="wide">発動条件
-      <select id="skCondType">
-        <option value="">なし</option>
-        <option value="orbCount">盤面に○ドロップがX個以上ある場合、使用可能</option>
-        <option value="hpBelow">HP X%以下で使用可能</option>
-        <option value="battleBefore">バトル X以前で使用可能</option>
-        <option value="battleAfter">バトル X以降で使用可能</option>
-        <option value="orbBoost">○ドロップの目覚め中使用可能</option>
-      </select>
-    </label>
-    <label id="skCondAttrWrap">条件のドロップ
-      <select id="skCondAttr">
-        <option value="fire">火</option><option value="water">水</option><option value="wood">木</option>
-        <option value="light">光</option><option value="dark">闇</option><option value="heal">回復</option>
-        <option value="poison">毒</option><option value="ojama">お邪魔</option>
-      </select>
-    </label>
-    <label id="skCondValWrap"><span id="skCondValLabel">X</span><input id="skCondVal" type="number" min="1" step="1" value="5"></label>
-    <p class="small wide" id="skCondHint" style="margin:0"></p>
-    </div></div>
-  </div>
-  <div id="activeEffects"></div>
-  <p class="small" id="skDup" style="color:#b45309"></p>
-  <div class="actions"><button class="add" data-add="active">＋ アクティブ効果を追加</button><button class="sub" id="autoSkDesc" type="button">効果から説明文を自動生成</button><button class="sub" id="fixChangeLines" type="button">全スキルの「スキルXに変化。」を整える</button></div>
-  <div class="lib">
-    <h3>登録済みスキルから選んで使い回す</h3>
-    <input id="skLibSearch" placeholder="スキル名・説明で絞り込み">
-    <div id="skLibList" class="liblist"></div>
-  </div>
-</section>
+      <section class="card">
+        <h2>ステータス</h2>
+        <div class="stgrid">
+          <span></span><b>HP</b><b>攻撃</b><b>回復</b>
+          <span class="rl">Lv1</span>
+          <input id="hpMin" type="number" inputmode="numeric" min="0" value="500" aria-label="HP（Lv1）">
+          <input id="atkMin" type="number" inputmode="numeric" min="0" value="200" aria-label="攻撃（Lv1）">
+          <input id="recMin" type="number" inputmode="numeric" min="0" value="50" aria-label="回復（Lv1）">
+          <span class="rl">最大Lv</span>
+          <input id="hpMax" type="number" inputmode="numeric" min="0" value="1500" aria-label="HP（最大Lv）">
+          <input id="atkMax" type="number" inputmode="numeric" min="0" value="600" aria-label="攻撃（最大Lv）">
+          <input id="recMax" type="number" inputmode="numeric" min="0" value="150" aria-label="回復（最大Lv）">
+        </div>
+        <table class="preview" id="statPreview"></table>
+      </section>
 
-<section class="panel">
-  <h2>リーダースキル</h2>
-  <div class="fields">
-    <label class="wide">リーダースキル名<input id="lsName" value="リーダースキル名"></label>
-    <label class="wide">説明（ゲーム内表示用）<textarea id="lsDesc"></textarea></label>
-  </div>
-  <div id="leaderEffects"></div>
-  <div class="actions"><button class="add" data-add="leader">＋ リーダー効果を追加</button><button class="sub" id="autoLsDesc" type="button">効果から説明文を自動生成</button></div>
-    <details class="soul-upgrade-editor">
-      <summary>ソウル強化後のリーダースキル</summary>
-      <h3>ジュエル2個（S）</h3>
-      <label class="wide">説明<textarea id="lsSoul2Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
-      <label class="wide">効果JSON<textarea id="lsSoul2Effects" class="soul-effects-json"></textarea></label>
-      <button type="button" class="sub soul-copy-btn" data-copy-soul="2">通常のリーダー効果をコピー</button>
-      <button type="button" class="sub soul-copy-btn" data-auto-soul="2">効果から説明文を自動生成</button>
-      <h3>ジュエル5個（最大強化）</h3>
-      <label class="wide">説明<textarea id="lsSoul5Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
-      <label class="wide">効果JSON<textarea id="lsSoul5Effects" class="soul-effects-json"></textarea></label>
-      <button type="button" class="sub soul-copy-btn" data-copy-soul="5">通常のリーダー効果をコピー</button>
-      <button type="button" class="sub soul-copy-btn" data-copy-soul="from2">ジュエル2個の効果・説明をそのまま使う</button>
-      <button type="button" class="sub soul-copy-btn" data-auto-soul="5">効果から説明文を自動生成</button>
-      <p class="small" id="lsSoulConfigError" style="color:#b45309"></p>
-    </details>
-  <p class="small" id="lsDup" style="color:#b45309"></p>
-  <div class="lib">
-    <h3>登録済みのリーダースキルから選ぶ</h3>
-    <input id="lsLibSearch" placeholder="リーダースキル名・説明・モンスター名で絞り込み">
-    <div id="lsLibList" class="liblist"></div>
-  </div>
-</section>
+      <section class="card">
+        <h2>隠し効果</h2>
+        <label class="sw"><input id="monBindImmune" type="checkbox"><span class="track"></span><span class="sw-text">🛡️ バインド無効</span></label>
+      </section>
+    </div>
 
-<section class="panel">
-  <h2>隠し効果</h2>
-  <div class="fields">
-    <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input id="monBindImmune" type="checkbox" style="width:auto"> 🛡️ バインド無効</label>
-  </div>
-</section>
+    <!-- スキル -->
+    <div data-secbody="skill" hidden>
+      <section class="card">
+        <div class="card-h"><h2>アクティブスキル</h2><button class="sub sm" type="button" id="openSkLib">登録済みから選ぶ</button></div>
+        <div class="stagebar">
+          <div id="stageTabs" class="stagetabs"></div>
+          <button class="remove sm stagedel" type="button" id="stageDel" data-stage-del="1" hidden></button>
+        </div>
+        <div class="fields" style="grid-template-columns:minmax(0,1fr) 112px">
+          <label class="fld"><span id="skNameLbl">スキル名</span><input id="skName" value="スキル名" autocomplete="off"></label>
+          <label class="fld"><span id="skSpLbl">必要SP</span><input id="skSp" type="number" inputmode="numeric" min="1" max="10" step="1" value="1"></label>
+        </div>
+      </section>
 
-<section class="panel full">
-  <h2>進化先</h2>
-  <div id="evoList"></div>
-  <button class="add" id="addEvo" type="button">＋ 進化先を追加</button>
-  <datalist id="itemList"></datalist>
-</section>
+      <section class="card">
+        <div class="card-h"><h2>スキルの効果</h2></div>
+        <div id="activeEffects"></div>
+        <button class="add" data-add="active" type="button">＋ 効果を追加</button>
+        <p class="warnbox" id="skDup"></p>
+        <button class="sub" id="fixChangeLines" type="button" style="width:100%;margin-top:12px" hidden>全スキルの「スキルXに変化。」を整える</button>
+      </section>
 
-<section class="panel full">
-  <h2>書き出し</h2>
-  <div class="actions">
-    <button id="saveAll" type="button">monsters.js を保存（全モンスター）</button>
-    <button id="copyOne" class="sub" type="button">このモンスターのコードをコピー</button>
-    <button id="dupMon" class="sub" type="button">このモンスターを複製して新規作成</button>
-    <button id="deleteMon" class="remove" type="button">このモンスターを一覧から削除</button>
-    <span class="notice" id="notice"></span>
-  </div>
-  <pre id="output"></pre>
-</section>
+      <section class="card">
+        <div class="fld-block" style="margin-top:0">
+          <div class="lrow"><label class="flabel" for="skDesc">説明（ゲーム内表示用）</label><button class="sub sm" id="autoSkDesc" type="button">✨ 効果から自動生成</button></div>
+          <textarea id="skDesc" style="margin-top:0"></textarea>
+          <div class="descprev" id="skDescPrev"></div>
+        </div>
+        <details class="fold" id="cutinFold">
+          <summary>カットイン・音声<span class="sumval" id="cutinSum">なし</span></summary>
+          <div class="fold-in">
+            <label class="sw"><input id="skCutin" type="checkbox"><span class="track"></span><span class="sw-text">カットインのオリジナル音声を使う</span></label>
+            <label class="sw"><input id="skYume" type="checkbox"><span class="track"></span><span class="sw-text">🎀 ゆめかわふわカットインにする</span></label>
+            <label class="sw"><input id="skLace" type="checkbox"><span class="track"></span><span class="sw-text">🖼️ レース額縁カットインにする</span></label>
+            <label class="sw"><input id="skManga" type="checkbox"><span class="track"></span><span class="sw-text">📖 漫画コマ割りカットインにする</span></label>
+            <p class="small" id="skCutinHint"></p>
+          </div>
+        </details>
+        <details class="fold" id="skBaseOnly">
+          <summary>発動条件<span class="sumval" id="condSum">なし</span></summary>
+          <div class="fold-in"><div class="fields">
+            <label class="fld wide">条件
+              <select id="skCondType">
+                <option value="">なし</option>
+                <option value="orbCount">盤面に○ドロップがX個以上ある場合、使用可能</option>
+                <option value="hpBelow">HP X%以下で使用可能</option>
+                <option value="battleBefore">バトル X以前で使用可能</option>
+                <option value="battleAfter">バトル X以降で使用可能</option>
+                <option value="orbBoost">○ドロップの目覚め中使用可能</option>
+              </select>
+            </label>
+            <label class="fld" id="skCondAttrWrap">条件のドロップ
+              <select id="skCondAttr">
+                <option value="fire">火</option><option value="water">水</option><option value="wood">木</option>
+                <option value="light">光</option><option value="dark">闇</option><option value="heal">回復</option>
+                <option value="poison">毒</option><option value="ojama">お邪魔</option>
+              </select>
+            </label>
+            <label class="fld" id="skCondValWrap"><span id="skCondValLabel">X</span><input id="skCondVal" type="number" inputmode="numeric" min="1" step="1" value="5"></label>
+            <p class="small wide" id="skCondHint"></p>
+          </div></div>
+        </details>
+      </section>
+    </div>
 
+    <!-- リーダー -->
+    <div data-secbody="leader" hidden>
+      <section class="card">
+        <div class="card-h"><h2>リーダースキル</h2><button class="sub sm" type="button" id="openLsLib">登録済みから選ぶ</button></div>
+        <label class="fld">名前<input id="lsName" value="リーダースキル名" autocomplete="off"></label>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>リーダーの効果</h2></div>
+        <div id="leaderEffects"></div>
+        <button class="add" data-add="leader" type="button">＋ 効果を追加</button>
+        <p class="warnbox" id="lsDup"></p>
+      </section>
+      <section class="card">
+        <div class="fld-block" style="margin-top:0">
+          <div class="lrow"><label class="flabel" for="lsDesc">説明（ゲーム内表示用）</label><button class="sub sm" id="autoLsDesc" type="button">✨ 効果から自動生成</button></div>
+          <textarea id="lsDesc" style="margin-top:0"></textarea>
+        </div>
+      </section>
+      <section class="card">
+        <details class="fold soul-upgrade-editor" style="margin-top:0">
+          <summary>ソウル強化後のリーダースキル</summary>
+          <div class="fold-in">
+            <h3>ジュエル2個（S）</h3>
+            <label class="fld">説明<textarea id="lsSoul2Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
+            <label class="fld" style="margin-top:12px">効果JSON<textarea id="lsSoul2Effects" class="soul-effects-json mono"></textarea></label>
+            <div class="btnrow">
+              <button type="button" class="sub soul-copy-btn" data-copy-soul="2">通常のリーダー効果をコピー</button>
+              <button type="button" class="sub soul-copy-btn" data-auto-soul="2">効果から説明文を自動生成</button>
+            </div>
+            <h3>ジュエル5個（最大強化）</h3>
+            <label class="fld">説明<textarea id="lsSoul5Desc" placeholder="空欄なら、効果JSONから説明文を自動生成して保存します"></textarea></label>
+            <label class="fld" style="margin-top:12px">効果JSON<textarea id="lsSoul5Effects" class="soul-effects-json mono"></textarea></label>
+            <div class="btnrow">
+              <button type="button" class="sub soul-copy-btn" data-copy-soul="5">通常のリーダー効果をコピー</button>
+              <button type="button" class="sub soul-copy-btn" data-auto-soul="5">効果から説明文を自動生成</button>
+              <button type="button" class="sub soul-copy-btn wide" data-copy-soul="from2">ジュエル2個の効果・説明をそのまま使う</button>
+            </div>
+            <p class="warnbox" id="lsSoulConfigError"></p>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- 進化 -->
+    <div data-secbody="evo" hidden>
+      <section class="card">
+        <div class="card-h"><h2>進化先</h2></div>
+        <div id="evoList"></div>
+        <button class="add" id="addEvo" type="button">＋ 進化先を追加</button>
+        <datalist id="itemList"></datalist>
+      </section>
+    </div>
+
+    <!-- 出力 -->
+    <div data-secbody="out" hidden>
+      <section class="card outcard">
+        <h2>書き出し</h2>
+        <button class="btn" id="saveAll" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg>monsters.js を保存（全モンスター）</button>
+        <p class="hint">保存した monsters.js を <code>js/data/monsters.js</code> と置き換えてください。<span class="unsaved bulkState"></span></p>
+        <div class="btnrow">
+          <button id="copyOne" class="sub" type="button">このモンスターのコードをコピー</button>
+          <button id="dupMon" class="sub" type="button">複製して新規作成</button>
+          <button id="deleteMon" class="remove wide" type="button">このモンスターを一覧から削除</button>
+        </div>
+        <details class="fold">
+          <summary>コードを見る</summary>
+          <div class="fold-in"><pre id="output"></pre></div>
+        </details>
+      </section>
+    </div>
+  </section>
 </div>
-</div>
 
-<!-- ===== リーダースキル一括編集 ===== -->
+<!-- ================= リーダースキル一括編集 ================= -->
 <div id="tabLeader" hidden>
-<div class="grid">
-  <section class="panel">
-    <h2>① リーダースキルを選ぶ</h2>
-    <p class="notice" id="blInfo"></p>
-    <input id="blSearch" placeholder="スキル名・説明・モンスター名で絞り込み">
-    <div id="blList" class="liblist" style="max-height:600px"></div>
-  </section>
-  <section class="panel">
-    <h2>② 内容を変えて、まとめて適用</h2>
-    <p class="hint" id="blEmpty" style="margin:0">左の一覧からリーダースキルを選んでください。</p>
-    <div id="blForm" hidden>
-      <div class="fields">
-        <label class="wide">リーダースキル名<input id="blName"></label>
-        <label class="wide">説明（ゲーム内表示用）<textarea id="blDesc"></textarea></label>
-      </div>
-      <label style="margin-top:8px"><input type="checkbox" id="blAuto">説明文を効果から自動で作る</label>
-      <div id="blEffects"></div>
-      <div class="actions"><button class="add" data-add="bulk" type="button">＋ 効果を追加</button><button class="sub" id="blGen" type="button">効果から説明文を自動生成</button></div>
-      <div class="lib">
-        <h3>適用するモンスター（<span id="blCount"></span>）</h3>
-        <div class="actions" style="margin-bottom:6px"><button class="sub" id="blAll" type="button" style="padding:5px 9px">全員を選ぶ</button><button class="sub" id="blNone" type="button" style="padding:5px 9px">全員を外す</button></div>
+  <div class="tools sticky">
+    <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="blSearch" type="search" placeholder="スキル名・説明・モンスター名で検索" autocomplete="off" enterkeyhint="search"></div>
+  </div>
+  <p class="small" style="margin:0 2px 10px">同じリーダースキルを持つモンスターをまとめて変更できます。変えたいスキルを選んでください。</p>
+  <p class="countline"><span id="blInfo"></span><span class="unsaved bulkState"></span></p>
+  <div id="blList" class="monlist"></div>
+
+  <div class="fullsheet" id="blForm" hidden>
+    <header class="bar"><div class="bar-in">
+      <button class="ibtn" type="button" data-blclose="1" aria-label="一覧へ戻る"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="bar-title"><div class="bar-h">リーダースキルを一括編集</div><div class="bar-s">内容を変えて、選んだモンスターにまとめて適用</div></div>
+    </div></header>
+    <div class="fs-body"><div class="fs-in">
+      <section class="card">
+        <label class="fld">リーダースキル名<input id="blName" autocomplete="off"></label>
+        <div class="fld-block">
+          <div class="lrow"><label class="flabel" for="blDesc">説明（ゲーム内表示用）</label><button class="sub sm" id="blGen" type="button">✨ 自動生成</button></div>
+          <textarea id="blDesc" style="margin-top:0"></textarea>
+          <label class="sw"><input type="checkbox" id="blAuto"><span class="track"></span><span class="sw-text">説明文を効果から自動で作る</span></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>効果</h2></div>
+        <div id="blEffects"></div>
+        <button class="add" data-add="bulk" type="button">＋ 効果を追加</button>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>適用するモンスター</h2></div>
+        <p class="small" id="blCount" style="margin-bottom:10px"></p>
+        <div class="btnrow" style="margin:0 0 12px"><button class="sub" id="blAll" type="button">全員を選ぶ</button><button class="sub" id="blNone" type="button">全員を外す</button></div>
         <div id="blMembers"></div>
-      </div>
-      <div class="actions" style="margin-top:14px"><button id="blApply" type="button">適用</button><span class="notice" id="blNotice"></span></div>
-    </div>
-  </section>
-  <section class="panel full">
-    <h2>書き出し</h2>
-    <div class="actions"><button type="button" data-savedb="1">monsters.js を保存（全モンスター）</button><span class="unsaved bulkState"></span><span class="notice" id="blSaveNotice"></span></div>
-  </section>
-</div>
+      </section>
+    </div></div>
+    <footer class="fs-foot"><div class="fs-in"><button class="btn" id="blApply" type="button">適用</button></div></footer>
+  </div>
 </div>
 
-<!-- ===== ステータス一覧 ===== -->
+<!-- ================= ステータス一覧 ================= -->
 <div id="tabStats" hidden>
-<div class="grid">
-  <section class="panel full">
-    <h2>ステータス一覧</h2>
-    <p class="notice" id="stLoad"></p>
-    <div class="filters">
-      <label>並び順<select id="stSort"></select></label>
-      <label>方向<select id="stDir"><option value="asc">小さい順（昇順）</option><option value="desc">大きい順（降順）</option></select></label>
-      <label>属性<select id="stAttr"></select></label>
-      <label>★<select id="stRarity"></select></label>
-      <label>タイプ<select id="stType"></select></label>
-      <label style="flex:2;min-width:200px">絞り込み<input id="stSearch" placeholder="ID・名前・スキル名"></label>
+  <div class="tools sticky">
+    <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="stSearch" type="search" placeholder="ID・名前・スキル名で検索" autocomplete="off" enterkeyhint="search"></div>
+    <div class="toolrow">
+      <label class="fld">並び順<select id="stSort"></select></label>
+      <button class="sub" type="button" id="stDirBtn">▲ 小さい順</button>
+      <button class="sub" type="button" id="stFilterBtn">絞り込み</button>
     </div>
-    <p class="small" id="stInfo" style="margin:0 0 8px"></p>
-    <div class="stwrap"><table class="sttable" id="stTable"></table></div>
-    <div class="actions" style="margin-top:12px"><button type="button" data-savedb="1">monsters.js を保存（全モンスター）</button><span class="unsaved bulkState"></span><span class="notice" id="stSaveNotice"></span></div>
-  </section>
+    <div class="filterpanel" id="stFilters" hidden>
+      <label class="fld">属性<select id="stAttr"></select></label>
+      <label class="fld">★<select id="stRarity"></select></label>
+      <label class="fld">タイプ<select id="stType"></select></label>
+    </div>
+  </div>
+  <p class="notice err" id="stLoad"></p>
+  <p class="countline"><span id="stInfo"></span><span class="unsaved bulkState"></span></p>
+  <div id="stList" class="stlist"></div>
 </div>
-</div>
+
 </main>
 
+<nav class="nav" id="nav" aria-label="メニュー">
+  <button type="button" data-nav="list" class="on"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span>一覧</button>
+  <button type="button" data-nav="edit"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span>編集</button>
+  <button type="button" data-nav="leader"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>リーダー一括</button>
+  <button type="button" data-nav="stats"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>ステータス</button>
+</nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== ボトムシート ===== -->
+<div class="sheet" id="shNew" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="新規モンスター">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>新しいモンスターを作る</h3><button class="ibtn" type="button" data-close="1" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <button class="bigopt" type="button" data-newmode="blank"><span class="bi"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span><b>白紙から作る</b><span class="t">初期値のモンスター。IDは空き番号が自動で入ります。</span></span></button>
+      <button class="bigopt" type="button" data-newmode="template"><span class="bi"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></span><span><b>既存モンスターをコピーして作る</b><span class="t">スキルやステータスを流用して、新しいIDで作ります。</span></span></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="shData" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="データの読み込み">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>データの読み込み</h3><button class="ibtn" type="button" data-close="1" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <ol class="howto">
+        <li>同じフォルダの <code>js/data/monsters.js</code> は自動で読み込まれます（読み込めない時は下のボタンから選んでください）。</li>
+        <li>「一覧」で編集したいモンスターを選びます（新規作成もできます）。</li>
+        <li>右上の「保存」で書き出し、元の <code>monsters.js</code> と置き換えます。</li>
+      </ol>
+      <label class="filebtn"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg><span>monsters.js を読み込む<small>別のファイルを使う場合</small></span><input id="fileMonsters" type="file" accept=".js,text/javascript"></label>
+      <label class="filebtn"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg><span>items.js を読み込む<small>進化素材の候補を出すために使います</small></span><input id="fileItems" type="file" accept=".js,text/javascript"></label>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="shSkLib" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="登録済みスキル">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>登録済みスキルから選ぶ</h3><button class="ibtn" type="button" data-close="1" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-search"><div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="skLibSearch" type="search" placeholder="スキル名・説明で検索" autocomplete="off"></div></div>
+    <div class="sheet-body"><div id="skLibList" class="monlist"></div></div>
+  </div>
+</div>
+
+<div class="sheet" id="shLsLib" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="登録済みリーダースキル">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>登録済みリーダースキルから選ぶ</h3><button class="ibtn" type="button" data-close="1" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-search"><div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="lsLibSearch" type="search" placeholder="名前・説明・モンスター名で検索" autocomplete="off"></div></div>
+    <div class="sheet-body"><div id="lsLibList" class="monlist"></div></div>
+  </div>
+</div>
+
+<div class="sheet" id="shKind" hidden>
+  <div class="sheet-bg" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="効果の種類">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>効果の種類を選ぶ</h3><button class="ibtn" type="button" data-close="1" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-search"><div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="kindSearch" type="search" placeholder="例：ドロップ、倍率、ターン" autocomplete="off"></div></div>
+    <div class="sheet-body" id="kindList"></div>
+  </div>
+</div>
 <script src="js/data/monsters.js"></script>
 <script src="js/data/items.js"></script>
 <script>
@@ -381,7 +742,7 @@ const $ = id => document.getElementById(id);
 const ATTRS = [['fire','火'],['water','水'],['wood','木'],['light','光'],['dark','闇'],['heal','回復'],['poison','毒'],['ojama','お邪魔']];
 const ATTR_NAME = Object.fromEntries(ATTRS);
 ATTR_NAME.none = '無';   // 無＝主属性なし（モンスターの主属性だけで使う。スキルの属性選択には出さない）
-const DEFAULT_TYPES = ['バランス','こうげき','たいりょく','かいふく','バード','マター','悪魔'];
+const DEFAULT_TYPES = ['バランス','こうげき','たいりょく','かいふく','神秘','悪魔','神'];
 // 旧表記「回復」（漢字）は「かいふく」に統一。読み込み時・保存時にデータ内のタイプ名を自動で直す
 const normType = t => (t === '回復' ? 'かいふく' : t);
 function normalizeMonsterTypes(m){
@@ -597,6 +958,35 @@ let imgKeep = '';            // 既存モンスターに元から付いていた
 let extraKeys = {};          // エディターが知らないキー（そのまま保持）
 let activeEffects = [], leaderEffects = [], evolutions = [];
 
+// ---------- 画面用の定数（色・効果のグループ分け・共通アイコン） ----------
+const ATTR_COLOR={fire:'#ef4444',water:'#3b82f6',wood:'#22c55e',light:'#facc15',dark:'#a855f7',heal:'#f472b6',poison:'#84cc16',ojama:'#9ca3af',none:'#cbd5e1'};
+const CHEV='<svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+// 「効果の種類」を選ぶシートでの並び（ここに載っていない種類は「その他」にまとまる）
+const ACTIVE_GROUPS=[
+  ['ダメージ',['damageAll','damageSelfAtkMult','damageAttrAtkMult','damagePartyAtkMult','damageHalfHp']],
+  ['味方の強化・回復',['atkBuff','selfAtkBuff','dmgReductionBuff','recMult','moveTimeBuff','noFallBuff','absorbVoid','allAttackBuff','attrChange','heal','bindRecover']],
+  ['ドロップ操作',['orbChangeRandom','orbChangeLine','orbChangeCross','orbChangeReverseL','orbChange5ColorHeal','orbChangeMulti','orbConvert','orbUnlock','orbLock','orbSpawnBoost','orbSpawnBoost2','roulette']],
+  ['敵への効果',['defenseDown','enemyAttrChange','enemyDelay','timeStop']],
+  ['特殊',['randomEvent','delayedEffect','selfDamage','transformRandom','custom']]
+];
+const LEADER_GROUPS=[
+  ['攻撃倍率',['attrAtk','typeAtk','allAtk']],
+  ['HP倍率',['attrHp','typeHp','allHp']],
+  ['全パラメータ・回復力',['allStatAll','attrAllStat','typeAllStat','attrRec','typeRec','allRec']],
+  ['ダメージ軽減',['dmgReduction','dmgReductionAttr']],
+  ['条件つき：コンボ・消し方',['attrCombos','combo','orbConnect','colorCountCond','colorCountHealCond','colorRampCond','crossCond','lShapeAtk','crossAttrCond','lShapeAttrAtk','poisonAtk','exact4Atk','eraseAttrAtk','eraseAnyAtk','exactCountAtk','connectEachAtk']],
+  ['条件つき：状態・編成',['hpCond','hpFullAtk','remainingCond','skillUsedAtk','monCond','rarityAllDiff','rarityAllSame','rarityTotalBelow','rarityTotalAbove','rarityCount','rarityParty']],
+  ['操作・ドロップ・その他',['spCapUp','spCharge','noDrop','poisonImmune','moveTimeFixed','moveTimeAdd','hpRecovery','expMult','coinMult','eggDropUp','chipDropUp','custom']]
+];
+// 画面の状態
+let dirty=false;                 // いま編集中のモンスターに、まだ一覧へ反映していない変更がある
+let unsaved=false;               // ファイルに保存していない変更がある
+let curTab='single';             // 'single'（一覧＋個別編集） | 'leader' | 'stats'
+let singleView='list';           // 'list' | 'edit'
+let editSec='basic';             // 編集中のタブ
+let tplMode=false;               // 「コピー元を選ぶ」モード
+let listAttr='';                 // 一覧の属性フィルター
+
 // ---------- 変化スキル（スキル1〜10） ----------
 //   stages[0]=スキル1（skill 本体）、stages[1〜]=スキル2〜（skill.stages）。画面には「いま選んでいるスキル」だけ出す
 //   各 { name, sp, desc, effects:[{key,data}] }。スキル2以降の name / sp は空欄 = スキル1と同じ
@@ -638,9 +1028,12 @@ function loadStageToForm(){
   const base = curStage===0;
   $('skBaseOnly').style.display = base ? '' : 'none';   // 発動条件はスキル1だけ
   $('skCutin').checked = s.cutin === true; $('skYume').checked = s.yumekawa === true; $('skLace').checked = s.lace === true; $('skManga').checked = s.manga === true;   // カットイン・音声はスキルごと
-  $('skNameLbl').textContent = base ? 'スキル名' : `スキル${curStage+1}の名前（空欄 = スキル1と同じ名前）`;
-  $('skSpLbl').textContent = base ? '必要スキルポイント（SP）' : `スキル${curStage+1}の必要SP（空欄 = スキル1と同じ）`;
+  $('skNameLbl').textContent = base ? 'スキル名' : `スキル${curStage+1}の名前`;
+  $('skSpLbl').textContent = '必要SP';
+  $('skName').placeholder = base ? '' : '空欄 = スキル1と同じ';
+  $('skSp').placeholder = base ? '' : '同じ';
   renderEffects('active');
+  updateCutinHint();
 }
 function loadSkillToForm(sk){
   sk = sk||{};
@@ -668,7 +1061,7 @@ function addStage(){
   stages.push({name:'',sp:'',desc:'',cutin:false,yumekawa:false,lace:false,manga:false,effects:[]});
   applyChangeLines();
   curStage = stages.length-1; loadStageToForm();
-  dirty=true; update();
+  touch(); update();
 }
 function removeStage(){
   if(curStage===0||stages.length<=1) return;
@@ -677,13 +1070,14 @@ function removeStage(){
   stages.splice(curStage,1);
   applyChangeLines();
   curStage = Math.min(curStage,stages.length-1); loadStageToForm();
-  dirty=true; update();
+  touch(); update();
 }
 function renderStageTabs(){
   const host=$('stageTabs'); if(!host) return;
-  host.innerHTML = stages.map((s,i)=>`<button type="button" class="stg${i===curStage?' on':''}" data-stage="${i}">スキル${i+1}</button>`).join('')
-    + `<button type="button" class="stgadd" data-stage-add="1"${stages.length>=MAX_STAGES?' disabled':''}>＋ スキルを追加（${stages.length}/${MAX_STAGES}）</button>`
-    + (curStage>0?`<button type="button" class="stgdel" data-stage-del="1">スキル${curStage+1}を削除</button>`:'');
+  host.innerHTML = stages.map((s,i)=>`<button type="button" class="pill${i===curStage?' on':''}" data-stage="${i}">スキル${i+1}</button>`).join('')
+    + `<button type="button" class="pill add-pill" data-stage-add="1"${stages.length>=MAX_STAGES?' disabled':''}>＋ 追加（${stages.length}/${MAX_STAGES}）</button>`;
+  const del=$('stageDel'); if(del){ del.hidden = !(curStage>0); del.textContent = `スキル${curStage+1}を削除`; }
+  const fx=$('fixChangeLines'); if(fx) fx.hidden = stages.length<2;
 }
 // 説明の下に、ゲーム内の見え方（「スキルXに変化。」は青）を出す
 function updateDescPreview(){
@@ -703,35 +1097,79 @@ function allTypes(){
   if($('monType').value) set.add($('monType').value);
   return [...set];
 }
-function refreshTypeList(){ $('typeList').innerHTML = allTypes().map(t=>`<option value="${esc(t)}">`).join(''); }
+function knownTypes(){
+  const set=new Set(DEFAULT_TYPES);
+  Object.values(db).forEach(m=>m.type&&set.add(m.type));
+  return [...set];
+}
+function refreshTypeList(){
+  $('typeList').innerHTML = allTypes().map(t=>`<option value="${esc(t)}">`).join('');
+  const cur=$('monType').value;
+  $('typePills').innerHTML = knownTypes().map(t=>`<button type="button" class="pill${t===cur?' on':''}" data-type="${esc(t)}">${esc(t)}</button>`).join('');
+}
 
+// ---------- 「えらぶボタン」（属性・副属性） ----------
+//   本物の入力は隠した <select>（値の読み書きは今までどおり）。見えるのは、それと同期するボタン
+function buildPills(){
+  document.querySelectorAll('.pills[data-pills]').forEach(host=>{
+    const sel=$(host.dataset.pills);
+    host.innerHTML=[...sel.options].map(o=>{
+      const c=o.value&&ATTR_COLOR[o.value];
+      const label=o.value==='none'?'無（主属性なし）':o.textContent;
+      return `<button type="button" class="pill" data-pv="${esc(o.value)}" data-pf="${esc(host.dataset.pills)}">${c?`<i class="dot" style="background:${c}"></i>`:''}${esc(label)}</button>`;
+    }).join('');
+  });
+}
+function syncPills(){
+  document.querySelectorAll('.pills[data-pills]').forEach(host=>{
+    const v=$(host.dataset.pills).value;
+    host.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',b.dataset.pv===v));
+  });
+}
+
+// ---------- 効果の入力欄 ----------
+//   属性・短い選択肢＝ボタンで1タップ／長い選択肢＝プルダウン／ON/OFF＝スイッチ／数値＝数字入力
 function fieldHtml(kind, i, f, data, extra=''){
   const [key,label,type,choices]=f;
   const val = key==='$json' ? JSON.stringify(data,null,2) : data[key];
   const at = `data-kind="${kind}" data-i="${i}" data-field="${key}"${extra?' '+extra:''}`;
-  if(type==='attr') return `<label>${label}<select ${at}>${ATTRS.map(([v,n])=>`<option value="${v}"${val===v?' selected':''}>${n}</option>`).join('')}</select></label>`;
-  if(type==='attrAny') return `<label>${label}<select ${at}><option value=""${!val?' selected':''}>指定なし</option>${ATTRS.map(([v,n])=>`<option value="${v}"${val===v?' selected':''}>${n}</option>`).join('')}</select></label>`;
-  if(type==='type') return `<label>${label}<input ${at} list="typeList" value="${esc(val??'')}"></label>`;
-  if(type==='select') return `<label>${label}<select ${at}>${choices.split('|').map(x=>{const[a,b]=x.split(':');return `<option value="${a}"${val===a?' selected':''}>${b}</option>`}).join('')}</select></label>`;
-  if(type==='bool') return `<label><input type="checkbox" ${at}${val?' checked':''}>${label}</label>`;
-  if(type==='idlist') return `<label class="wide">${label}<input type="text" ${at} data-idlist="1" value="${esc(Array.isArray(val)?val.join(','):(val??''))}"><span class="small idnames"></span></label>`;
-  if(type==='json') return `<label class="wide">${label}<textarea ${at}>${esc(val)}</textarea></label>`;
-  return `<label>${label}<input type="number" step="any" ${at} value="${esc(val??'')}"></label>`;
+  const rn = ('r_'+kind+'_'+i+'_'+extra+'_'+key).replace(/[^A-Za-z0-9_]/g,'_');
+  const pills=(opts,cur)=>`<div class="fld wide"><div class="flabel">${label}</div><div class="pills${opts.length>=8?(opts.length>8?' g3':' g4'):''}">${opts.map(([v,n,c])=>`<label class="pill"><input type="radio" name="${rn}" value="${esc(v)}" ${at}${String(cur)===String(v)?' checked':''}><span>${c?`<i class="dot" style="background:${c}"></i>`:''}${esc(n)}</span></label>`).join('')}</div></div>`;
+  if(type==='attr'){
+    const cur=ATTRS.some(([v])=>v===val)?val:ATTRS[0][0];
+    return pills(ATTRS.map(([v,n])=>[v,n,ATTR_COLOR[v]]),cur);
+  }
+  if(type==='attrAny') return pills([['','指定なし'],...ATTRS.map(([v,n])=>[v,n,ATTR_COLOR[v]])],val||'');
+  if(type==='type') return `<label class="fld">${label}<input ${at} list="typeList" value="${esc(val??'')}" autocomplete="off"></label>`;
+  if(type==='select'){
+    const opts=choices.split('|').map(x=>{const k=x.indexOf(':'); return [x.slice(0,k),x.slice(k+1)];});
+    const short = opts.length<=3 || (opts.length<=8 && opts.every(([a,b])=>b.length<=4));
+    if(short){
+      const cur=opts.some(([a])=>String(a)===String(val))?val:opts[0][0];
+      return pills(opts.map(([a,b])=>[a,b,ATTR_COLOR[a]&&['fire','water','wood','light','dark','heal','poison','ojama'].includes(a)?ATTR_COLOR[a]:'']),cur);
+    }
+    return `<label class="fld wide">${label}<select ${at}>${opts.map(([a,b])=>`<option value="${esc(a)}"${String(val)===String(a)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
+  }
+  if(type==='bool') return `<label class="sw wide"><input type="checkbox" ${at}${val?' checked':''}><span class="track"></span><span class="sw-text">${label}</span></label>`;
+  if(type==='idlist') return `<label class="fld wide">${label}<input type="text" inputmode="numeric" ${at} data-idlist="1" value="${esc(Array.isArray(val)?val.join(','):(val??''))}" placeholder="例：1,8"><span class="small idnames"></span></label>`;
+  if(type==='json') return `<label class="fld wide">${label}<textarea class="mono" ${at}>${esc(val)}</textarea></label>`;
+  return `<label class="fld">${label}<input type="number" step="any" ${at} value="${esc(val??'')}"></label>`;
+}
+// 「何かが起こる」「予告」の中に入れる効果1つぶん（種類はシートで選ぶ）
+function subEffectHtml(i,j,k,x){
+  const t=activeTemplates[x.key]; const ex=`data-opt="${j}" data-sub="${k}"`;
+  const fields=t.fields.map(f=>fieldHtml('active',i,f,x.data,ex)).join('');
+  return `<div class="effect subfx open"><div class="sub-top">
+    <button type="button" class="kindbtn" data-pick-sub="${i}:${j}:${k}"><span class="kb-l">${esc(t.label)}</span>${CHEV}</button>
+    <button class="remove sm" type="button" data-sub-del="${i}:${j}:${k}">削除</button></div>${fields?`<div class="fields">${fields}</div>`:''}</div>`;
 }
 // 「何かが起こる」の編集欄：パターンごとに効果を入れる（スキルを使うと、パターンのうち1つが同じ確率で選ばれる）
 function randomEventBody(i,e){
   const opts=e.data.options||(e.data.options=[]);
-  const subTpls=Object.entries(activeTemplates).filter(([k])=>k!=='randomEvent'&&k!=='delayedEffect');
   return `<div class="rand-ev">`
-  +opts.map((o,j)=>`<div class="rand-opt"><div class="effect-top"><b>パターン${j+1}</b><span style="flex:1"></span>
-      <button class="remove" type="button" data-opt-del="${i}:${j}">このパターンを削除</button></div>`
-    +o.effects.map((x,k)=>{
-      const t=activeTemplates[x.key]; const ex=`data-opt="${j}" data-sub="${k}"`;
-      const fields=t.fields.map(f=>fieldHtml('active',i,f,x.data,ex)).join('');
-      return `<div class="effect"><div class="effect-top">
-        <select data-kind="active" data-i="${i}" ${ex} data-role="subkind">${subTpls.map(([kk,v])=>`<option value="${kk}"${kk===x.key?' selected':''}>${v.label}</option>`).join('')}</select>
-        <button class="remove" type="button" data-sub-del="${i}:${j}:${k}">削除</button></div>${fields?`<div class="fields">${fields}</div>`:''}</div>`;
-    }).join('')
+  +opts.map((o,j)=>`<div class="rand-opt"><div class="rand-head"><b>パターン${j+1}</b>
+      <button class="remove sm" type="button" data-opt-del="${i}:${j}">このパターンを削除</button></div>`
+    +o.effects.map((x,k)=>subEffectHtml(i,j,k,x)).join('')
     +`<button class="add" type="button" data-sub-add="${i}:${j}">＋ このパターンに効果を追加</button>
       <p class="small rand-preview">${esc(randOptText(o))}</p></div>`).join('')
   +`<button class="add" type="button" data-opt-add="${i}">＋ パターンを追加</button></div>`;
@@ -741,17 +1179,9 @@ const DELAY_NG_SUB=['randomEvent','delayedEffect','timeStop','transformRandom','
 function delayedEventBody(i,e){
   const o=(e.data.options&&e.data.options[0])||(e.data.options=[{desc:'',effects:[]}])[0];
   const t=activeTemplates.delayedEffect;
-  const subTpls=Object.entries(activeTemplates).filter(([k])=>!DELAY_NG_SUB.includes(k));
   return `<div class="fields">${t.fields.map(f=>fieldHtml('active',i,f,e.data)).join('')}</div>
-  <div class="rand-ev">
-  <div class="rand-opt">`
-    +o.effects.map((x,k)=>{
-      const tt=activeTemplates[x.key]; const ex=`data-opt="0" data-sub="${k}"`;
-      const fields=tt.fields.map(f=>fieldHtml('active',i,f,x.data,ex)).join('');
-      return `<div class="effect"><div class="effect-top">
-        <select data-kind="active" data-i="${i}" ${ex} data-role="subkind">${subTpls.map(([kk,v])=>`<option value="${kk}"${kk===x.key?' selected':''}>${v.label}</option>`).join('')}${(!subTpls.some(([kk])=>kk===x.key))?`<option value="${x.key}" selected>${tt.label}</option>`:''}</select>
-        <button class="remove" type="button" data-sub-del="${i}:0:${k}">削除</button></div>${fields?`<div class="fields">${fields}</div>`:''}</div>`;
-    }).join('')
+  <div class="rand-ev"><div class="rand-opt">`
+    +o.effects.map((x,k)=>subEffectHtml(i,0,k,x)).join('')
     +`<button class="add" type="button" data-sub-add="${i}:0">＋ 発動する効果を追加</button>
       <p class="small rand-preview">${esc(delayedPreviewText(e.data))}</p></div></div>`;
 }
@@ -773,31 +1203,131 @@ function cleanOne(d){
   if(d&&d.type==='randomEvent') return {type:'randomEvent',options:(d.options||[]).map(o=>{ const effects=(o.effects||[]).map(x=>cleanOne(x.data)); const desc=describeActive(effects).replace(/。\n/g,'、').replace(/。$/,''); return {...(desc?{desc}:{}),effects}; })};
   return Object.fromEntries(Object.entries(d).filter(([k,v])=>v!==''&&!(v===false&&k.startsWith('orb_'))));
 }
+// 効果カードの見出しに出す、いまの設定の説明（ゲーム内の説明文と同じ作り方）
+function effSummary(kind,e){
+  try{
+    let t='';
+    if(kind==='active') t=describeActive([cleanOne(e.data)]);
+    else{
+      const d=cleanEff(structuredClone(e.data));
+      t = d.type==='monCond' ? monCondText(d) : describeLeaderSeg([d]);
+    }
+    if(!t && e.key==='custom') t=JSON.stringify(e.data);
+    return String(t||'').replace(/\n/g,' ');
+  }catch(err){ return ''; }
+}
+function refreshEffSummary(t){
+  const list=getList(t.dataset.kind), e=list&&list[+t.dataset.i]; if(!e) return;
+  const card=t.closest('.effect:not(.subfx)'); if(!card) return;
+  const s=card.querySelector(':scope>.eff-head .eff-sum'); if(s) s.textContent=effSummary(t.dataset.kind,e);
+}
+// 効果カード：見出し（タップで開閉）＋ 種類 ＋ 入力欄 ＋ 削除
 function renderEffects(kind){
   const list = getList(kind);
   const templates = kind==='active'?activeTemplates:leaderTemplates;
   const host = $({active:'activeEffects',leader:'leaderEffects',bulk:'blEffects'}[kind]);
   host.innerHTML = list.map((e,i)=>{
     const t = templates[e.key];
-    if((e.key==='randomEvent'||e.key==='delayedEffect')&&kind==='active') return `<div class="effect"><div class="effect-top">
-      <select data-kind="${kind}" data-i="${i}" data-role="kind">${Object.entries(templates).map(([k,v])=>`<option value="${k}"${k===e.key?' selected':''}>${v.label}</option>`).join('')}</select>
-      <button class="remove" type="button" data-kind="${kind}" data-i="${i}" data-role="remove">削除</button></div>${e.key==='delayedEffect'?delayedEventBody(i,e):randomEventBody(i,e)}</div>`;
-    const fields = t.fields.map(f=>fieldHtml(kind,i,f,e.data)).join('');
-    return `<div class="effect"><div class="effect-top">
-      <select data-kind="${kind}" data-i="${i}" data-role="kind">${Object.entries(templates).map(([k,v])=>`<option value="${k}"${k===e.key?' selected':''}>${v.label}</option>`).join('')}</select>
-      <button class="remove" type="button" data-kind="${kind}" data-i="${i}" data-role="remove">削除</button></div>
-      ${fields?`<div class="fields">${fields}</div>`:''}</div>`;
-  }).join('');
+    if(e.open===undefined) e.open = list.length<=2;   // 最初は、2つまでなら開いておく（多いときは閉じて一覧しやすく）
+    let body;
+    if(kind==='active'&&e.key==='randomEvent') body=randomEventBody(i,e);
+    else if(kind==='active'&&e.key==='delayedEffect') body=delayedEventBody(i,e);
+    else{ const fields=t.fields.map(f=>fieldHtml(kind,i,f,e.data)).join(''); body=fields?`<div class="fields">${fields}</div>`:'<p class="small">この効果には、設定する項目がありません。</p>'; }
+    return `<div class="effect${e.open?' open':''}" data-eff="${kind}:${i}">
+      <button type="button" class="eff-head" data-fold="${kind}:${i}" aria-expanded="${e.open?'true':'false'}">
+        <span class="eff-no">${i+1}</span>
+        <span class="eff-titles"><span class="eff-name">${esc(t.label)}</span><span class="eff-sum">${esc(effSummary(kind,e))}</span></span>${CHEV}
+      </button>
+      <div class="eff-body">
+        <div class="kindrow">
+          <button type="button" class="kindbtn" data-pick="${kind}:${i}"><span class="kb-l">${esc(t.label)}</span>${CHEV}</button></div>
+        ${body}
+        <div class="delrow"><button class="remove sm delbtn" type="button" data-kind="${kind}" data-i="${i}" data-role="remove">この効果を削除</button></div>
+      </div></div>`;
+  }).join('') || '<p class="empty">効果がありません。下のボタンから追加してください。</p>';
   refreshIdNames();
 }
+function toggleFold(v){
+  const [kind,i]=v.split(':'); const e=getList(kind)[+i]; if(!e) return;
+  e.open=!e.open;
+  const card=document.querySelector(`[data-eff="${v}"]`); if(!card) return;
+  card.classList.toggle('open',e.open);
+  const h=card.querySelector(':scope>.eff-head'); if(h) h.setAttribute('aria-expanded',e.open?'true':'false');
+}
+
+// ---------- 効果の種類を選ぶシート ----------
+let kindCtx=null;
+function openKindPicker(ctx){
+  const tpl=ctx.kind==='active'?activeTemplates:leaderTemplates;
+  let keys=Object.keys(tpl), cur;
+  if(ctx.sub){
+    const parent=getList('active')[ctx.i];
+    const ng=parent.key==='delayedEffect'?DELAY_NG_SUB:['randomEvent','delayedEffect'];
+    cur=parent.data.options[ctx.j].effects[ctx.k].key;
+    keys=keys.filter(k=>!ng.includes(k)||k===cur);
+  }else cur=getList(ctx.kind)[ctx.i].key;
+  kindCtx={...ctx,keys,cur};
+  $('kindSearch').value='';
+  renderKindList();
+  openSheet('shKind');
+  $('kindList').scrollTop=0;
+}
+function renderKindList(){
+  const c=kindCtx; if(!c) return;
+  const tpl=c.kind==='active'?activeTemplates:leaderTemplates;
+  const groups=(c.kind==='active'?ACTIVE_GROUPS:LEADER_GROUPS).map(([n,ks])=>[n,ks.filter(k=>c.keys.includes(k))]);
+  const listed=new Set(groups.flatMap(g=>g[1]));
+  const rest=c.keys.filter(k=>!listed.has(k)); if(rest.length) groups.push(['その他',rest]);
+  const kw=$('kindSearch').value.trim().toLowerCase();
+  const html=groups.map(([n,ks])=>{
+    const hit=ks.filter(k=>!kw||tpl[k].label.toLowerCase().includes(kw)||n.toLowerCase().includes(kw));
+    if(!hit.length) return '';
+    return `<div class="kgrp">${esc(n)}</div>`+hit.map(k=>`<button type="button" class="kopt${k===c.cur?' cur':''}" data-kopt="${k}"><span>${esc(tpl[k].label)}</span>${k===c.cur?'<span class="ck">✓</span>':''}</button>`).join('');
+  }).join('');
+  $('kindList').innerHTML=html||'<p class="empty">該当する効果がありません。</p>';
+}
+$('kindSearch').addEventListener('input',renderKindList);
+function pickKind(key){
+  const c=kindCtx; if(!c) return;
+  closeLayer('shKind',()=>{ if(key!==c.cur) applyKind(c,key); });
+}
+function applyKind(c,key){
+  if(c.sub){
+    const o=getList('active')[c.i].data.options[c.j];
+    o.effects[c.k]={key,data:structuredClone(activeTemplates[key].data)};
+    renderEffects('active'); touch(); update(); return;
+  }
+  const tpl=c.kind==='active'?activeTemplates:leaderTemplates;
+  getList(c.kind)[c.i]={key,data:structuredClone(tpl[key].data),open:true};
+  renderEffects(c.kind);
+  if(c.kind==='bulk'){ blEffChanged(); return; }
+  touch(); update();
+}
+
+// ---------- 進化先 ----------
+let itemNames={};
+function setItems(items){
+  itemNames=Object.fromEntries(Object.values(items).map(i=>[i.id,i.name||'']));
+  $('itemList').innerHTML=Object.values(items).map(i=>`<option value="${esc(i.id)}">${esc(i.name||'')}</option>`).join('');
+}
+const evoName=to=>{ if(to===''||to==null) return ''; const m=db[to]; return m?('→ '+(m.name||'')):(Object.keys(db).length?'（未登録のID）':''); };
+const itemName=id=>itemNames[id]||'';
 function renderEvos(){
-  $('evoList').innerHTML = evolutions.map((ev,i)=>`<div class="evo">
-    <div class="fields"><label>進化後モンスターID<input type="number" data-evo="${i}" data-f="to" value="${esc(ev.to??'')}"></label>
-    <div style="display:flex;align-items:end;justify-content:flex-end"><button class="remove" type="button" data-evo-remove="${i}">この進化先を削除</button></div></div>
-    ${ev.materials.map((m,j)=>`<div class="mat"><label>素材アイテムID<input list="itemList" data-evo="${i}" data-mat="${j}" data-f="item" value="${esc(m.item)}"></label>
-      <label>個数<input type="number" min="1" data-evo="${i}" data-mat="${j}" data-f="count" value="${esc(m.count)}"></label>
-      <button class="remove" type="button" data-mat-remove="${i}:${j}">×</button></div>`).join('')}
-    <button class="add" type="button" data-mat-add="${i}">＋ 素材を追加</button></div>`).join('') || '<p class="small">進化先なし</p>';
+  $('evoList').innerHTML = evolutions.map((ev,i)=>`<div class="effect evo open">
+    <div class="evo-head"><span class="eff-no">${i+1}</span><b>進化先 ${i+1}</b><button class="remove sm" type="button" data-evo-remove="${i}">削除</button></div>
+    <div class="evo-body">
+      <label class="fld">進化後モンスターID<input type="number" inputmode="numeric" data-evo="${i}" data-f="to" value="${esc(ev.to??'')}"></label>
+      <div class="evo-name" data-evo-name="${i}">${esc(evoName(ev.to))}</div>
+      <div class="flabel" style="margin-top:14px">必要な素材</div>
+      ${ev.materials.map((m,j)=>`<div class="mat"><div><label class="fld">素材アイテムID<input list="itemList" data-evo="${i}" data-mat="${j}" data-f="item" value="${esc(m.item)}" autocomplete="off"></label><div class="item-name" data-item-name="${i}:${j}">${esc(itemName(m.item))}</div></div>
+        <label class="fld">個数<input type="number" inputmode="numeric" min="1" data-evo="${i}" data-mat="${j}" data-f="count" value="${esc(m.count)}"></label>
+        <button class="ibtn" type="button" data-mat-remove="${i}:${j}" aria-label="素材を削除">×</button></div>`).join('')}
+      <button class="add" type="button" data-mat-add="${i}">＋ 素材を追加</button>
+    </div></div>`).join('') || '<p class="empty">進化先はありません。</p>';
+}
+function refreshEvoNames(t){
+  if(t.dataset.f==='to'){ const el=document.querySelector(`[data-evo-name="${t.dataset.evo}"]`); if(el) el.textContent=evoName(t.value===''?'':Number(t.value)); }
+  else if(t.dataset.f==='item'){ const el=document.querySelector(`[data-item-name="${t.dataset.evo}:${t.dataset.mat}"]`); if(el) el.textContent=itemName(t.value); }
 }
 
 // ---------- 値の読み書き ----------
@@ -1266,12 +1796,12 @@ function renderSkillLib(){
   const kw=$('skLibSearch').value.trim().toLowerCase();
   skLibCache=collectSkills().filter(x=>!kw||(x.skill.name+' '+(x.skill.desc||'')).toLowerCase().includes(kw));
   skLibCache.sort((a,b)=>cmpKey(skillSortKey(a.skill),skillSortKey(b.skill)));
-  $('skLibList').innerHTML = skLibCache.map((x,i)=>`<div class="libitem"><div class="info"><div class="nm">${esc(x.skill.name)}</div><div class="ds">${esc((x.skill.desc||'').replace(/\n/g,' '))||'（説明なし）'}　／ ${esc(x.from.name||'')}</div></div><span class="sp">SP ${x.skill.sp ?? 1}</span><button type="button" data-lib="${i}">使う</button></div>`).join('') || '<p class="small" style="padding:10px">該当するスキルがありません。</p>';
+  $('skLibList').innerHTML = skLibCache.map((x,i)=>`<button type="button" class="libitem" data-lib="${i}"><span class="info"><span class="nm">${esc(x.skill.name)}</span><span class="ds">${esc((x.skill.desc||'').replace(/\n/g,' '))||'（説明なし）'}</span><span class="from">${esc(x.from.name||'')}</span></span><span class="sp">SP ${x.skill.sp ?? 1}</span></button>`).join('') || '<p class="empty">該当するスキルがありません。</p>';
 }
 $('skLibSearch').addEventListener('input',renderSkillLib);
 function applySkill(sk){
   loadSkillToForm(sk);
-  dirty=true; update();
+  touch(); update();
 }
 
 // ---------- リーダースキルライブラリ・重複チェック ----------
@@ -1300,14 +1830,14 @@ function renderLeaderLib(){
   $('lsLibList').innerHTML = lsLibCache.map((x,i)=>{
     const desc=(x.ls.desc||describeLeader(x.ls.effects||[])||'（説明なし）').replace(/\n/g,' ');
     const names=x.users.slice(0,3).map(u=>u.name).join('、')+(x.users.length>3?` ほか${x.users.length-3}体`:'');
-    return `<div class="libitem"><div class="info"><div class="nm">${esc(x.ls.name)}</div><div class="ds">${esc(desc)}　／ ${esc(names)}</div></div><button type="button" data-lslib="${i}">使う</button></div>`;
-  }).join('') || '<p class="small" style="padding:10px">該当するリーダースキルがありません。</p>';
+    return `<button type="button" class="libitem" data-lslib="${i}"><span class="info"><span class="nm">${esc(x.ls.name)}</span><span class="ds">${esc(desc)}</span><span class="from">${esc(names)}</span></span></button>`;
+  }).join('') || '<p class="empty">該当するリーダースキルがありません。</p>';
 }
 $('lsLibSearch').addEventListener('input',renderLeaderLib);
 function applyLeader(ls){
   $('lsName').value=ls.name??''; $('lsDesc').value=ls.desc??'';
   leaderEffects=(ls.effects||[]).map(e0=>{ const e=normLeaderEff(e0); return {key:matchTemplate(leaderTemplates,e),data:e}; });
-  renderEffects('leader'); dirty=true; update();
+  renderEffects('leader'); touch(); update();
 }
 function normSkillEff(e){
   e=structuredClone(e);
@@ -1347,9 +1877,12 @@ function updateStatPreview(){
 }
 function updateImgHint(){
   const id=num('monId');
+  const file=imgKeep||`m${id}.png`;
+  const th=$('imgThumb');
+  if(th.dataset.f!==file){ th.dataset.f=file; th.hidden=true; th.innerHTML=`<img src="${esc(file)}" alt="" onload="this.parentNode.hidden=false" onerror="this.remove()">`; }   // 画像が読めたときだけ、枠なしで出す
   $('imgHint').innerHTML = imgKeep
-    ? `画像: <code>${esc(imgKeep)}</code>（既存の指定を保持中）<button class="sub" type="button" id="imgReset" style="margin-left:6px;padding:4px 8px">自動（m${esc(id)}.png）に戻す</button>`
-    : `画像: <code>m${esc(id)}.png</code>（IDから自動）`;
+    ? `画像: <code>${esc(imgKeep)}</code><br>（既存の指定を保持中）<br><button class="sub sm" type="button" id="imgReset">自動（m${esc(id)}.png）に戻す</button>`
+    : `画像: <code>m${esc(id)}.png</code><br>（IDから自動）`;
 }
 function refreshIdNames(){
   document.querySelectorAll('input[data-idlist]').forEach(inp=>{
@@ -1387,10 +1920,12 @@ function updateCondUI(){
   $('skCondValWrap').style.display=(t&&t!=='orbBoost')?'':'none';
   $('skCondValLabel').textContent={orbCount:'個数 X（個以上）',hpBelow:'HP X（%以下）',battleBefore:'バトル X（以前）',battleAfter:'バトル X（以降）'}[t]||'X';
   const h=$('skCondHint'); const ct=condText(readSkillCond().condition);
+  $('condSum').textContent=ct?ct.replace(/。$/,''):'なし';
   h.textContent=ct?`ゲーム内では説明の先頭に青文字で表示：「${ct}」`:'';
 }
 function updateCutinHint(){
   const h=$('skCutinHint'); if(!h) return;
+  { const on=[]; if($('skCutin').checked) on.push('音声'); if($('skYume').checked) on.push('ゆめかわ'); if($('skLace').checked) on.push('レース額縁'); if($('skManga').checked) on.push('漫画'); $('cutinSum').textContent=on.length?on.join('・'):'なし'; }
   const id=$('monId').value||'?';
   const yume = $('skYume') && $('skYume').checked;
   const lace = $('skLace') && $('skLace').checked;
@@ -1399,6 +1934,38 @@ function updateCutinHint(){
   h.textContent = $('skCutin').checked
     ? `${style} ／ 画像：mp${id}.png（無ければ通常の画像） ／ 効果音：オリジナル音声 ${id}.mp3（スキル発動音 skillgo.mp3 のあとに鳴ります。${id}.mp3 が無ければ cutin.mp3）`
     : `${style} ／ 画像：mp${id}.png（無ければ通常の画像） ／ 効果音：普通のカットイン音 cutin.mp3`;
+}
+// ---------- 画面の更新 ----------
+function touch(){ dirty=true; unsaved=true; updateSaveState(); }
+function updateSaveState(){
+  const u=unsaved||bulkDirty;
+  document.querySelectorAll('.bulkState').forEach(el=>{ el.textContent=u?'⚠ 未保存の変更があります':''; });
+  document.body.classList.toggle('has-unsaved',u);
+}
+window.addEventListener('beforeunload',e=>{ if(unsaved||bulkDirty){ e.preventDefault(); e.returnValue=''; } });
+
+// 上のバー：いま何を見ているか
+function updateChrome(){
+  const inEdit=curTab==='single'&&singleView==='edit';
+  let h='',s='';
+  if(curTab==='single'){
+    if(inEdit){
+      const sub=$('monSub').value;
+      h=$('monName').value||'（名前なし）';
+      s=`ID ${$('monId').value||'?'} ・ ★${$('monRarity').value||'?'} ・ ${ATTR_NAME[$('monAttr').value]||''}${sub?'/'+(ATTR_NAME[sub]||''):''} ・ ${$('monType').value||'-'}`;
+    }else{
+      const n=Object.keys(db).length;
+      h='モンスター'; s=n?`${n}体を読み込み済み`:'データ未読み込み';
+    }
+  }else if(curTab==='leader'){ h='リーダースキル一括編集'; s='同じスキルのモンスターをまとめて変更'; }
+  else{ h='ステータス一覧'; s='最大Lvのステータスをまとめて編集'; }
+  $('barTitle').textContent=h; $('barSub').textContent=s; $('barBack').hidden=!inEdit;
+  document.body.classList.toggle('has-unsaved',unsaved||bulkDirty);
+}
+// タブの数字（効果・進化先の数）
+function updateBadges(){
+  const n=stages.reduce((a,s,i)=>a+(i===curStage?activeEffects.length:s.effects.length),0);
+  $('bdSkill').textContent=n||''; $('bdLeader').textContent=leaderEffects.length||''; $('bdEvo').textContent=evolutions.length||'';
 }
 function update(){
   renderStageTabs();
@@ -1409,21 +1976,22 @@ function update(){
   updateCutinHint();
   updateCondUI();
   updateStatPreview();
-  renderSkillLib();
-  renderLeaderLib();
   checkLeaderDup();
   checkSkillDup();
+  syncPills();
+  updateBadges();
+  updateChrome();
   $('output').textContent = 'MONSTER_DATA を以下に追加／更新（保存ボタンなら monsters.js 全体を書き出し）:\n\n' + serMonster(buildMonster());
 }
-function say(msg, err){ const n=$('notice'); n.textContent=msg; n.className='notice'+(err?' err':''); }
-
-// ---------- モンスター選択 ----------
-function refreshSelect(){
-  const ids = Object.keys(db).map(Number).sort((a,b)=>a-b);
-  $('monSelect').innerHTML = '<option value="__new">＋ 新規モンスター</option>'+ids.map(id=>`<option value="${id}">${id}: ${esc(db[id].name||'')}</option>`).join('');
-  $('monSelect').value = currentId===null?'__new':String(currentId);
-  renderTplLib();
+// 画面の下に出る、ちいさなお知らせ
+let toastTimer=null;
+function toast(msg,err){
+  const t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':'');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.className='toast'; },err?5200:3400);
 }
+function say(msg, err){ toast(msg,err); }
+// ---------- モンスター一覧・選択 ----------
+function refreshSelect(){ renderTplLib(); updateChrome(); }
 // 現在の編集内容を db に反映してから切り替える
 function commitCurrent(){
   const cur = buildMonster();
@@ -1433,21 +2001,61 @@ function commitCurrent(){
   if(currentId!==null && String(currentId)!==String(cur.id)) delete db[currentId];
   db[cur.id]=cur; currentId=cur.id;
 }
-let dirty=false;
-// ---------- 既存モンスターをテンプレートに ----------
+// 切り替える前に反映する。IDが他のモンスターとぶつかる時は、上書きしてしまわないよう止める
+function commitGuard(){
+  if(!dirty) return true;
+  const cur=buildMonster();
+  if(Number.isFinite(cur.id)&&cur.id>0&&db[cur.id]&&(currentId===null||String(currentId)!==String(cur.id))){
+    alert(`ID ${cur.id} は、すでに別のモンスターで使われています。IDを変えてから移動してください。`);
+    return false;
+  }
+  commitCurrent();
+  return true;
+}
+const LIST_ATTRS=[['','すべて'],['fire','火'],['water','水'],['wood','木'],['light','光'],['dark','闇'],['heal','回復'],['poison','毒'],['none','無']];
+function buildListChips(){
+  $('listAttrChips').innerHTML=LIST_ATTRS.map(([v,n])=>`<button type="button" class="pill sm${listAttr===v?' on':''}" data-lattr="${v}">${v&&ATTR_COLOR[v]?`<i class="dot" style="background:${ATTR_COLOR[v]}"></i>`:''}${n}</button>`).join('');
+}
+function mcardHtml(m){
+  const c=ATTR_COLOR[m.attr]||'#94a3b8', sc=m.sub?(ATTR_COLOR[m.sub]||'#94a3b8'):'';
+  const cur=currentId!==null&&String(m.id)===String(currentId);
+  return `<button type="button" class="mcard${cur?' cur':''}" data-tpl="${esc(m.id)}" style="--c:${c}">
+    <span class="mthumb"><img src="${esc(m.img||('m'+m.id+'.png'))}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('ok')" onerror="this.remove()"></span>
+    <span class="minfo">
+      <span class="m1"><span class="mid">${esc(m.id)}</span><span class="mnm">${esc(m.name||'')}</span></span>
+      <span class="m2"><i class="dot" style="background:${c}"></i>${esc(ATTR_NAME[m.attr]||m.attr||'')}${m.sub?`<span class="sep">/</span><i class="dot" style="background:${sc}"></i>${esc(ATTR_NAME[m.sub]||m.sub)}`:''}<span class="sep">・</span>${esc(m.type||'')}<span class="rar">★${esc(m.rarity??'')}</span></span>
+      <span class="m3">スキル: ${esc((m.skill&&m.skill.name)||'-')}　リーダー: ${esc((m.leaderSkill&&m.leaderSkill.name)||'-')}</span>
+    </span>${cur?'<span class="curtag">編集中</span>':''}</button>`;
+}
 function renderTplLib(){
   const kw=$('tplSearch').value.trim().toLowerCase();
   const ids=Object.keys(db).map(Number).sort((a,b)=>a-b);
   const rows=ids.map(id=>db[id]).filter(m=>{
+    if(listAttr && m.attr!==listAttr) return false;
     if(!kw) return true;
     const hay=[m.id,m.name,ATTR_NAME[m.attr]||m.attr,m.type,m.skill&&m.skill.name,m.leaderSkill&&m.leaderSkill.name].join(' ').toLowerCase();
     return hay.includes(kw);
   });
-  $('tplList').innerHTML = rows.map(m=>`<div class="libitem"><div class="info"><div class="nm">${esc(m.id)}: ${esc(m.name||'')}</div><div class="ds">★${esc(m.rarity??'')} ${esc(ATTR_NAME[m.attr]||m.attr||'')} / ${esc(m.type||'')} ／ スキル: ${esc((m.skill&&m.skill.name)||'-')} ／ リーダー: ${esc((m.leaderSkill&&m.leaderSkill.name)||'-')}</div></div><button type="button" data-tpl="${esc(m.id)}">テンプレートにする</button></div>`).join('') || '<p class="small" style="padding:10px">該当するモンスターがいません。</p>';
+  $('listCount').textContent = ids.length ? (rows.length===ids.length?`${ids.length}体`:`${rows.length}体を表示中（全${ids.length}体）`) : '';
+  $('tplList').innerHTML = rows.map(mcardHtml).join('')
+    || `<p class="empty">${ids.length?'該当するモンスターがいません。':'モンスターのデータがありません。右上の「データ読み込み」から monsters.js を読み込んでください。'}</p>`;
 }
 $('tplSearch').addEventListener('input',renderTplLib);
+function setTplMode(on){
+  tplMode=on; $('tplBanner').hidden=!on; $('fabNew').hidden=on;
+  if(!on) $('tplEvo').checked=false;
+  renderTplLib();
+}
+// 一覧でタップ → 編集画面へ（'__new' なら白紙の新規）
+function openMonster(v){
+  if(!commitGuard()) return;
+  if(v==='__new'){ currentId=null; loadMonsterToForm(blankMonster()); dirty=false; }
+  else{ currentId=Number(v); loadMonsterToForm(db[currentId]); dirty=false; }
+  refreshSelect(); update(); enterEdit('basic');
+}
+// ---------- 既存モンスターをテンプレートに ----------
 function startFromTemplate(src){
-  commitCurrent();                       // 今の編集内容は一覧に保存してから切り替える
+  if(!commitGuard()) return;             // 今の編集内容は一覧に保存してから切り替える
   const m=structuredClone(src);
   const ids=Object.keys(db).map(Number);
   m.id=Math.max(...ids,99)+1;            // 新しい空きID
@@ -1455,9 +2063,9 @@ function startFromTemplate(src){
   delete m.img;                          // 画像は新IDから自動（m{ID}.png）
   if(!$('tplEvo').checked) delete m.evolutions;
   currentId=null;                        // 新規扱い（元モンスターは上書きしない）
-  loadMonsterToForm(m); dirty=true; refreshSelect(); update();
+  loadMonsterToForm(m); touch(); setTplMode(false); refreshSelect(); update();
   say(`「${src.name}」をテンプレートに新規モンスター（ID ${m.id}）を作成しました。`);
-  window.scrollTo({top:$('monId').getBoundingClientRect().top+scrollY-80,behavior:'smooth'});
+  enterEdit('basic');
 }
 function blankMonster(){
   const ids = Object.keys(db).map(Number);
@@ -1471,6 +2079,7 @@ function blankMonster(){
 // ---------- イベント ----------
 document.addEventListener('input', e=>{
   const t=e.target;
+  if(t.closest('.sheet')) return;                                      // シートの中の検索欄は専用の処理
   if(t.closest('#tabStats')) return;                                   // ステータス一覧は専用の処理
   if(t.closest('#tabLeader') && t.dataset.kind!=='bulk') return;       // リーダースキル一括編集は専用の処理
   if(t.dataset.field){
@@ -1484,53 +2093,84 @@ document.addEventListener('input', e=>{
     else if(key==='attr2'&&t.value===''){ delete eff.data[key]; }
     else eff.data[key]=t.value;
     if(t.dataset.kind==='active') refreshRandPreview(t);
+    refreshEffSummary(t);
   } else if(t.dataset.evo!==undefined){
     const ev=evolutions[+t.dataset.evo];
     if(t.dataset.mat!==undefined) ev.materials[+t.dataset.mat][t.dataset.f]=t.dataset.f==='count'?Number(t.value):t.value;
     else ev[t.dataset.f]=t.value;
-  } else if(t.id==='fileMonsters'||t.id==='fileItems'||t.id==='monSelect'||t.id==='tplSearch'||t.id==='tplEvo'||t.id==='skLibSearch'||t.id==='lsLibSearch') return;
+    refreshEvoNames(t);
+  } else if(t.id==='fileMonsters'||t.id==='fileItems'||t.id==='tplSearch'||t.id==='tplEvo') return;
   if(t.dataset.kind==='bulk'){ blEffChanged(); return; }
-  dirty=true; update();
-});
-document.addEventListener('change', e=>{
-  const t=e.target;
-  if(t.dataset.role==='kind'){
-    const kind=t.dataset.kind; const list=getList(kind); const tpl=kind==='active'?activeTemplates:leaderTemplates;
-    list[+t.dataset.i]={key:t.value,data:structuredClone(tpl[t.value].data)};
-    renderEffects(kind); if(kind==='bulk'){ blEffChanged(); return; } dirty=true; update();
-  } else if(t.dataset.role==='subkind'){   // 「何かが起こる」のパターンの中の効果の種類を変える
-    const o=getList('active')[+t.dataset.i].data.options[+t.dataset.opt];
-    o.effects[+t.dataset.sub]={key:t.value,data:structuredClone(activeTemplates[t.value].data)};
-    renderEffects('active'); dirty=true; update();
-  } else if(t.dataset.field && t.type==='checkbox'){ /* input で処理済み */ }
+  touch(); update();
 });
 // ゆめかわふわ／レース額縁／漫画コマ割りカットインは、どれか1つだけ（1つにチェックしたら、ほかは外す）
 $('skYume').addEventListener('change',()=>{ if($('skYume').checked){ $('skLace').checked=false; $('skManga').checked=false; } updateCutinHint(); });
 $('skLace').addEventListener('change',()=>{ if($('skLace').checked){ $('skYume').checked=false; $('skManga').checked=false; } updateCutinHint(); });
 $('skManga').addEventListener('change',()=>{ if($('skManga').checked){ $('skYume').checked=false; $('skLace').checked=false; } updateCutinHint(); });
+
+// 画面まわり（ナビ・タブ・シート・ボタン）
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-nav],[data-sec],[data-pv],[data-type],[data-lattr],[data-fold],[data-pick],[data-pick-sub],[data-kopt],[data-open],[data-close],[data-newmode],[data-blclose],#barBack,#topSave,#fabNew,#tplCancel,#openSkLib,#openLsLib,#stFilterBtn,#stDirBtn');
+  if(!el) return;
+  const d=el.dataset;
+  if(d.nav){ navTo(d.nav); return; }
+  if(d.sec){ showEditSec(d.sec); return; }
+  if(d.pv!==undefined){ const sel=$(d.pf); sel.value=d.pv; sel.dispatchEvent(new Event('input',{bubbles:true})); return; }
+  if(d.type!==undefined){ const inp=$('monType'); inp.value=d.type; inp.dispatchEvent(new Event('input',{bubbles:true})); return; }
+  if(d.lattr!==undefined){ listAttr=d.lattr; buildListChips(); renderTplLib(); return; }
+  if(d.fold){ toggleFold(d.fold); return; }
+  if(d.pick){ const [kind,i]=d.pick.split(':'); openKindPicker({kind,i:+i}); return; }
+  if(d.pickSub){ const [i,j,k]=d.pickSub.split(':').map(Number); openKindPicker({kind:'active',i,j,k,sub:true}); return; }
+  if(d.kopt){ pickKind(d.kopt); return; }
+  if(d.open){ openSheet(d.open); return; }
+  if(d.close){ const sh=el.closest('.sheet'); if(sh) closeLayer(sh.id); return; }
+  if(d.newmode){
+    if(d.newmode==='blank') closeLayer('shNew',()=>openMonster('__new'));
+    else closeLayer('shNew',()=>{ setTplMode(true); window.scrollTo(0,0); });
+    return;
+  }
+  if(d.blclose){ closeLayer('blForm'); return; }
+  switch(el.id){
+    case 'barBack': leaveEdit(); break;
+    case 'topSave': if(curTab==='single') saveSingle(); else saveBulk(); break;
+    case 'fabNew': openSheet('shNew'); break;
+    case 'tplCancel': setTplMode(false); break;
+    case 'openSkLib': $('skLibSearch').value=''; renderSkillLib(); openSheet('shSkLib'); $('skLibList').parentNode.scrollTop=0; break;
+    case 'openLsLib': $('lsLibSearch').value=''; renderLeaderLib(); openSheet('shLsLib'); $('lsLibList').parentNode.scrollTop=0; break;
+    case 'stFilterBtn': $('stFilters').hidden=!$('stFilters').hidden; break;
+    case 'stDirBtn': stSetSort(stSort,!stDesc); break;
+  }
+});
+
+// 効果・進化先・ライブラリのボタン
 document.addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.stage!==undefined){ showStage(+t.dataset.stage); return; }
   if(t.dataset.stageAdd!==undefined){ addStage(); return; }
   if(t.dataset.stageDel!==undefined){ removeStage(); return; }
-  if(t.id==='imgReset'){ imgKeep=''; dirty=true; update(); return; }
-  if(t.dataset.lslib!==undefined){ const x=lsLibCache[+t.dataset.lslib]; if(x){ applyLeader(structuredClone(x.ls)); say(`リーダースキル「${x.ls.name}」を適用しました。`); } return; }
-  if(t.dataset.tpl!==undefined){ const src=db[t.dataset.tpl]; if(src) startFromTemplate(src); return; }
+  if(t.id==='imgReset'){ imgKeep=''; touch(); update(); return; }
+  if(t.dataset.lslib!==undefined){ const x=lsLibCache[+t.dataset.lslib]; if(x){ applyLeader(structuredClone(x.ls)); say(`リーダースキル「${x.ls.name}」を適用しました。`); closeLayer('shLsLib'); } return; }
+  if(t.dataset.tpl!==undefined){ const src=db[t.dataset.tpl]; if(!src) return; if(tplMode) startFromTemplate(src); else openMonster(src.id); return; }
   if(t.id==='dupMon'){ const cur=buildMonster(); if(!Number.isFinite(cur.id)||cur.id<=0){ say('モンスターIDを正しく入力してください。',true); return; } startFromTemplate(cur); return; }
-  if(t.dataset.lib!==undefined){ const x=skLibCache[+t.dataset.lib]; if(x) applySkill(structuredClone(x.skill)); say(`スキル「${x.skill.name}」を適用しました。`); return; }
-  if(t.dataset.optAdd!==undefined){ getList('active')[+t.dataset.optAdd].data.options.push({desc:'',effects:[{key:'selfAtkBuff',data:structuredClone(activeTemplates.selfAtkBuff.data)}]}); renderEffects('active'); dirty=true; update(); return; }
-  if(t.dataset.optDel!==undefined){ const [i,j]=t.dataset.optDel.split(':').map(Number); getList('active')[i].data.options.splice(j,1); renderEffects('active'); dirty=true; update(); return; }
-  if(t.dataset.subAdd!==undefined){ const [i,j]=t.dataset.subAdd.split(':').map(Number); getList('active')[i].data.options[j].effects.push({key:'selfAtkBuff',data:structuredClone(activeTemplates.selfAtkBuff.data)}); renderEffects('active'); dirty=true; update(); return; }
-  if(t.dataset.subDel!==undefined){ const [i,j,k]=t.dataset.subDel.split(':').map(Number); getList('active')[i].data.options[j].effects.splice(k,1); renderEffects('active'); dirty=true; update(); return; }
+  if(t.dataset.lib!==undefined){ const x=skLibCache[+t.dataset.lib]; if(x){ applySkill(structuredClone(x.skill)); say(`スキル「${x.skill.name}」を適用しました。`); closeLayer('shSkLib'); } return; }
+  if(t.dataset.optAdd!==undefined){ getList('active')[+t.dataset.optAdd].data.options.push({desc:'',effects:[{key:'selfAtkBuff',data:structuredClone(activeTemplates.selfAtkBuff.data)}]}); renderEffects('active'); touch(); update(); return; }
+  if(t.dataset.optDel!==undefined){ const [i,j]=t.dataset.optDel.split(':').map(Number); getList('active')[i].data.options.splice(j,1); renderEffects('active'); touch(); update(); return; }
+  if(t.dataset.subAdd!==undefined){ const [i,j]=t.dataset.subAdd.split(':').map(Number); getList('active')[i].data.options[j].effects.push({key:'selfAtkBuff',data:structuredClone(activeTemplates.selfAtkBuff.data)}); renderEffects('active'); touch(); update(); return; }
+  if(t.dataset.subDel!==undefined){ const [i,j,k]=t.dataset.subDel.split(':').map(Number); getList('active')[i].data.options[j].effects.splice(k,1); renderEffects('active'); touch(); update(); return; }
   if(t.dataset.add){ const kind=t.dataset.add; const tpl=kind==='active'?activeTemplates:leaderTemplates; const key=Object.keys(tpl)[0];
-    getList(kind).push({key,data:structuredClone(tpl[key].data)}); renderEffects(kind); if(kind==='bulk'){ blEffChanged(); return; } dirty=true; update(); }
-  else if(t.dataset.role==='remove'){ getList(t.dataset.kind).splice(+t.dataset.i,1); renderEffects(t.dataset.kind); if(t.dataset.kind==='bulk'){ blEffChanged(); return; } dirty=true; update(); }
-  else if(t.id==='addEvo'){ evolutions.push({to:'',materials:[{item:'puzzle1',count:1}]}); renderEvos(); dirty=true; update(); }
-  else if(t.dataset.evoRemove!==undefined){ evolutions.splice(+t.dataset.evoRemove,1); renderEvos(); dirty=true; update(); }
-  else if(t.dataset.matAdd!==undefined){ evolutions[+t.dataset.matAdd].materials.push({item:'',count:1}); renderEvos(); dirty=true; update(); }
-  else if(t.dataset.matRemove!==undefined){ const [i,j]=t.dataset.matRemove.split(':').map(Number); evolutions[i].materials.splice(j,1); renderEvos(); dirty=true; update(); }
+    getList(kind).push({key,data:structuredClone(tpl[key].data),open:true}); renderEffects(kind); if(kind==='bulk'){ blEffChanged(); return; } touch(); update(); }
+  else if(t.dataset.role==='remove'){ getList(t.dataset.kind).splice(+t.dataset.i,1); renderEffects(t.dataset.kind); if(t.dataset.kind==='bulk'){ blEffChanged(); return; } touch(); update(); }
+  else if(t.id==='addEvo'){ evolutions.push({to:'',materials:[{item:'puzzle1',count:1}]}); renderEvos(); touch(); update(); }
+  else if(t.dataset.evoRemove!==undefined){ evolutions.splice(+t.dataset.evoRemove,1); renderEvos(); touch(); update(); }
+  else if(t.dataset.matAdd!==undefined){ evolutions[+t.dataset.matAdd].materials.push({item:'',count:1}); renderEvos(); touch(); update(); }
+  else if(t.dataset.matRemove!==undefined){ const [i,j]=t.dataset.matRemove.split(':').map(Number); evolutions[i].materials.splice(j,1); renderEvos(); touch(); update(); }
 });
-$('autoLsDesc').onclick=()=>{ $('lsDesc').value=describeLeader(leaderEffects.map(e=>e.data)); dirty=true; update(); };
+
+// スマホでキーボードが出ている間は、下のナビを隠す（画面を広く使う）
+const TYPING_SEL='input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select';
+document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches(TYPING_SEL)) document.body.classList.add('typing'); });
+document.addEventListener('focusout',()=>{ setTimeout(()=>{ const a=document.activeElement; if(!a||!a.matches||!a.matches(TYPING_SEL)) document.body.classList.remove('typing'); },80); });
+$('autoLsDesc').onclick=()=>{ $('lsDesc').value=describeLeader(leaderEffects.map(e=>e.data)); touch(); update(); };
 // ソウル強化の効果JSONを読む（空欄なら null、不正なら例外）
 function readSoulEffects(tier){
   const raw=$(tier==='2'?'lsSoul2Effects':'lsSoul5Effects').value.trim();
@@ -1546,7 +2186,7 @@ document.querySelectorAll('[data-auto-soul]').forEach(btn=>btn.addEventListener(
     if(!effects){ $('lsSoulConfigError').textContent=`${tier}個段階: 効果JSONが空です。`; return; }
     $(tier==='2'?'lsSoul2Desc':'lsSoul5Desc').value=describeLeader(effects);
     $('lsSoulConfigError').textContent='';
-    dirty=true; update();
+    touch(); update();
   } catch(err) { $('lsSoulConfigError').textContent=`${tier}個段階: ${err.message}`; }
 }));
 document.querySelectorAll('[data-copy-soul="from2"]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1556,7 +2196,7 @@ document.querySelectorAll('[data-copy-soul="from2"]').forEach(btn=>btn.addEventL
     $('lsSoul5Effects').value=$('lsSoul2Effects').value;
     $('lsSoul5Desc').value=$('lsSoul2Desc').value.trim()||describeLeader(effects);
     $('lsSoulConfigError').textContent='';
-    dirty=true; update();
+    touch(); update();
   } catch(err) { $('lsSoulConfigError').textContent=`2個段階: ${err.message}`; }
 }));
 document.querySelectorAll('[data-copy-soul="2"],[data-copy-soul="5"]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1564,19 +2204,10 @@ document.querySelectorAll('[data-copy-soul="2"],[data-copy-soul="5"]').forEach(b
   $(target).value=JSON.stringify(leaderEffects.map(e=>cleanEff(e.data)),null,2);
   if(btn.dataset.copySoul==='2') $('lsSoul2Desc').value=$('lsDesc').value;
   else $('lsSoul5Desc').value=$('lsDesc').value;
-  dirty=true; update();
+  touch(); update();
 }));
-$('autoSkDesc').onclick=()=>{ $('skDesc').value=describeActive(activeEffects.map(e=>cleanOne(e.data))); flushStage(); applyChangeLines(); loadStageToForm(); dirty=true; update(); };
-$('fixChangeLines').onclick=()=>{ flushStage(); applyChangeLines(); loadStageToForm(); dirty=true; update(); say('各スキルの説明の末尾を「スキルXに変化。」に整えました。'); };
-
-$('monSelect').onchange=()=>{
-  commitCurrent();
-  const v=$('monSelect').value;
-  if(v==='__new'){ currentId=null; loadMonsterToForm(blankMonster()); dirty=false; }
-  else { currentId=Number(v); loadMonsterToForm(db[currentId]); dirty=false; }
-  refreshSelect(); update();
-};
-
+$('autoSkDesc').onclick=()=>{ $('skDesc').value=describeActive(activeEffects.map(e=>cleanOne(e.data))); flushStage(); applyChangeLines(); loadStageToForm(); touch(); update(); };
+$('fixChangeLines').onclick=()=>{ flushStage(); applyChangeLines(); loadStageToForm(); touch(); update(); say('各スキルの説明の末尾を「スキルXに変化。」に整えました。'); };
 function readFileText(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsText(file,'utf-8'); }); }
 $('fileMonsters').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -1584,7 +2215,7 @@ $('fileMonsters').onchange=async e=>{
     const code=await readFileText(f);
     const data=new Function(code+'\n;return MONSTER_DATA;')();
     applyMonsterData(data,code,f.name);
-  }catch(err){ $('loadNotice').textContent='読み込めませんでした: '+err.message; $('loadNotice').className='notice err'; }
+  }catch(err){ $('loadNotice').textContent='読み込めませんでした: '+err.message; $('loadNotice').className='notice err'; toast('読み込めませんでした: '+err.message,true); }
 };
 function applyMonsterData(data,code,name){
   {
@@ -1600,13 +2231,14 @@ function applyMonsterData(data,code,name){
     const ids=Object.keys(db).map(Number).sort((a,b)=>a-b);
     currentId=ids[0]??null;
     if(currentId!==null) loadMonsterToForm(db[currentId]); else loadMonsterToForm(blankMonster());
-    snapshotBase(); bulkDirty=false; bl.key=null; updateSaveState();
+    snapshotBase(); bulkDirty=false; unsaved=false; bl.key=null; updateSaveState();
     refreshSelect(); update();
     $('loadNotice').textContent=`${name} を読み込みました（${ids.length}体）。`; $('loadNotice').className='notice';
+    if(!$('shData').hidden){ toast(`${name} を読み込みました（${ids.length}体）。`); closeLayer('shData'); }
   }
 }
 function applyItems(items,name){
-  $('itemList').innerHTML=Object.values(items).map(i=>`<option value="${esc(i.id)}">${esc(i.name||'')}</option>`).join('');
+  setItems(items);
   return Object.keys(items).length;
 }
 $('fileItems').onchange=async e=>{
@@ -1614,77 +2246,172 @@ $('fileItems').onchange=async e=>{
   try{
     const code=await readFileText(f);
     const items=new Function(code+'\n;return ITEM_DATA;')();
-    $('itemList').innerHTML=Object.values(items).map(i=>`<option value="${esc(i.id)}">${esc(i.name||'')}</option>`).join('');
+    setItems(items);
     $('loadNotice').textContent=`${f.name} を読み込みました（素材候補 ${Object.keys(items).length}件）。`; $('loadNotice').className='notice';
-  }catch(err){ $('loadNotice').textContent='items.js を読み込めませんでした: '+err.message; $('loadNotice').className='notice err'; }
+    if(!$('shData').hidden){ toast(`${f.name} を読み込みました（素材候補 ${Object.keys(items).length}件）。`); closeLayer('shData'); }
+  }catch(err){ $('loadNotice').textContent='items.js を読み込めませんでした: '+err.message; $('loadNotice').className='notice err'; toast('items.js を読み込めませんでした: '+err.message,true); }
 };
-
-$('saveAll').onclick=()=>{
+// ---------- 保存・コピー・削除 ----------
+function downloadMonstersJs(text){
+  const blob=new Blob([text],{type:'text/javascript'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='monsters.js'; a.click(); URL.revokeObjectURL(a.href);
+}
+function markSaved(){ unsaved=false; bulkDirty=false; snapshotBase(); updateSaveState(); }
+// db の内容だけを書き出す（一括編集・ステータス一覧・未編集のとき）
+function saveFromDb(){
+  const ids=Object.keys(db).map(Number).sort((a,b)=>a-b);
+  if(!ids.length) return false;
+  downloadMonstersJs(fileHeader+'const MONSTER_DATA = {\n'+ids.map(id=>serMonster(db[id])).join(',\n')+'\n};'+fileTail);
+  markSaved();
+  return true;
+}
+function saveBulk(){
+  const ok=saveFromDb();
+  if(ok){ toast('monsters.js を保存しました。js/data/monsters.js と置き換えてください。'); if(curTab==='stats') renderSt({filters:false,keepScroll:true}); }
+  else toast('モンスターが読み込まれていません。',true);
+}
+// 編集中のモンスターも含めて書き出す
+function saveSingle(){
+  if(currentId===null && !dirty) return saveBulk();       // まだ触っていない新規は含めない
   const cur=buildMonster();
   if(!Number.isFinite(cur.id)||cur.id<=0){ say('モンスターIDを正しく入力してください。',true); return; }
   if(currentId===null && db[cur.id]){ say(`ID ${cur.id} は既にあります。別のIDにしてください。`,true); return; }
   if(currentId!==null && String(currentId)!==String(cur.id) && db[cur.id]){ say(`ID ${cur.id} は既に使われています。`,true); return; }
-  const text=fullFile();
-  const blob=new Blob([text],{type:'text/javascript'}), a=document.createElement('a');
-  a.href=URL.createObjectURL(blob); a.download='monsters.js'; a.click(); URL.revokeObjectURL(a.href);
+  downloadMonstersJs(fullFile());
   commitCurrent(); dirty=true; commitCurrent(); refreshSelect();
-  snapshotBase(); bulkDirty=false; updateSaveState();
+  markSaved();
   say('monsters.js を保存しました。js/data/monsters.js と置き換えてください。');
-};
-$('copyOne').onclick=async()=>{ try{ await navigator.clipboard.writeText(serMonster(buildMonster())); say('コピーしました。'); }catch{ say('コピーできませんでした。手動で選択してください。',true); } };
+}
+$('saveAll').onclick=saveSingle;
+$('copyOne').onclick=async()=>{ try{ await navigator.clipboard.writeText(serMonster(buildMonster())); say('コピーしました。'); }catch{ say('コピーできませんでした。コードを開いて手動で選択してください。',true); } };
 $('deleteMon').onclick=()=>{
   if(currentId===null){ say('まだ一覧にないモンスターです。',true); return; }
   if(!confirm(`ID ${currentId} を一覧から削除しますか？（保存するまでファイルは変わりません）`)) return;
-  delete db[currentId]; currentId=null; loadMonsterToForm(blankMonster()); dirty=false; refreshSelect(); update(); say('削除しました。保存すると反映されます。');
+  delete db[currentId]; currentId=null; loadMonsterToForm(blankMonster()); dirty=false; unsaved=true; updateSaveState(); refreshSelect(); update();
+  say('削除しました。保存すると反映されます。');
+  leaveEdit();
 };
-
 // =====================================================
 // タブ切り替え／一括編集（リーダースキル・ステータス一覧）
 // =====================================================
-let curTab='single';
 let bulkDirty=false;            // 一括編集タブで変更したが、まだ保存していない
 let baseStats={};               // 読み込み／保存した時点のステータス（変更箇所の色付け用）
 const bl={key:null,ids:[],checked:new Set(),effects:[]};
 function getList(kind){ return kind==='active'?activeEffects:kind==='bulk'?bl.effects:leaderEffects; }
 function snapshotBase(){ baseStats={}; Object.values(db).forEach(m=>{ baseStats[m.id]=structuredClone(m.stats||{}); }); }
-function updateSaveState(){ document.querySelectorAll('.bulkState').forEach(el=>{ el.textContent=bulkDirty?'⚠ 未保存の変更があります':''; }); }
-window.addEventListener('beforeunload',e=>{ if(bulkDirty){ e.preventDefault(); e.returnValue=''; } });
 // 一括編集で db を書き換えたあと、個別編集フォームが古いままにならないよう合わせる
 function syncFormFromDb(){ if(currentId!==null&&db[currentId]){ loadMonsterToForm(db[currentId]); dirty=false; } }
+// ---------- 画面のかさなり（スマホの「戻る」で、開いている画面を1つ閉じる） ----------
+//   シート・全画面の編集・個別編集は「かさなり」として履歴に積み、戻る操作で上から順に閉じる。
+const layerStack=[]; let afterPop=null;
+const layerTop=()=>layerStack.length?layerStack[layerStack.length-1].name:null;
+function openLayer(name,closeFn){
+  let hist=true;
+  try{ history.pushState({layer:name},''); }catch(err){ hist=false; }
+  layerStack.push({name,closeFn,hist});
+}
+function closeLayer(name,then){
+  const i=layerStack.map(l=>l.name).lastIndexOf(name);
+  if(i<0){ if(then) then(); return; }
+  const top=layerStack[i];
+  if(i!==layerStack.length-1||!top.hist){ layerStack.splice(i,1); top.closeFn(); if(then) then(); return; }
+  afterPop=then||null;
+  history.back();
+}
+window.addEventListener('popstate',()=>{
+  const l=layerStack.pop(); if(!l) return;
+  const r=l.closeFn();
+  const f=afterPop; afterPop=null;
+  if(r!==false&&f) f();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const n=layerTop(); if(n&&n!=='edit') closeLayer(n);
+});
 
-function showTab(t){
-  if(t===curTab) return;
-  if(curTab==='single'&&dirty){
-    if(currentId===null&&db[num('monId')]){ alert('新規モンスターのIDが既存のモンスターと重複しています。IDを変えてからタブを切り替えてください。'); return; }
-    commitCurrent();
-  }
+// ---------- ボトムシート ----------
+function updateLock(){ document.body.classList.toggle('lock',[...document.querySelectorAll('.sheet,.fullsheet')].some(s=>!s.hidden)); }
+function openSheet(id){
+  const el=$(id); if(!el||!el.hidden) return;
+  el.hidden=false; updateLock();
+  openLayer(id,()=>{ el.hidden=true; updateLock(); });
+}
+
+// ---------- 画面の切り替え ----------
+function applyView(){
+  $('tabSingle').hidden = curTab!=='single';
+  $('tabLeader').hidden = curTab!=='leader';
+  $('tabStats').hidden  = curTab!=='stats';
+  $('viewList').hidden  = singleView!=='list';
+  $('viewEdit').hidden  = singleView!=='edit';
+  $('fabNew').hidden = tplMode;
+  document.querySelectorAll('.nav button').forEach(b=>{
+    const n=b.dataset.nav;
+    const on = n==='leader' ? curTab==='leader' : n==='stats' ? curTab==='stats' : (curTab==='single'&&singleView===n);
+    b.classList.toggle('on',on);
+    if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  updateChrome();
+}
+function showEditSec(sec,silent){
+  editSec=sec;
+  document.querySelectorAll('[data-secbody]').forEach(d=>{ d.hidden=d.dataset.secbody!==sec; });
+  const bar=$('subtabs');
+  bar.querySelectorAll('button').forEach(b=>{
+    const on=b.dataset.sec===sec;
+    b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false');
+    if(on&&bar.scrollWidth>bar.clientWidth) bar.scrollLeft=b.offsetLeft-(bar.clientWidth-b.offsetWidth)/2;
+  });
+  if(!silent) window.scrollTo(0,0);
+}
+let listScroll=0;
+// 個別編集（一覧→編集）
+function enterEdit(sec){
+  curTab='single';
+  if(singleView!=='edit'){ listScroll=window.scrollY; singleView='edit'; openLayer('edit',editLayerClose); }
+  applyView();
+  showEditSec(sec||editSec||'basic');
+  update();
+}
+function editLayerClose(){
+  if(!commitGuard()){ openLayer('edit',editLayerClose); return false; }   // IDが重複していたら戻れない
+  singleView='list'; applyView(); refreshSelect(); update();
+  requestAnimationFrame(()=>window.scrollTo(0,listScroll));
+}
+function leaveEdit(then){
+  if(!commitGuard()) return;
+  closeLayer('edit',then);
+}
+// 「個別編集 / リーダー一括 / ステータス」のタブ切り替え
+function switchTab(t){
+  if(t===curTab) return true;
+  if(curTab==='single'&&!commitGuard()) return false;
   curTab=t;
-  [['single','tabSingle'],['leader','tabLeader'],['stats','tabStats']].forEach(([k,id])=>{ $(id).hidden=(k!==t); });
-  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  applyView();
   if(t==='single'){ syncFormFromDb(); refreshSelect(); update(); }
   else if(t==='leader') renderBl();
   else renderSt();
   updateSaveState();
-}
-document.querySelectorAll('.tabbtn').forEach(b=>{ b.onclick=()=>showTab(b.dataset.tab); });
-
-// 一括編集タブ用の保存（db の内容だけを書き出す）
-function saveFromDb(){
-  const ids=Object.keys(db).map(Number).sort((a,b)=>a-b);
-  if(!ids.length){ return false; }
-  const text=fileHeader+'const MONSTER_DATA = {\n'+ids.map(id=>serMonster(db[id])).join(',\n')+'\n};'+fileTail;
-  const blob=new Blob([text],{type:'text/javascript'}), a=document.createElement('a');
-  a.href=URL.createObjectURL(blob); a.download='monsters.js'; a.click(); URL.revokeObjectURL(a.href);
-  snapshotBase(); bulkDirty=false; updateSaveState();
+  window.scrollTo(0,0);
   return true;
 }
-document.querySelectorAll('[data-savedb]').forEach(b=>{ b.onclick=()=>{
-  const ok=saveFromDb();
-  const n=curTab==='leader'?$('blSaveNotice'):$('stSaveNotice');
-  n.textContent=ok?'monsters.js を保存しました。js/data/monsters.js と置き換えてください。':'モンスターが読み込まれていません。'; n.className='notice'+(ok?'':' err');
-  if(ok&&curTab==='stats') renderSt();
-}; });
-
+// 下のナビ
+function navTo(target){
+  const inEdit=curTab==='single'&&singleView==='edit';
+  if(target==='edit'){
+    if(inEdit) return;
+    if(curTab!=='single'&&!switchTab('single')) return;
+    enterEdit(); return;
+  }
+  if(target==='list'){
+    if(inEdit){ leaveEdit(); return; }
+    if(curTab!=='single'){ switchTab('single'); return; }
+    window.scrollTo({top:0,behavior:'smooth'}); return;
+  }
+  if(curTab===target) return;
+  if(inEdit){ leaveEdit(()=>switchTab(target)); return; }
+  switchTab(target);
+}
 // ---------- リーダースキル一括編集 ----------
 function blGroups(){
   const map=new Map();
@@ -1699,23 +2426,27 @@ function blGroups(){
 let blCache=[];
 function renderBl(){
   const n=Object.keys(db).length;
-  $('blInfo').textContent=n?`${n}体のモンスターを読み込み済み。`:'モンスターが読み込まれていません。「個別編集」タブで monsters.js を読み込んでください。';
   const kw=$('blSearch').value.trim().toLowerCase();
   const all=blGroups();
   const nameCnt={}; all.forEach(g=>{ nameCnt[g.ls.name]=(nameCnt[g.ls.name]||0)+1; });
   blCache=all.filter(g=>!kw||(g.ls.name+' '+(g.ls.desc||'')+' '+g.users.map(u=>u.name).join(' ')).toLowerCase().includes(kw));
   blCache.sort((a,b)=>cmpKey(leaderSortKey(a.ls),leaderSortKey(b.ls)));
+  $('blInfo').textContent=n?(blCache.length===all.length?`${all.length}種類のリーダースキル（${n}体）`:`${blCache.length}種類を表示中（全${all.length}種類）`):'モンスターが読み込まれていません。「一覧」の「データ読み込み」から monsters.js を読み込んでください。';
   $('blList').innerHTML=blCache.map((g,i)=>{
     const desc=(g.ls.desc||describeLeader(g.ls.effects||[])||'（説明なし）').replace(/\n/g,' ');
     const names=g.users.slice(0,4).map(u=>u.name).join('、')+(g.users.length>4?` ほか${g.users.length-4}体`:'');
-    return `<div class="libitem pick${g.key===bl.key?' sel':''}" data-blsel="${i}"><div class="info"><div class="nm">${esc(g.ls.name||'（名前なし）')}${nameCnt[g.ls.name]>1?'<span class="tag">効果違い</span>':''}</div><div class="ds">${esc(desc)}　／ ${esc(names)}</div></div><span class="cnt">${g.users.length}体</span></div>`;
-  }).join('')||'<p class="small" style="padding:10px">該当するリーダースキルがありません。</p>';
+    return `<button type="button" class="libitem${g.key===bl.key?' sel':''}" data-blsel="${i}"><span class="info"><span class="nm">${esc(g.ls.name||'（名前なし）')}${nameCnt[g.ls.name]>1?'<span class="tag">効果違い</span>':''}</span><span class="ds">${esc(desc)}</span><span class="from">${esc(names)}</span></span><span class="cnt">${g.users.length}体</span></button>`;
+  }).join('')||'<p class="empty">該当するリーダースキルがありません。</p>';
   renderBlEditor();
 }
 $('blSearch').addEventListener('input',renderBl);
 $('blList').addEventListener('click',e=>{
   const it=e.target.closest('[data-blsel]'); if(!it) return;
-  const g=blCache[+it.dataset.blsel]; if(g){ blSelect(g); renderBl(); $('blNotice').textContent=''; }
+  const g=blCache[+it.dataset.blsel]; if(!g) return;
+  blSelect(g);
+  if(layerTop()!=='blForm') openLayer('blForm',()=>{ bl.key=null; renderBl(); });
+  renderBl();
+  $('blForm').querySelector('.fs-body').scrollTop=0;
 });
 function blSelect(g){
   bl.key=g.key; bl.ids=g.users.map(m=>m.id).sort((a,b)=>a-b); bl.checked=new Set(bl.ids);
@@ -1728,8 +2459,8 @@ const blAutoDesc=()=>describeLeader(bl.effects.map(e=>cleanEff(structuredClone(e
 function blEffChanged(){ if($('blAuto').checked) $('blDesc').value=blAutoDesc(); }
 function renderBlEditor(){
   const on=bl.key!==null;
-  $('blEmpty').hidden=on; $('blForm').hidden=!on;
-  if(!on) return;
+  $('blForm').hidden=!on; updateLock();
+  if(!on){ if(layerTop()==='blForm') closeLayer('blForm'); return; }
   renderEffects('bulk'); renderBlMembers();
 }
 function renderBlMembers(){
@@ -1759,13 +2490,11 @@ $('blApply').onclick=()=>{
   const g=blGroups().find(x=>x.key===name+'##'+leaderSig(effects));
   if(g) blSelect(g); else bl.key=null;
   renderBl();
-  const n=$('blNotice'); n.textContent=`${ids.length}体のリーダースキルを「${name}」に更新しました。保存するとファイルに反映されます。`; n.className='notice';
+  toast(`${ids.length}体のリーダースキルを「${name}」に更新しました。右上の「保存」でファイルに反映されます。`);
 };
-
 // ---------- ステータス一覧 ----------
 const ST_SORTS=[['id','ID順'],['atk.max','こうげき順'],['hp.max','HP順'],['rec.max','回復順'],['rarity','★（レアリティ）順'],['attr','属性順'],['type','タイプ順'],['name','名前順'],['maxLv','最大Lv順']];
 const ST_ASC_FIRST=['id','name','attr','type'];   // この項目は最初は昇順、それ以外は大きい順
-const ATTR_COLOR={fire:'#ef4444',water:'#3b82f6',wood:'#22c55e',light:'#facc15',dark:'#a855f7',heal:'#f472b6',poison:'#84cc16',ojama:'#9ca3af',none:'#cbd5e1'};
 let stSort='id', stDesc=false;
 $('stSort').innerHTML=ST_SORTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('stAttr').innerHTML='<option value="">すべて</option>'+ATTRS.filter(([v])=>v!=='ojama').map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="none">無</option>';
@@ -1791,12 +2520,14 @@ function stFilterOptions(){
 }
 function renderSt(opts){
   const keepScroll=opts&&opts.keepScroll;
-  const wrap=document.querySelector('.stwrap'), top=wrap.scrollTop;
+  const top=window.scrollY;
   const total=Object.keys(db).length;
-  $('stLoad').textContent=total?'':'モンスターが読み込まれていません。「個別編集」タブで monsters.js を読み込んでください。';
+  $('stLoad').textContent=total?'':'モンスターが読み込まれていません。「一覧」の「データ読み込み」から monsters.js を読み込んでください。';
   if(!opts||opts.filters!==false) stFilterOptions();
-  $('stSort').value=stSort; $('stDir').value=stDesc?'desc':'asc';
+  $('stSort').value=stSort; $('stDirBtn').textContent=stDesc?'▼ 降順':'▲ 昇順';
   const kw=$('stSearch').value.trim().toLowerCase(), fa=$('stAttr').value, fr=$('stRarity').value, ft=$('stType').value;
+  const nf=(fa?1:0)+(fr!==''?1:0)+(ft?1:0);
+  $('stFilterBtn').textContent=nf?`絞り込み（${nf}）`:'絞り込み';
   let rows=Object.values(db).filter(m=>{
     if(fa&&m.attr!==fa) return false;
     if(fr!==''&&String(m.rarity)!==fr) return false;
@@ -1810,58 +2541,56 @@ function renderSt(opts){
     const c=typeof x==='string'?x.localeCompare(y,'ja'):x-y;
     return c?c*dir:Number(a.id)-Number(b.id);
   });
-  const heads=[['id','ID','l'],['name','名前','l'],['rarity','★',''],['attr','属性','l'],['type','タイプ','l'],['maxLv','最大Lv',''],
-    ['hp.max','HP',''],['atk.max','攻撃',''],['rec.max','回復','']];
-  const arrow=k=>k===stSort?(stDesc?' ▼':' ▲'):'';
-  const th='<thead><tr>'+heads.map(([k,n,c])=>`<th class="${c}${k===stSort?' on':''}" data-stsort="${k}">${n}${arrow(k)}</th>`).join('')+'<th style="cursor:default"></th></tr></thead>';
-  const body='<tbody>'+rows.map(m=>{
-    const cells=['hp','atk','rec'].map(s=>['max'].map(w=>{
-      const v=stGet(m,s,w), chg=v!==stBase(m.id,s,w);
-      return `<td><input type="number" step="1" min="0" class="${chg?'chg':''}" data-id="${esc(m.id)}" data-s="${s}" data-w="${w}" value="${v}"></td>`;
-    }).join('')).join('');
-    return `<tr data-id="${esc(m.id)}"><td class="l">${esc(m.id)}</td><td class="l">${esc(m.name||'')}</td><td>★${esc(m.rarity??'')}</td><td class="l"><span class="dot" style="background:${ATTR_COLOR[m.attr]||'#94a3b8'}"></span>${esc(ATTR_NAME[m.attr]||m.attr||'')}</td><td class="l">${esc(m.type||'')}</td><td>${stMaxLv(m)}</td>${cells}<td><button type="button" class="remove" data-stundo="${esc(m.id)}" style="padding:4px 8px"${stRowChanged(m)?'':' hidden'}>戻す</button></td></tr>`;
-  }).join('')+'</tbody>';
-  $('stTable').innerHTML=th+body;
-  wrap.scrollTop=keepScroll?top:0;
+  const inp=(m,s,lab)=>{
+    const v=stGet(m,s,'max'), chg=v!==stBase(m.id,s,'max');
+    return `<label class="fld">${lab}<input type="number" inputmode="numeric" enterkeyhint="next" step="1" min="0" class="${chg?'chg':''}" data-id="${esc(m.id)}" data-s="${s}" data-w="max" value="${v}"></label>`;
+  };
+  $('stList').innerHTML=rows.map(m=>{
+    const chg=stRowChanged(m);
+    return `<div class="stcard${chg?' changed':''}" data-id="${esc(m.id)}">
+      <div class="st-top"><i class="dot" style="background:${ATTR_COLOR[m.attr]||'#94a3b8'}"></i><span class="st-id">${esc(m.id)}</span><span class="st-name">${esc(m.name||'')}</span><button type="button" class="remove sm" data-stundo="${esc(m.id)}"${chg?'':' hidden'}>戻す</button></div>
+      <div class="st-meta">★${esc(m.rarity??'')} ・ ${esc(ATTR_NAME[m.attr]||m.attr||'')} ・ ${esc(m.type||'')} ・ 最大Lv${stMaxLv(m)}</div>
+      <div class="st-inputs">${inp(m,'hp','HP')}${inp(m,'atk','攻撃')}${inp(m,'rec','回復')}</div></div>`;
+  }).join('')||'<p class="empty">該当するモンスターがいません。</p>';
+  window.scrollTo(0,keepScroll?top:0);
   updateStInfo(rows.length,total);
 }
 function updateStInfo(shown,total){
-  if(shown===undefined){ shown=document.querySelectorAll('#stTable tbody tr').length; total=Object.keys(db).length; }
+  if(shown===undefined){ shown=document.querySelectorAll('#stList .stcard').length; total=Object.keys(db).length; }
   const ch=Object.values(db).filter(stRowChanged).length;
-  $('stInfo').textContent=`${shown}体を表示中（全${total}体）　／　変更した（未保存の）モンスター: ${ch}体`;
+  $('stInfo').textContent=`${shown}体を表示中（全${total}体）／ 変更したモンスター: ${ch}体 ／ 数値は最大Lv時`;
 }
 function stSetSort(k,desc){ stSort=k; stDesc=desc; renderSt({filters:false}); }
 $('stSort').onchange=()=>{ const k=$('stSort').value; stSetSort(k,!ST_ASC_FIRST.includes(k)); };
-$('stDir').onchange=()=>{ stSetSort(stSort,$('stDir').value==='desc'); };
 ['stAttr','stRarity','stType'].forEach(id=>{ $(id).onchange=()=>renderSt({filters:false}); });
 $('stSearch').addEventListener('input',()=>renderSt({filters:false}));
-$('stTable').addEventListener('click',e=>{
-  const h=e.target.closest('[data-stsort]');
-  if(h){ const k=h.dataset.stsort; if(k===stSort) stSetSort(k,!stDesc); else stSetSort(k,!ST_ASC_FIRST.includes(k)); return; }
+$('stList').addEventListener('click',e=>{
   const u=e.target.closest('[data-stundo]');
   if(u){ const id=u.dataset.stundo; db[id].stats=structuredClone(baseStats[id]||{}); if(String(id)===String(currentId)) syncFormFromDb(); bulkDirty=Object.values(db).some(stRowChanged); updateSaveState(); renderSt({filters:false,keepScroll:true}); }
 });
-$('stTable').addEventListener('input',e=>{
+$('stList').addEventListener('input',e=>{
   const t=e.target; if(t.dataset.s===undefined) return;
   const m=db[t.dataset.id]; if(!m) return;
   const s=t.dataset.s, w=t.dataset.w;
   m.stats=m.stats||{}; m.stats[s]=m.stats[s]||{};
   m.stats[s][w]=t.value===''?0:Math.max(0,Math.round(Number(t.value)));
   t.classList.toggle('chg',m.stats[s][w]!==stBase(m.id,s,w));
-  const tr=t.closest('tr'), undo=tr.querySelector('[data-stundo]'); if(undo) undo.hidden=!stRowChanged(m);
+  const card=t.closest('.stcard'), undo=card.querySelector('[data-stundo]'), chg=stRowChanged(m);
+  if(undo) undo.hidden=!chg;
+  card.classList.toggle('changed',chg);
   if(String(m.id)===String(currentId)) syncFormFromDb();
   bulkDirty=true; updateSaveState(); updateStInfo();
 });
-$('stTable').addEventListener('keydown',e=>{
+$('stList').addEventListener('keydown',e=>{
   const t=e.target; if(t.dataset.s===undefined) return;
   const dirn=(e.key==='Enter'||e.key==='ArrowDown')?1:(e.key==='ArrowUp'?-1:0); if(!dirn) return;
   e.preventDefault();
-  const tr=t.closest('tr'), idx=[...tr.children].indexOf(t.closest('td'));
-  const nx=dirn>0?tr.nextElementSibling:tr.previousElementSibling;
-  const inp=nx&&nx.children[idx]&&nx.children[idx].querySelector('input'); if(inp){ inp.focus(); inp.select(); }
+  const card=t.closest('.stcard');
+  const nx=dirn>0?card.nextElementSibling:card.previousElementSibling;
+  const inp=nx&&nx.querySelector(`input[data-s="${t.dataset.s}"]`); if(inp){ inp.focus(); inp.select(); }
 });
-
 // ---------- 初期化 ----------
+buildPills(); buildListChips(); applyView(); showEditSec('basic',true);
 loadMonsterToForm(blankMonster());
 $('skDesc').value=''; refreshSelect(); update();
 
@@ -1876,7 +2605,7 @@ $('skDesc').value=''; refreshSelect(); update();
       let code='';
       try{ const r=await fetch('js/data/monsters.js'); if(r.ok) code=await r.text(); }catch(e){} // http経由なら元のヘッダー/末尾も保持
       applyMonsterData(MONSTER_DATA,code,'js/data/monsters.js');
-      return $('loadNotice').textContent=`自動読み込み: monsters.js（${Object.keys(db).length}体）`+(msgs.length?'、'+msgs.join('、'):'')+'。別のファイルを使う場合は下から選択できます。';
+      return $('loadNotice').textContent=`自動読み込み: monsters.js（${Object.keys(db).length}体）`+(msgs.length?'、'+msgs.join('、'):'')+'。別のファイルは「データ読み込み」から選べます。';
     }
   }catch(e){ $('loadNotice').textContent='自動読み込みに失敗: '+e.message; $('loadNotice').className='notice err'; return; }
   $('loadNotice').textContent='js/data/monsters.js が見つからないため、手動で読み込んでください。';

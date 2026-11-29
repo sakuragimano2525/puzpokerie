@@ -64,6 +64,7 @@ const BOSS_CAVE_TIMING = {
 //   ◆ ダンジョン設定ツール（dungeon-editor）の敵の「特別な登場演出」にチェックを入れると、ダンジョンのキーに関係なく、
 //     その敵（ボス）に次の演出を使えます（敵データの bossIntro。上の BOSS_INTRO_STAGES より優先）：
 //       'water_tornado' 水の竜巻 ／ 'blizzard' 吹雪 ／ 'light_swords' 光の剣 ／ 'sandstorm' 砂嵐 ／ 'void_mist' 虚空の霧 ／ 'twin_slash' 二刀の一閃
+//       'milky_way' 天の川 ／ 'shooting_stars' 流れ星 ／ 'glass_crack' ガラスのヒビ ／ 'sakura' 桜吹雪 ／ 'full_moon' 満月斬り ／ 'gems' 宝石
 //       'fire' ファイヤー ／ 'freezer' フリーザー ／ 'thunder' サンダー
 //   ◆ 長さ・BGMのタイミングは、下の INTROS の ms / bgmAt（ミリ秒）。
 //   ※ ダンジョン設定ツールで dungeons.js を作り直しても、この設定は別ファイルなので消えません。
@@ -3140,6 +3141,894 @@ const BossCloud = (() => {
     // イベルタル（denky-boss）：命の光が吸い寄せられ、鼓動 → 空間のひび → デスウィングで爆ぜる。ms を変えたら frames の数字（ms と bgmAt）も同じ値に
     yveltal:   { ms: 3800, bgmAt: 2400, easing: 'linear', fx: yveltalFx,   frames: yveltalFrames(3800, 2400) }
   });
+  // ============================================================
+  // ★ 特別な登場演出（第2弾）：天の川 / 流れ星 / ガラスのヒビ / 桜吹雪 / 満月斬り / 宝石 ★
+  //   ダンジョン設定ツールの「特別な登場演出」で選ぶ（敵データの bossIntro）。長さ・BGMのタイミングは下の INTROS（exMilky … exGems）。
+  // ============================================================
+
+  // 夜空（上から下へ。a は全体の濃さ）
+  function nightSky(ctx, W, H, rgbTop, rgbBot, a) {
+    if (a <= .01) return;
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, `rgba(${rgbTop},${a})`); g.addColorStop(1, `rgba(${rgbBot},${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
+  // ── 天の川 ───────────────────────────────────────────────
+  //   紫の夜空に、星のつぶと星雲でできた天の川がゆっくり流れる → 星々が渦をまいてボスへ降りそそぎ、光がはじけて、ボスがあらわれる
+  function milkyWayFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exMilky, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const P0 = [-W * .15, H * .9], C1 = [W * .2, H * .3], C2 = [W * .7, H * .8], P1 = [W * 1.15, H * .1];
+    const bez = u => { const a = (1 - u) * (1 - u) * (1 - u), b = 3 * (1 - u) * (1 - u) * u, c = 3 * (1 - u) * u * u, d = u * u * u; return [a * P0[0] + b * C1[0] + c * C2[0] + d * P1[0], a * P0[1] + b * C1[1] + c * C2[1] + d * P1[1]]; };
+    const nrm = u => { const p = bez(Math.max(0, u - .01)), q = bez(Math.min(1, u + .01)), dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+    const bwAt = u => W * (.13 + .1 * Math.sin(Math.PI * clamp01(u)));
+    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / .75;
+    const glowV = softSprite(150, 96, 235, .35), glowM = softSprite(214, 110, 230, .3), glowI = softSprite(80, 70, 200, .35), inkS = softSprite(12, 4, 36, .5),
+          whiteS = softSprite(240, 232, 255, .25), flashS = softSprite(225, 205, 255, .2), rayW = raySprite(240, 225, 255);
+    const COLS = ['196,150,255', '240,176,255', '176,200,255', '255,246,255'];
+    const NB = 820, bs = [];
+    for (let i = 0; i < NB; i++) bs.push({ u: Math.random(), v: gauss(), s: Math.random() < .08 ? rand(2.4, 3.6) : rand(.9, 1.9), c: (Math.random() * 4) | 0, ph: rand(0, 6), tw: rand(.8, 2.2), sp: rand(.5, 1.5), d: rand(0, 380), k: rand(.6, 1.4) });
+    const NF = 120, fs = [];
+    for (let i = 0; i < NF; i++) fs.push({ x: rand(0, W), y: rand(0, H), s: rand(.8, 2.2), c: (Math.random() * 4) | 0, ph: rand(0, 6), tw: rand(.8, 2.4), g: Math.random() < .1 });
+    const neb = [];
+    for (let i = 0; i < 18; i++) neb.push({ u: (i + rand(.1, .9)) / 18, v: rand(-.7, .7), s: rand(.38, .72) * W, k: Math.random() < .5 ? 0 : Math.random() < .6 ? 1 : 2, ph: rand(0, 6) });
+    const dust = [];
+    for (let i = 0; i < 7; i++) dust.push({ u: rand(.1, .9), v: rand(-.45, .45), s: rand(.2, .38) * W, ph: rand(0, 6) });
+    const beams = [];
+    for (let i = 0; i < 14; i++) beams.push({ ang: i / 14 * TAU + rand(-.06, .06), w: rand(12, 26), k: rand(.7, 1) });
+
+    introSE('shiny', 300); introSE('shiny', RV - 500); introSE('shiny', RV); introSE('skillk', RV);
+    introShake(RV, 6, 560);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 800, T - 150);
+      const skyA = sstep(t, 0, 700) * (1 - sstep(t, RV - 100, RV + 700));
+      const bright = sstep(t, 150, 1700), flow = t * .000028;
+      const bandA = bright * (1 - sstep(t, RV - 350, RV + 250));
+      nightSky(ctx, W, H, '8,4,30', '34,12,66', .95 * skyA);
+
+      // 天の川のぼんやりした光（星雲・帯・暗い筋）
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i <= 22; i++) {
+        const u = i / 22, p = bez(u);
+        blob(ctx, glowV, p[0], p[1], bwAt(u) * 2.6, .085 * bandA);
+      }
+      for (const n of neb) {
+        const u = ((n.u + flow * .6) % 1 + 1) % 1, p = bez(u), nn = nrm(u), w = bwAt(u);
+        const spr = n.k === 0 ? glowV : n.k === 1 ? glowM : glowI;
+        blob(ctx, spr, p[0] + nn[0] * n.v * w * 1.1, p[1] + nn[1] * n.v * w * 1.1, n.s * (1 + .08 * Math.sin(t * .0008 + n.ph)), (n.k === 0 ? .22 : .17) * bandA * (.85 + .15 * Math.sin(t * .001 + n.ph)));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      for (const d of dust) {
+        const u = ((d.u + flow * .6) % 1 + 1) % 1, p = bez(u), nn = nrm(u), w = bwAt(u);
+        blob(ctx, inkS, p[0] + nn[0] * d.v * w, p[1] + nn[1] * d.v * w, d.s, .3 * bandA);
+      }
+
+      // 天の川をつくる星（帯にそって流れる。終わりに向けて渦をまいてボスへ降りそそぐ）
+      const nb = Math.round(NB * Math.max(.5, q)), dots = [[], [], [], []], streaks = [], bigs = [];
+      const eOut = 1 - Math.pow(1 - ramp(t, RV, RV + 800), 2);
+      for (let i = 0; i < nb; i++) {
+        const s = bs[i], u = ((s.u + flow * s.sp) % 1 + 1) % 1, p = bez(u), nn = nrm(u), w = bwAt(u);
+        const x = p[0] + nn[0] * s.v * w * .55, y = p[1] + nn[1] * s.v * w * .55;
+        const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx);
+        const place = pq => { const a = a0 + pq * 1.5 * s.k, r2 = r * (1 - pq * .96); return [cx + Math.cos(a) * r2, cy + Math.sin(a) * r2 * .8]; };
+        let pos = [x, y], pp = 0;
+        if (t < RV) {
+          pp = Math.pow(ramp(t, RV - 1050 + s.d * .5, RV - 40), 2.2);
+          if (pp > 0) { pos = place(pp); if (pp > .05 && pp < .99) streaks.push([place(Math.max(0, pp - .07)), pos]); }
+        } else {
+          pos = place(1 - eOut);
+          pp = 1 - eOut;
+        }
+        const tw = .5 + .5 * Math.sin(t * .004 * s.tw + s.ph);
+        const al = (.3 + .7 * tw) * (.35 + .65 * bright) * (1 + pp * .8) * fade;
+        dots[s.c].push([pos[0], pos[1], s.s * (1 + pp * .5), al]);
+        if (s.s > 2.3) bigs.push([pos[0], pos[1], s.s, al, tw]);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = `rgb(${COLS[c]})`;
+        for (const d of dots[c]) { ctx.globalAlpha = Math.min(1, d[3]); ctx.fillRect(d[0] - d[2] / 2, d[1] - d[2] / 2, d[2], d[2]); }
+      }
+      for (const b of bigs) { blob(ctx, whiteS, b[0], b[1], b[2] * 5, .5 * b[3]); if (b[4] > .85) glint(ctx, b[0], b[1], b[2] * 3.4 * b[4], b[3], '240,230,255'); }
+      if (streaks.length) { ctx.globalAlpha = 1; ctx.lineCap = 'round'; strokePts(ctx, streaks, 1.1, `rgba(225,205,255,${.5 * fade})`); }
+
+      // まわりの星
+      for (const f of fs) {
+        const tw = .5 + .5 * Math.sin(t * .004 * f.tw + f.ph), al = (.25 + .75 * tw) * sstep(t, 0, 800) * fade * (t >= RV ? .5 : 1);
+        ctx.globalAlpha = al; ctx.fillStyle = `rgb(${COLS[f.c]})`; ctx.fillRect(f.x - f.s / 2, f.y - f.s / 2, f.s, f.s);
+        if (f.g && tw > .8) glint(ctx, f.x, f.y, 7 * tw, al, COLS[3]);
+      }
+
+      // ボスへ集まる光
+      const g = t < RV ? Math.pow(ramp(t, RV - 1100, RV), 1.6) : Math.exp(-(t - RV) / 700);
+      ctx.globalCompositeOperation = 'lighter';
+      blob(ctx, glowV, cx, cy, base * (1.3 + 2 * g), .55 * g);
+      blob(ctx, whiteS, cx, cy, base * (.5 + .9 * g), .6 * g * g);
+      if (t >= RV) {
+        const u = ramp(t - RV, 0, 800), ba = Math.pow(1 - u, 1.4) * .8 * fade;
+        beams.forEach(b => xf(ctx, dpr, rayW, cx, cy, b.w * (1.1 - .5 * u), lerp(base * .5, W * .9, 1 - (1 - u) * (1 - u)) * b.k, b.ang + (t - RV) * .0004, ba, 1, 0));
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '225,205,255', t, RV, .9);
+      attrRing(ctx, cx, cy, base, W, t, RV, 820, '160,100,240', '235,220,255', .5);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── 流れ星 ───────────────────────────────────────────────
+  //   夜空に、たくさんの流れ星が次々と降りそそぐ → 最後に、ひときわ大きな流れ星がボスめがけて落ち、衝撃とともにボスがあらわれる
+  function shootingStarsFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exMeteor, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bh = Math.max(st.rect.h, base);
+    const AN = 1.05, DX = -Math.cos(AN), DY = Math.sin(AN);                      // 流れる向き（左下へ、約60度）
+    const whiteS = softSprite(255, 252, 240, .2), glowC = softSprite(150, 190, 255, .3), glowV = softSprite(190, 150, 255, .3), glowW = softSprite(255, 214, 150, .3),
+          dustS = softSprite(230, 225, 255, .25), rayW = raySprite(255, 244, 220);
+    const TC = [['170,225,255', '120,180,255'], ['225,200,255', '170,130,255'], ['255,236,190', '255,190,110']];
+    const NM = 74, ms = [];
+    for (let i = 0; i < NM; i++) { const k = Math.pow(i / (NM - 1), .8); ms.push({ t0: 200 + 1650 * k + rand(-30, 30), x0: rand(.2, 1.5) * W, y0: -rand(30, 120), sp: rand(1300, 2100), len: rand(110, 260), w: rand(1.4, 3), c: (Math.random() * 3) | 0 }); }
+    const sky = [];
+    for (let i = 0; i < 90; i++) sky.push({ x: rand(0, W), y: rand(0, H), s: rand(.8, 2), ph: rand(0, 6), tw: rand(.8, 2.4) });
+    const dust = [], sparks = [];
+    // ひときわ大きな流れ星（ボスめがけて）
+    const Tb0 = 1650, EX = cx, EY = cy, DD = (EY + 24) / DY, SX = EX - DX * DD, SY = EY - DY * DD;
+    const bigAt = t => { const u = clamp01((t - Tb0) / (RV - Tb0)), e = Math.pow(u, 1.8); return { u, x: SX + (EX - SX) * e, y: SY + (EY - SY) * e, r: base * (.045 + .16 * Math.pow(u, 1.4)), L: Math.min(DD * e * 1.05, H * 1.15) }; };
+    let burst = false;
+
+    for (let i = 0; i < NM; i += 10) introSE('shiny', ms[i].t0 + 80);
+    introSE('shiny', Tb0 + 400); introSE('skillk', RV); introSE('shiny', RV);
+    introShake(RV - 380, 3, 380);
+    introShake(RV, 13, 760);
+
+    const tail = (hx, hy, L, w, col, a) => {                                      // 先端から後ろへすっと消える光の尾
+      const tx = hx - DX * L, ty = hy - DY * L, g = ctx.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.65, `rgba(${col},${.35 * a})`); g.addColorStop(1, `rgba(255,255,255,${.95 * a})`);
+      ctx.strokeStyle = g; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+    };
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 700, T - 120);
+      const skyA = sstep(t, 0, 500) * (1 - sstep(t, RV, RV + 520));
+      nightSky(ctx, W, H, '6,8,30', '28,14,58', .9 * skyA);
+      ctx.globalCompositeOperation = 'lighter';
+      blob(ctx, glowV, W * .5, H * 1.02, W * 1.6, .16 * skyA);
+      for (const s of sky) {
+        const tw = .5 + .5 * Math.sin(t * .004 * s.tw + s.ph);
+        ctx.globalAlpha = (.25 + .75 * tw) * skyA; ctx.fillStyle = '#e8e4ff'; ctx.fillRect(s.x - s.s / 2, s.y - s.s / 2, s.s, s.s);
+      }
+
+      // たくさんの流れ星
+      ctx.lineCap = 'round'; ctx.globalAlpha = 1;
+      for (const m of ms) {
+        const tau = (t - m.t0) / 1000;
+        if (tau < 0) continue;
+        const hx = m.x0 + DX * m.sp * tau, hy = m.y0 + DY * m.sp * tau;
+        if (hy < -4 || hy - DY * m.len > H + 10 || hx - DX * m.len < -10) continue;      // まだ画面に入っていない／もう出ていった
+        ctx.globalAlpha = 1;
+        tail(hx, hy, m.len, m.w * 3.4, TC[m.c][1], .45 * skyA);
+        tail(hx, hy, m.len * .8, m.w * 1.5, TC[m.c][0], skyA);
+        blob(ctx, whiteS, hx, hy, m.w * 11, .85 * skyA);
+        blob(ctx, m.c === 2 ? glowW : m.c === 1 ? glowV : glowC, hx, hy, m.w * 24, .4 * skyA);
+        if (Math.random() < .8 * q) { const k = rand(.1, 1); dust.push({ x: hx - DX * m.len * k * .9 + rand(-3, 3), y: hy - DY * m.len * k * .9 + rand(-3, 3), age: 0, life: rand(.4, .9), s: rand(5, 12) }); }
+      }
+      if (dust.length) {
+        if (dust.length > 280) dust.splice(0, dust.length - 280);
+        for (let i = dust.length - 1; i >= 0; i--) {
+          const p = dust[i]; p.age += dt;
+          if (p.age >= p.life) { dust.splice(i, 1); continue; }
+          p.y += 14 * dt;
+          const a = 1 - p.age / p.life;
+          blob(ctx, dustS, p.x, p.y, p.s * (.6 + .6 * a), .55 * a * a * skyA);
+        }
+      }
+
+      // 大きな流れ星
+      if (t >= Tb0 - 200 && t < RV) {
+        const b = bigAt(t), warn = sstep(t, Tb0 - 200, Tb0 + 300);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        const L2 = b.L + b.r * 5;                                                   // やわらかい光の粒をつないだ、彗星の尾
+        for (let k = 0; k < 30; k++) {
+          const f = k / 29, dd = f * L2, x = b.x - DX * dd, y = b.y - DY * dd, a = Math.pow(1 - f, 1.6) * warn;
+          blob(ctx, glowV, x, y, b.r * (3.6 - 1.8 * f), .26 * a);
+          blob(ctx, glowC, x, y, b.r * (2.5 - 1.4 * f), .4 * a);
+          if (f < .75) blob(ctx, glowW, x, y, b.r * (1.8 - 1.1 * f), .55 * a);
+          if (f < .45) blob(ctx, whiteS, x, y, b.r * (1.25 - .85 * f), .8 * a);
+        }
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 7; i++) { const o = (i - 3) / 3 * b.r * 1.5 + Math.sin(t * .02 + i * 2) * b.r * .15; tail(b.x - DY * o, b.y + DX * o, (b.L * (.5 + .45 * ((i * 5) % 7) / 7)) + b.r * 2, 1.6, '255,236,200', .6 * warn); }
+        blob(ctx, glowV, b.x, b.y, b.r * 9, .45 * warn);
+        blob(ctx, glowW, b.x, b.y, b.r * 5.5, .7 * warn);
+        blob(ctx, whiteS, b.x, b.y, b.r * 3.2, 1);
+        blob(ctx, whiteS, b.x, b.y, b.r * 1.7, 1);
+        glint(ctx, b.x, b.y, b.r * 2.2 * (.8 + .2 * Math.sin(t * .03)), warn, '255,250,235');
+        for (let i = 0; i < M.n(3); i++) { const k = rand(.05, .9) * Math.min(b.L, b.r * 14), o = rand(-.8, .8) * b.r; dust.push({ x: b.x - DX * k - DY * o, y: b.y - DY * k + DX * o, age: 0, life: rand(.4, .8), s: rand(6, 16) }); }
+        // 空がしだいに明るく
+        ctx.fillStyle = `rgba(255,236,200,${.12 * b.u * b.u})`; ctx.fillRect(0, 0, W, H);
+      }
+
+      // 着弾：閃光・衝撃・飛び散る星くず
+      if (!burst && t >= RV) {
+        burst = true;
+        for (let i = 0; i < M.n(110); i++) { const a = rand(0, TAU), sp = rand(240, 940); sparks.push({ x: EX, y: EY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0, 260), age: 0, life: rand(.6, 1.4), c: (Math.random() * 3) | 0 }); }
+      }
+      if (t >= RV) {
+        ctx.globalCompositeOperation = 'lighter';
+        const u = ramp(t - RV, 0, 760), ba = Math.pow(1 - u, 1.4) * .85 * fade;
+        for (let i = 0; i < 12; i++) xf(ctx, dpr, rayW, EX, EY, 20 * (1.1 - .5 * u), lerp(base * .5, W * .95, 1 - (1 - u) * (1 - u)), i / 12 * TAU + .2, ba, 1, 0);
+        for (let k = 0; k < 2; k++) {
+          const uu = (t - RV - k * 150) / 760;
+          if (uu > 0 && uu < 1) { const rr = lerp(base * .2, W * .9, 1 - (1 - uu) * (1 - uu)); groundRing(ctx, EX, EY + bh * .3, rr, rr * .34, Math.pow(1 - uu, 1.4) * .7, '255,200,120', '255,248,225'); }
+        }
+        const segs = [], cols = [[], [], []];
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i]; p.age += dt;
+          if (p.age >= p.life) { sparks.splice(i, 1); continue; }
+          p.vy += 800 * dt; p.vx *= Math.exp(-1.2 * dt); p.x += p.vx * dt; p.y += p.vy * dt;
+          cols[p.c].push([[p.x - p.vx * .025, p.y - p.vy * .025], [p.x, p.y]]);
+          blob(ctx, dustS, p.x, p.y, 10, .5 * (1 - p.age / p.life) * fade);
+        }
+        ctx.globalAlpha = 1;
+        strokePts(ctx, cols[0], 1.8, `rgba(200,235,255,${.9 * fade})`); strokePts(ctx, cols[1], 1.8, `rgba(230,210,255,${.9 * fade})`); strokePts(ctx, cols[2], 1.8, `rgba(255,236,190,${.9 * fade})`);
+      }
+      attrFlash(ctx, W, H, cx, cy, base, whiteS, '255,244,225', t, RV, 1);
+      attrRing(ctx, cx, cy, base, W, t, RV, 780, '255,190,110', '255,248,225', .55);
+      attrRing(ctx, cx, cy, base * .6, W, t - 140, RV, 700, '170,140,255', '240,230,255', .4);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // ── ガラスのヒビ ─────────────────────────────────────────
+  //   画面にゆっくりとヒビが走り、全体にひろがって軋む → ガラスが粉々に割れて崩れ落ち、ボスがあらわれる
+  function glassCrackFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exGlass, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base } = st;
+    const ox = cx, oy = cy, K = 15;
+    const maxR = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 40;
+    const radii = [0, base * .16];
+    while (radii[radii.length - 1] < maxR) radii.push(radii[radii.length - 1] * rand(1.55, 1.75));
+    const R = radii.length - 1;
+    const angs = [];
+    for (let i = 0; i < K; i++) angs.push(i / K * TAU + rand(-.13, .13));
+    angs.sort((a, b) => a - b);
+    const N = [];
+    for (let i = 0; i < K; i++) {
+      N.push([]);
+      for (let j = 0; j <= R; j++) {
+        if (j === 0) { N[i].push([ox, oy]); continue; }
+        const r = radii[j] * (1 + rand(-.1, .1)), a = angs[i] + rand(-.045, .045);
+        N[i].push([ox + Math.cos(a) * r, oy + Math.sin(a) * r]);
+      }
+    }
+    // ヒビは、まっすぐでなく、ギザギザに折れ曲がる（割れる破片もこの線にそった形になる）
+    const jagEdge = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, m = l > 80 ? 3 : 2, pts = [a];
+      for (let k = 1; k < m; k++) { const f = k / m + rand(-.08, .08), o = rand(-.1, .1) * l; pts.push([a[0] + dx * f + nx * o, a[1] + dy * f + ny * o]); }
+      pts.push(b);
+      return pts;
+    };
+    const RE = [], CE = [];                                                       // RE[i][j]：放射状のヒビ（輪 j-1 → j） ／ CE[i][j]：輪のヒビ（放射 i → i+1）
+    for (let i = 0; i < K; i++) { RE.push([null]); CE.push([null]); }
+    for (let i = 0; i < K; i++) for (let j = 1; j <= R; j++) { RE[i][j] = jagEdge(N[i][j - 1], N[i][j]); CE[i][j] = jagEdge(N[i][j], N[(i + 1) % K][j]); }
+    const CS = 520, STEP = (RV - 800 - CS) / Math.max(1, R);
+    const segs = [];
+    const lvOf = j => (j <= 2 ? 0 : j <= 4 ? 1 : 2);
+    const addEdge = (pts, s0, e0, lv) => { const m = pts.length - 1; for (let k = 0; k < m; k++) segs.push({ a: pts[k], b: pts[k + 1], s: s0 + (e0 - s0) * k / m, e: s0 + (e0 - s0) * (k + 1) / m, lv }); };
+    for (let i = 0; i < K; i++) {
+      const dl = rand(0, 170);
+      for (let j = 1; j <= R; j++) {
+        const s0 = CS + (j - 1) * STEP + dl;
+        addEdge(RE[i][j], s0, s0 + STEP * 1.3, lvOf(j));
+        const s2 = CS + (j - 1) * STEP + STEP * .9 + rand(0, STEP * .8);
+        addEdge(CE[i][j], s2, s2 + STEP * 1.1, lvOf(j));
+        if (j >= 2 && Math.random() < .5) {                                      // 枝わかれする細いヒビ
+          const p = N[i][j], ang = angs[i] + rand(.35, 1.1) * (Math.random() < .5 ? -1 : 1), len = radii[j] * rand(.18, .4);
+          const s3 = s0 + STEP * .8 + rand(0, STEP);
+          segs.push({ a: p, b: [p[0] + Math.cos(ang) * len, p[1] + Math.sin(ang) * len], s: s3, e: s3 + STEP * .9, lv: 2, thin: true });
+        }
+      }
+    }
+    // 割れる破片（ヒビで区切られた面）
+    const shards = [];
+    for (let i = 0; i < K; i++) for (let j = 1; j <= R; j++) {
+      const i2 = (i + 1) % K, pts = RE[i][j].slice();
+      CE[i][j].slice(1).forEach(p => pts.push(p));
+      RE[i2][j].slice(0, -1).reverse().forEach(p => pts.push(p));
+      if (j > 1) CE[i][j - 1].slice(0, -1).reverse().forEach(p => pts.push(p));
+      const mx = pts.reduce((s0, p) => s0 + p[0], 0) / pts.length, my = pts.reduce((s0, p) => s0 + p[1], 0) / pts.length, d = Math.hypot(mx - ox, my - oy) || 1;
+      const sp = rand(120, 360) * (1 + .35 * (1 - j / R));
+      shards.push({ pts, mx, my, j, tint: rand(-1, 1), dl: j / R * 150 + rand(0, 70), vx: (mx - ox) / d * sp * rand(.5, 1), vy: (my - oy) / d * sp * rand(.4, 1) - rand(80, 320), vr: rand(-4, 4), ph: rand(0, 6) });
+    }
+    const flash = [], whiteS = softSprite(240, 248, 255, .2), glowS = softSprite(180, 215, 255, .3);
+    let burst = false;
+
+    introSE('skillk', 440); introSE('shiny', 1300); introSE('shiny', 2000);
+    introSE('skillk', RV); introSE('shiny', RV);
+    introShake(470, 5, 300); introShake(1500, 2, 260); introShake(2300, 3, 300);
+    introShake(RV, 13, 760);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const fade = 1 - sstep(t, T - 600, T - 120);
+      const veilA = .5 * sstep(t, 150, 900);
+      const tr = sstep(t, RV - 900, RV - 60);                                    // 割れる前の、ミシミシ軋むゆれ
+      const sheenPos = ((t * .00045) % 1.6 - .3) * (W + H);
+
+      if (t < RV + 1200) {
+        // ガラスの板（暗いうす膜）。破片ごとに、わずかに色のちがう面
+        for (const s of shards) {
+          let ox2 = 0, oy2 = 0, rot = 0, sc = 1, al = 1;
+          if (t >= RV) {
+            const tau = (t - RV - s.dl) / 1000;
+            if (tau > 0) { ox2 = s.vx * tau; oy2 = s.vy * tau + 900 * tau * tau; rot = s.vr * tau; sc = 1 - .2 * tau; al = 1 - ramp(tau, .25, 1); }
+            else { ox2 = Math.sin(t * .09 + s.ph) * 2; oy2 = Math.cos(t * .11 + s.ph) * 1.5; }
+          } else if (tr > 0) { ox2 = Math.sin(t * .05 + s.ph * 3) * 1.4 * tr; oy2 = Math.cos(t * .06 + s.ph * 2) * 1.1 * tr; rot = Math.sin(t * .04 + s.ph) * .012 * tr; }
+          if (al <= .01) continue;
+          ctx.save();
+          ctx.translate(s.mx + ox2, s.my + oy2); ctx.rotate(rot); ctx.scale(sc, sc);
+          ctx.beginPath();
+          s.pts.forEach((p, k) => { if (k) ctx.lineTo(p[0] - s.mx, p[1] - s.my); else ctx.moveTo(p[0] - s.mx, p[1] - s.my); });
+          ctx.closePath();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = al;
+          ctx.fillStyle = `rgba(8,14,34,${veilA})`; ctx.fill();
+          const sh = .05 * Math.max(0, 1 - Math.abs((s.mx * .7 + s.my * .6) - sheenPos) / 140) + (s.tint > 0 ? .05 * s.tint : 0);
+          if (sh > .004) { ctx.fillStyle = `rgba(190,220,255,${sh * sstep(t, 700, 1500)})`; ctx.fill(); }
+          if (s.tint < 0) { ctx.fillStyle = `rgba(0,0,0,${-s.tint * .05})`; ctx.fill(); }
+          if (t >= RV) {
+            ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+            ctx.strokeStyle = `rgba(210,235,255,${.85 * al})`; ctx.lineWidth = 1.3; ctx.stroke();
+            ctx.fillStyle = `rgba(190,225,255,${.08 * al})`; ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      if (t < RV) {
+        // ヒビ（のびていく線。太さは中心ほど太く）
+        const gr = [[], [], []], tips = [];
+        for (const s of segs) {
+          if (t <= s.s) continue;
+          const f = clamp01((t - s.s) / (s.e - s.s));
+          const ex = lerp(s.a[0], s.b[0], f), ey = lerp(s.a[1], s.b[1], f);
+          gr[s.lv].push([s.a, [ex, ey]]);
+          if (f < 1 && tips.length < 26 && !s.thin) tips.push([ex, ey, 1 - f]);
+        }
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const pulse = 1 + .12 * Math.sin(t * .02) * tr;
+        for (let lv = 0; lv < 3; lv++) {
+          const w = [2.4, 1.7, 1.1][lv];
+          strokePts(ctx, gr[lv], w * 4.5, `rgba(130,185,255,${.07 * pulse})`);
+          strokePts(ctx, gr[lv], w, `rgba(238,248,255,${(.7 + .3 * tr) * pulse})`);
+        }
+        for (const p of tips) glint(ctx, p[0], p[1], 5 + 6 * p[2], .7 * p[2], '235,248,255');
+        // 最初に打ちつけた瞬間の光
+        const hu = t - 440;
+        if (hu > 0 && hu < 400) { const ha = Math.exp(-hu / 100); blob(ctx, whiteS, ox, oy, base * .7, .9 * ha); glint(ctx, ox, oy, 38 * ha + 6, ha, '255,255,255'); }
+        // 割れる直前に、ヒビが白く光る
+        if (tr > .5) blob(ctx, glowS, cx, cy, base * 2.2, .15 * (tr - .5) * 2);
+      }
+
+      // 割れる：閃光・衝撃・飛び散る細かいかけら
+      if (!burst && t >= RV) {
+        burst = true;
+        for (let i = 0; i < M.n(100); i++) { const a = rand(0, TAU), sp = rand(240, 880); flash.push({ x: ox + Math.cos(a) * rand(0, base * .6), y: oy + Math.sin(a) * rand(0, base * .6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0, 220), age: 0, life: rand(.6, 1.4), r: rand(0, 6), vr: rand(-12, 12), s: rand(3, 8) }); }
+      }
+      if (t >= RV) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        for (let i = flash.length - 1; i >= 0; i--) {
+          const p = flash[i]; p.age += dt;
+          if (p.age >= p.life) { flash.splice(i, 1); continue; }
+          p.vy += 900 * dt; p.vx *= Math.exp(-1 * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+          const a = (1 - p.age / p.life) * fade;
+          ctx.fillStyle = `rgba(225,242,255,${.85 * a})`;
+          ctx.beginPath(); ctx.moveTo(p.x + Math.cos(p.r) * p.s, p.y + Math.sin(p.r) * p.s); ctx.lineTo(p.x + Math.cos(p.r + 2.4) * p.s * .8, p.y + Math.sin(p.r + 2.4) * p.s * .8); ctx.lineTo(p.x + Math.cos(p.r + 4) * p.s * .6, p.y + Math.sin(p.r + 4) * p.s * .6); ctx.closePath(); ctx.fill();
+          if (i % 4 === 0) glint(ctx, p.x, p.y, 6, a, '235,248,255');
+        }
+        blob(ctx, glowS, cx, cy, base * 2.4, .3 * Math.exp(-(t - RV) / 380));
+      }
+      attrFlash(ctx, W, H, cx, cy, base, whiteS, '225,242,255', t, RV, .95);
+      attrRing(ctx, cx, cy, base, W, t, RV, 780, '130,185,255', '235,248,255', .5);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // 桜の花びら（先がへこんだ形。3色）
+  function petalSprite(c) {
+    const key = 'petal' + (c % 3);
+    if (_sprX[key]) return _sprX[key];
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 48;
+    const x = cv.getContext('2d');
+    const cols = [['255,248,250', '255,200,218'], ['255,240,246', '255,170,200'], ['255,252,253', '255,218,232']][c % 3];
+    const g = x.createRadialGradient(24, 36, 2, 24, 24, 26);
+    g.addColorStop(0, `rgb(${cols[0]})`); g.addColorStop(.55, `rgb(${cols[1]})`); g.addColorStop(1, `rgb(${cols[1].split(',').map(v => Math.round(v * .94)).join(',')})`);
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(24, 45);
+    x.bezierCurveTo(8, 37, 2, 20, 9, 8);
+    x.bezierCurveTo(13, 3, 20, 4, 24, 12);
+    x.bezierCurveTo(28, 4, 35, 3, 39, 8);
+    x.bezierCurveTo(46, 20, 40, 37, 24, 45);
+    x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.stroke();
+    x.strokeStyle = 'rgba(255,140,180,.38)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(24, 41); x.quadraticCurveTo(23, 27, 24, 16); x.stroke();
+    return (_sprX[key] = cv);
+  }
+
+  // ── 桜吹雪 ───────────────────────────────────────────────
+  //   桜の花びらが風にのって吹きつけ、吹雪のように舞い狂う → 花びらがボスのまわりに渦をまき、風がぴたりと止むと、ボスがあらわれる
+  function sakuraFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exSakura, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bw = Math.max(st.rect.w, base * .8), bh = Math.max(st.rect.h, base);
+    const pet = [petalSprite(0), petalSprite(1), petalSprite(2)];
+    const hazeS = softSprite(255, 205, 225, .4), glowS = softSprite(255, 196, 220, .3), whiteS = softSprite(255, 244, 248, .2), bokS = softSprite(255, 224, 236, .3), flashS = softSprite(255, 232, 242, .2);
+    const NP = 190, ps = [];
+    for (let i = 0; i < NP; i++) ps.push({ x: rand(0, W * 1.2), y: rand(-20, H), z: rand(.35, 1), s: rand(9, 21), rot: rand(0, TAU), vr: rand(-4, 4), ph: rand(0, 6), fr: rand(2.5, 6), sw: rand(.6, 1.4), c: (Math.random() * 3) | 0, vort: Math.random() < .72, a: rand(0, TAU), rho: rand(.3, 1), bx: 0, by: 0, dx: 0, dy: 0, d: rand(0, 300) });
+    ps.sort((a, b) => a.z - b.z);
+    const bok = [];
+    for (let i = 0; i < 7; i++) bok.push({ x: rand(0, W), y: rand(0, H), s: rand(.25, .55) * W, ph: rand(0, 6) });
+    const rib = [];
+    for (let i = 0; i < 8; i++) rib.push({ y: rand(.08, .95) * H, amp: rand(14, 40), k: rand(.008, .02), ph: rand(0, 6), z: rand(.6, 1.2) });
+    const windAt = t => { const w = sstep(t, 0, 900) * (.9 + .2 * Math.sin(t * .0052) + .12 * Math.sin(t * .0113 + 1)); return t < RV ? w : w * Math.exp(-(t - RV) / 110); };
+    let burst = false;
+
+    introSE('grass', 200); introSE('shiny', RV); introSE('skillk', RV);
+    introShake(RV, 4, 520);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), wd = windAt(t), fade = 1 - sstep(t, T - 800, T - 120);
+      const d = sstep(t, 0, 500) * (1 - sstep(t, RV + 300, T - 300));
+      attrVignette(ctx, W, H, cx, cy, '255,196,222', .2 * d, '70,18,56', .66 * d);
+
+      // やわらかな桜色のもやと光のにじみ
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of bok) { b.x -= (10 + 60 * wd) * dt; if (b.x < -b.s) b.x = W + b.s; blob(ctx, bokS, b.x, b.y + Math.sin(t * .0006 + b.ph) * 12, b.s, .09 * d); }
+      for (let k = 0; k < 4; k++) blobXY(ctx, hazeS, ((k * .33 * W - t * (.2 + .9 * wd) * (.7 + k * .15)) % (W * 1.5) + W * 1.5) % (W * 1.5) - W * .25, H * (.2 + k * .22), W * .9, 90, .12 * wd * d);
+      // 風の筋
+      const rs = [];
+      for (const r of rib) {
+        r.ph += dt * (1.5 + 10 * wd) * r.z;
+        const pts = [];
+        for (let x = -20; x <= W + 20; x += 18) pts.push([x, r.y + Math.sin(x * r.k + r.ph) * r.amp + Math.sin(x * r.k * 2.1 + r.ph * 1.5) * r.amp * .4]);
+        rs.push(pts);
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      strokePts(ctx, rs, 1.2, `rgba(255,222,236,${.13 * wd * d})`);
+      ctx.globalCompositeOperation = 'source-over';
+
+      // 花びら
+      
+      const rel = !burst && t >= RV;
+      const keep = Math.round(10 * Math.max(.55, q));
+      for (let i = 0; i < NP; i++) {
+        if (i % 10 >= keep) continue;
+        const p = ps[i], pdx = p.dx, pdy = p.dy;
+        // 風にのる動き（右から左へ、うねりながら）。風がやむと、ひらひら舞い落ちる
+        const vx = -(40 + 1000 * wd) * p.z + Math.sin(t * .0023 + p.ph) * 26 * (1 - wd);
+        const vy = Math.sin(t * .004 * p.sw + p.ph) * (60 + 260 * wd) * p.z + (34 + 20 * (1 - wd)) * p.z + 190 * wd * Math.sin(p.x * .011 + t * .004);
+        p.bx *= Math.exp(-2.4 * dt); p.by *= Math.exp(-2.4 * dt);
+        p.x += (vx + p.bx) * dt; p.y += (vy + p.by) * dt;
+        if (p.x < -30) { p.x = W + rand(10, 60); p.y = rand(-20, H); }
+        if (p.x > W + 80) p.x = -20;
+        if (p.y > H + 20) { p.y = -20; p.x = rand(0, W); } else if (p.y < -60) p.y = H + 10;
+        p.rot += p.vr * dt * (.5 + wd * 1.2);
+        // ボスのまわりの渦
+        const pr = p.vort && t < RV ? sstep(t, RV - 1000 - p.d, RV - 120) : 0;
+        let X = p.x, Y = p.y;
+        if (pr > 0) {
+          const rho = lerp(Math.hypot(p.x - cx, p.y - cy), base * (.45 + .4 * p.rho), pr), an = p.a + t * .0034 * (1.4 - p.rho * .5);
+          X = lerp(p.x, cx + Math.cos(an) * rho, pr); Y = lerp(p.y, cy + Math.sin(an) * rho * .66, pr);
+        }
+        p.dx = X; p.dy = Y;
+        if (rel) {                                                                // 止んだ瞬間：渦の花びらが外へふわりと広がる
+          if (p.vort && pdx) { p.x = pdx; p.y = pdy; X = pdx; Y = pdy; p.dx = X; p.dy = Y; }
+          const ddx = p.x - cx, ddy = p.y - cy, dd = Math.hypot(ddx, ddy) || 1, sp = p.vort ? rand(260, 600) : rand(40, 160);
+          p.bx = ddx / dd * sp; p.by = ddy / dd * sp - 120;
+        }
+        const flip = Math.cos(t * .001 * p.fr + p.ph), sc = .35 + .65 * Math.abs(flip);
+        xf(ctx, dpr, pet[p.c], X, Y, p.s * (.7 + .5 * p.z), p.s * (.7 + .5 * p.z) * sc, p.rot, (.35 + .65 * p.z) * d * fade * .95, 1, .5);
+      }
+      if (rel) burst = true;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+      if (t >= RV) {
+        const g = sstep(t, RV + 60, RV + 500) * (1 - sstep(t, T - 900, T - 250));
+        blob(ctx, glowS, cx, cy, base * 2.4, .22 * g);
+        for (let k = 0; k < 18; k++) {
+          const a = k / 18 * TAU + k * 1.3, tw = .5 + .5 * Math.sin(t * .008 + k * 2.1);
+          const x = cx + Math.cos(a) * bw * (.4 + .35 * ((k * 7) % 5) / 5), y = cy + Math.sin(a) * bh * .5 * (.5 + .5 * ((k * 3) % 4) / 4) - (t - RV) * .02;
+          blob(ctx, whiteS, x, y, 8 + 6 * tw, .45 * g * tw);
+          glint(ctx, x, y, 6 * tw, g * tw * .8, '255,240,246');
+        }
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '255,236,246', t, RV, .8);
+      attrRing(ctx, cx, cy, base, W, t, RV, 780, '255,170,205', '255,240,246', .5);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // 満月（クレーターと海のある、やわらかな月）
+  function moonSprite() {
+    if (_sprX.moon) return _sprX.moon;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const x = cv.getContext('2d'), c = 128, r = 120;
+    x.save(); x.beginPath(); x.arc(c, c, r, 0, TAU); x.clip();
+    let g = x.createRadialGradient(c - 24, c - 28, 6, c, c, r);
+    g.addColorStop(0, 'rgb(255,254,238)'); g.addColorStop(.7, 'rgb(248,240,208)'); g.addColorStop(1, 'rgb(226,212,166)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = 'rgba(150,138,104,.22)';                                        // 月の海
+    [[96, 100, 34, 26, .4], [150, 84, 26, 20, -.3], [150, 150, 40, 30, .6], [100, 160, 22, 16, 0], [180, 118, 18, 22, .2]].forEach(m => { x.beginPath(); x.ellipse(m[0], m[1], m[2], m[3], m[4], 0, TAU); x.fill(); });
+    [[84, 70, 9], [172, 68, 7], [190, 150, 10], [70, 142, 8], [128, 190, 11], [118, 118, 6], [154, 200, 6], [58, 100, 5], [200, 100, 5]].forEach(m => {
+      x.fillStyle = 'rgba(160,148,112,.3)'; x.beginPath(); x.arc(m[0], m[1], m[2], 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(255,255,240,.28)'; x.lineWidth = 1.2; x.beginPath(); x.arc(m[0] - 1, m[1] - 1, m[2], 0, TAU); x.stroke();
+    });
+    g = x.createRadialGradient(c, c, r * .72, c, c, r);
+    g.addColorStop(0, 'rgba(120,104,66,0)'); g.addColorStop(1, 'rgba(120,104,66,.3)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    x.restore();
+    return (_sprX.moon = cv);
+  }
+  // 刀（切っ先が下。反りのある刃・刃文・つば・つか）
+  function katanaSprite() {
+    if (_sprX.katana) return _sprX.katana;
+    const cv = document.createElement('canvas');
+    cv.width = 48; cv.height = 440;
+    const x = cv.getContext('2d');
+    x.shadowColor = 'rgba(200,225,255,.9)'; x.shadowBlur = 10;
+    let g = x.createLinearGradient(14, 0, 34, 0);
+    g.addColorStop(0, 'rgb(150,170,210)'); g.addColorStop(.45, 'rgb(250,252,255)'); g.addColorStop(.6, 'rgb(226,234,248)'); g.addColorStop(1, 'rgb(150,166,200)');
+    x.fillStyle = g;
+    x.beginPath(); x.moveTo(20, 104); x.quadraticCurveTo(19, 300, 25, 436); x.lineTo(30, 410); x.quadraticCurveTo(29, 300, 29, 104); x.closePath(); x.fill();
+    x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 1.4;                  // しのぎ
+    x.beginPath(); x.moveTo(24, 108); x.quadraticCurveTo(23, 300, 26, 420); x.stroke();
+    x.strokeStyle = 'rgba(120,140,190,.6)'; x.lineWidth = 1;                      // 刃文
+    x.beginPath(); x.moveTo(28, 110); for (let i = 0; i < 16; i++) x.lineTo(28 + (i % 2 ? .6 : -.8), 110 + i * 19); x.stroke();
+    g = x.createLinearGradient(0, 92, 0, 104);
+    g.addColorStop(0, 'rgb(220,180,90)'); g.addColorStop(1, 'rgb(130,96,40)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(24, 98, 17, 6, 0, 0, TAU); x.fill();
+    x.fillStyle = 'rgb(28,34,70)'; x.fillRect(19.5, 28, 9, 66);                   // つか
+    x.strokeStyle = 'rgba(200,170,90,.8)'; x.lineWidth = 1.2;
+    x.beginPath(); for (let i = 0; i < 7; i++) { x.moveTo(19.5, 32 + i * 9); x.lineTo(28.5, 41 + i * 9); x.moveTo(28.5, 32 + i * 9); x.lineTo(19.5, 41 + i * 9); } x.stroke();
+    x.fillStyle = 'rgb(200,160,80)'; x.beginPath(); x.ellipse(24, 26, 6.4, 4.4, 0, 0, TAU); x.fill();
+    return (_sprX.katana = cv);
+  }
+  // 斬撃のすじ（P(s) の曲線にそって、u まで伸びた、両端がとがった光の帯）
+  function bandAlong(ctx, P, u, a, wMax, outer, inner) {
+    if (u <= 0 || a <= .01) return;
+    const N = 26, Lp = [], Rp = [];
+    for (let i = 0; i <= N; i++) {
+      const s = u * i / N, p = P(s), p2 = P(Math.min(1, s + .01)), p1 = P(Math.max(0, s - .01));
+      let dx = p2[0] - p1[0], dy = p2[1] - p1[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const w = wMax * Math.pow(Math.sin(Math.PI * i / N), .7);
+      Lp.push([p[0] - dy * w, p[1] + dx * w]); Rp.push([p[0] + dy * w, p[1] - dx * w]);
+    }
+    const poly = sc => {
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const mx = (Lp[i][0] + Rp[i][0]) / 2, my = (Lp[i][1] + Rp[i][1]) / 2, x = mx + (Lp[i][0] - mx) * sc, y = my + (Lp[i][1] - my) * sc; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      for (let i = N; i >= 0; i--) { const mx = (Lp[i][0] + Rp[i][0]) / 2, my = (Lp[i][1] + Rp[i][1]) / 2; ctx.lineTo(mx + (Rp[i][0] - mx) * sc, my + (Rp[i][1] - my) * sc); }
+      ctx.closePath(); ctx.fill();
+    };
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgba(${outer},${.12 * a})`; poly(2.8);
+    ctx.fillStyle = `rgba(${outer},${.4 * a})`; poly(1.5);
+    ctx.fillStyle = `rgba(${inner},${a})`; poly(.5);
+  }
+
+  // ── 満月斬り ─────────────────────────────────────────────
+  //   あたりが真っ暗になり、頭上に満月が浮かぶ → 刀で満月が真っ二つに斬られ、二つの月が落ちてきて、その衝撃波とともにボスがあらわれる
+  function fullMoonFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exMoon, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bh = Math.max(st.rect.h, base);
+    const S1 = 2300, F0 = 3000;                                                  // 斬る瞬間／落ちはじめ
+    const Rm = Math.min(W * .19, 80), mx = cx, my = Rm * 1.5 + 12;
+    const impY = Math.max(cy, my + H * .18);
+    const tilt = .2, dX = Math.sin(tilt), dY = Math.cos(tilt), nX = -dY, nY = dX;     // 斬る向き（ほぼ縦。すこし傾く）
+    const moon = moonSprite(), kat = katanaSprite();
+    const whiteS = softSprite(255, 250, 225, .2), glowS = softSprite(255, 238, 180, .3), haloS = softSprite(255, 240, 190, .3), dustS = softSprite(255, 246, 210, .25), cloudS = softSprite(20, 22, 44, .5), rayW = raySprite(255, 246, 210);
+    const stars = [];
+    for (let i = 0; i < 70; i++) stars.push({ x: rand(0, W), y: rand(0, H * .7), s: rand(.8, 1.8), ph: rand(0, 6), tw: rand(.8, 2.2) });
+    const clouds = [];
+    for (let i = 0; i < 5; i++) clouds.push({ x: rand(-.3, 1.1) * W, y: my + rand(-.7, .7) * Rm, s: rand(1.4, 2.6) * Rm, v: rand(8, 22) });
+    const debris = [], sparks = [];
+    let burst = false;
+
+    introSE('dark', 200); introSE('skillk', S1 + 30); introSE('shiny', S1 + 80); introSE('shiny', F0 + 100); introSE('skillk', RV); introSE('shiny', RV);
+    introShake(S1 + 60, 7, 420); introShake(F0 + 300, 2, 600);
+    introShake(RV, 15, 840);
+
+    // 月（半分）を描く。side=0：ぜんぶ、-1／+1：斬ったあとの左／右。位置・拡大・回転つき
+    const drawMoon = (ox, oy, sc, rot, side, a) => {
+      const size = Rm * 2 * sc * 1.0;
+      ctx.globalCompositeOperation = 'source-over';
+      if (side) {
+        ctx.save();
+        ctx.beginPath();
+        const K = Rm * 4, c = Math.cos(rot), s = Math.sin(rot);
+        [[-dX * K, -dY * K], [dX * K, dY * K], [dX * K + nX * side * K, dY * K + nY * side * K], [-dX * K + nX * side * K, -dY * K + nY * side * K]].forEach((p, i) => {
+          const px = (p[0] * c - p[1] * s) * sc + ox, py = (p[0] * s + p[1] * c) * sc + oy;
+          if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        });
+        ctx.closePath(); ctx.clip();
+        xf(ctx, dpr, moon, ox, oy, size * 1.0667, size * 1.0667, rot, a, 1, .5);
+        ctx.restore();
+      } else xf(ctx, dpr, moon, ox, oy, size * 1.0667, size * 1.0667, rot, a, 1, .5);
+    };
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 700, T - 120);
+      const dark = sstep(t, 0, 600) * (1 - sstep(t, RV + 20, RV + 560));
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(0,0,6,${.95 * dark})`; ctx.fillRect(0, 0, W, H);
+      // 星
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of stars) { const tw = .5 + .5 * Math.sin(t * .004 * s.tw + s.ph); ctx.globalAlpha = (.15 + .5 * tw) * dark * sstep(t, 300, 1200); ctx.fillStyle = '#dfe6ff'; ctx.fillRect(s.x, s.y, s.s, s.s); }
+
+      if (t < RV) {
+        const rise = sstep(t, 600, 1500), hold = sstep(t, 1500, 2200), split = t >= S1 + 120;
+        const mAlpha = rise;
+        const my2 = my + (1 - rise) * 18;
+        // 月の光（ぼんやりした輪と、ボスのほうへ落ちる光の筋）
+        ctx.globalCompositeOperation = 'lighter';
+        const pulse = 1 + .05 * Math.sin(t * .003);
+        if (!split) {
+          blob(ctx, haloS, mx, my2, Rm * 6 * pulse, .3 * mAlpha * (1 + .5 * hold));
+          blob(ctx, glowS, mx, my2, Rm * 3.2, .35 * mAlpha);
+          xf(ctx, dpr, rayW, mx, my2, Rm * 1.7, H * .75, 0, .1 * hold * mAlpha, 1, 0);
+          drawMoon(mx, my2, 1, 0, 0, mAlpha);
+          // 月の前をゆっくり流れる薄雲
+          ctx.globalCompositeOperation = 'source-over';
+          for (const c of clouds) { c.x += c.v * dt; if (c.x > W + c.s) c.x = -c.s; const d0 = Math.abs(c.x - mx) / (Rm * 2.4); blobXY(ctx, cloudS, c.x, c.y, c.s * 1.8, c.s * .5, .3 * mAlpha * Math.max(0, 1 - d0) * (1 - hold * .3)); }
+        }
+
+        // 刀で斬る（月の中心をとおる）
+        const L = Rm * 3, P = s => [mx - dX * L + dX * L * 2 * s, my2 - dY * L + dY * L * 2 * s];
+        const su = clamp01((t - S1) / 150), sa = t < S1 ? 0 : 1 - sstep(t, S1 + 150, S1 + 520);
+        if (t >= S1 && t < S1 + 700) {
+          bandAlong(ctx, P, su, sa, 12, '170,200,255', '255,255,255');
+          if (su < 1 || t < S1 + 260) {
+            const hp = P(su), th = Math.atan2(dY, dX), kl = Rm * 3.4, ka = 1 - ramp(t, S1 + 150, S1 + 260);
+            ctx.globalCompositeOperation = 'source-over';
+            xf(ctx, dpr, kat, hp[0], hp[1], kl * 48 / 440, kl, th - Math.PI / 2, ka, 1, 1);
+            ctx.globalCompositeOperation = 'lighter';
+            blob(ctx, whiteS, hp[0], hp[1], 70, .9 * ka); glint(ctx, hp[0], hp[1], 30, ka, '255,255,255');
+          }
+          const fu = t - S1;
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+          ctx.fillStyle = `rgba(255,248,225,${.16 * Math.exp(-fu / 90) * sstep(fu, 0, 30)})`; ctx.fillRect(0, 0, W, H);
+        }
+
+        // 真っ二つになった月：すこし離れ、光をこぼし、ボスめがけて落ちてくる
+        if (split) {
+          const fk = ramp(t, F0, RV), F = fk * fk, sc = lerp(1, 2.2, Math.pow(fk, 1.4));
+          const sep = Rm * (.55 * sstep(t, S1 + 100, S1 + 700) + .45 * F);
+          const tremble = (1 - fk) * Math.sin(t * .09) * 1.2 * sstep(t, S1 + 600, S1 + 800);
+          for (const side of [-1, 1]) {
+            const bx = mx + nX * side * sep, by = my2 + nY * side * sep;
+            const x = lerp(bx, cx + nX * side * Rm * .35, F) + tremble * side, y = lerp(by, impY, F), rot = -side * (.02 + .09 * F);
+            // 落ちる光の尾
+            ctx.globalCompositeOperation = 'lighter';
+            if (fk > 0) xf(ctx, dpr, trailSprite(255, 240, 190), x, y - Rm * sc * .8, Rm * sc * 1.5, Rm * sc * 5.5 * Math.min(1, fk * 3), 0, .55 * Math.min(1, fk * 3), 1, 1);
+            blob(ctx, haloS, x, y, Rm * sc * 3.4, .3 + .3 * fk);
+            drawMoon(x, y, sc, rot, side, 1);
+            // 斬られた面の光
+            ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+            const c = Math.cos(rot), s = Math.sin(rot), e0 = [x + (nX * 0 + -dX * Rm * sc) * c - (-dY * Rm * sc) * s, y + (-dX * Rm * sc) * s + (-dY * Rm * sc) * c], e1 = [x + (dX * Rm * sc) * c - (dY * Rm * sc) * s, y + (dX * Rm * sc) * s + (dY * Rm * sc) * c];
+            strokePts(ctx, [[e0, e1]], 7 * sc, `rgba(255,240,190,${.16 + .1 * fk})`);
+            strokePts(ctx, [[e0, e1]], 2 * sc, `rgba(255,255,245,${.9})`);
+          }
+          // 斬られた間からこぼれる光
+          const gap = sstep(t, S1 + 120, S1 + 500) * (1 - fk);
+          xf(ctx, dpr, whiteS, mx + nX * 0, my2, Rm * .9, Rm * 3.4, -tilt, .45 * gap, 1, .5);
+          blob(ctx, whiteS, mx, my2, Rm * 2.4, .5 * gap);
+        }
+      }
+
+      // 着弾：衝撃波と同時にボスがあらわれる
+      if (!burst && t >= RV) {
+        burst = true;
+        for (let i = 0; i < M.n(120); i++) { const a = rand(Math.PI * 1.02, Math.PI * 1.98) + (Math.random() < .3 ? Math.PI : 0), sp = rand(240, 980); sparks.push({ x: cx + rand(-30, 30), y: impY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: rand(.6, 1.5) }); }
+        for (let i = 0; i < M.n(26); i++) debris.push({ x: cx + rand(-1, 1) * Rm * 1.2, y: impY + rand(-.3, .3) * Rm, vx: rand(-420, 420), vy: -rand(120, 620), r: rand(0, TAU), vr: rand(-9, 9), s: rand(4, 10), age: 0, life: rand(.7, 1.4) });
+      }
+      if (t >= RV) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        const u = ramp(t - RV, 0, 800), ba = Math.pow(1 - u, 1.4) * .85 * fade;
+        for (let i = 0; i < 14; i++) xf(ctx, dpr, rayW, cx, impY, 22 * (1.1 - .5 * u), lerp(base * .5, W, 1 - (1 - u) * (1 - u)), i / 14 * TAU + .1, ba, 1, 0);
+        for (let k = 0; k < 3; k++) {
+          const uu = (t - RV - k * 130) / 820;
+          if (uu > 0 && uu < 1) { const rr = lerp(base * .2, W * 1.1, 1 - (1 - uu) * (1 - uu)); groundRing(ctx, cx, impY + bh * .15, rr, rr * .32, Math.pow(1 - uu, 1.3) * .8, '255,226,150', '255,252,235'); }
+        }
+        blob(ctx, whiteS, cx, impY, W * 1.5, .9 * Math.exp(-(t - RV) / 160));
+        const segs = [];
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i]; p.age += dt;
+          if (p.age >= p.life) { sparks.splice(i, 1); continue; }
+          p.vy += 700 * dt; p.vx *= Math.exp(-1.3 * dt); p.x += p.vx * dt; p.y += p.vy * dt;
+          segs.push([[p.x - p.vx * .025, p.y - p.vy * .025], [p.x, p.y]]);
+          blob(ctx, dustS, p.x, p.y, 9, .5 * (1 - p.age / p.life) * fade);
+        }
+        strokePts(ctx, segs, 4, `rgba(255,214,120,${.2 * fade})`); strokePts(ctx, segs, 1.6, `rgba(255,250,230,${.9 * fade})`);
+        for (let i = debris.length - 1; i >= 0; i--) {
+          const p = debris[i]; p.age += dt;
+          if (p.age >= p.life) { debris.splice(i, 1); continue; }
+          p.vy += 1100 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+          const a = (1 - p.age / p.life) * fade;
+          ctx.fillStyle = `rgba(255,244,205,${.9 * a})`;
+          ctx.beginPath(); ctx.moveTo(p.x + Math.cos(p.r) * p.s, p.y + Math.sin(p.r) * p.s); ctx.lineTo(p.x + Math.cos(p.r + 2.2) * p.s, p.y + Math.sin(p.r + 2.2) * p.s); ctx.lineTo(p.x + Math.cos(p.r + 4.2) * p.s * .7, p.y + Math.sin(p.r + 4.2) * p.s * .7); ctx.closePath(); ctx.fill();
+        }
+      }
+      attrFlash(ctx, W, H, cx, cy, base, whiteS, '255,248,228', t, RV, 1);
+      attrRing(ctx, cx, impY, base, W, t, RV, 820, '255,214,120', '255,250,230', .55);
+      attrRing(ctx, cx, impY, base * .6, W, t - 150, RV, 740, '170,200,255', '240,246,255', .4);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
+  // 宝石（ダイヤの形。小さな飾り用）
+  function gemSprite(c) {
+    const key = 'gem' + (c % 4);
+    if (_sprX[key]) return _sprX[key];
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const x = cv.getContext('2d');
+    const pal = [[[255, 100, 180], [255, 226, 242]], [[150, 214, 255], [242, 250, 255]], [[190, 140, 255], [246, 236, 255]], [[255, 214, 140], [255, 250, 232]]][c % 4];
+    const mixc = k => `rgb(${pal[0].map((v, i) => Math.round(lerp(v, pal[1][i], k))).join(',')})`;
+    const T1 = [20, 14], T2 = [44, 14], U1 = [7, 28], U2 = [57, 28], V1 = [22, 28], V2 = [42, 28], E = [32, 58];
+    const fac = [[[T1, T2, V2, V1], .9], [[T1, V1, U1], .65], [[T2, U2, V2], .5], [[U1, V1, E], .42], [[V1, V2, E], .8], [[V2, U2, E], .22]];
+    x.shadowColor = `rgba(${pal[0].join(',')},.9)`; x.shadowBlur = 6;
+    fac.forEach(f => { x.fillStyle = mixc(f[1]); x.beginPath(); f[0].forEach((p, i) => { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); x.fill(); });
+    x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.1; x.lineJoin = 'round';
+    fac.forEach(f => { x.beginPath(); f[0].forEach((p, i) => { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); x.stroke(); });
+    return (_sprX[key] = cv);
+  }
+  // 大きな宝石（ダイヤ）の面。中心から各辺へ三角形に分けた面のリスト（単位は 0〜1 の相対座標）
+  let _dia = null;
+  function diamondFacets() {
+    if (_dia) return _dia;
+    const T1 = [-.2, -.5], T2 = [.2, -.5], U1 = [-.5, -.17], U2 = [.5, -.17], V1 = [-.2, -.17], V2 = [.2, -.17], E = [0, .62];
+    const polys = [[T1, T2, V2, V1], [T1, V1, U1], [T2, U2, V2], [U1, V1, E], [V1, V2, E], [V2, U2, E]], f = [];
+    polys.forEach((p, pi) => {
+      const mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length;
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length];
+        f.push({ pts: [a, b, [mx, my]], cx: (a[0] + b[0] + mx) / 3, cy: (a[1] + b[1] + my) / 3, pi });
+      }
+    });
+    return (_dia = f);
+  }
+
+  // ── 宝石 ─────────────────────────────────────────────────
+  //   ピンクの宝石のかけらが渦をまいて集まり、きらめく大きなダイヤになってボスをつつむ → ダイヤが砕け散り、虹色の光とともに、ボスがあらわれる
+  function gemsFx(img) {
+    const st = introStage(img, ATTR_DPR); if (!st) return;
+    const IN = INTROS.exGems, T = IN.ms, RV = IN.bgmAt, M = qMeter();
+    const { ctx, W, H, cx, cy, base, dpr } = st;
+    const bh = Math.max(st.rect.h, base);
+    const D = Math.max(base * 1.3, bh * 1.25), dcy = cy + D * .04;
+    const FA = diamondFacets();
+    const gems = [0, 1, 2, 3].map(gemSprite);
+    const glowP = softSprite(255, 120, 190, .3), glowW = softSprite(255, 240, 250, .25), glowC = softSprite(150, 225, 255, .3), whiteS = softSprite(255, 248, 252, .2), flashS = softSprite(255, 200, 235, .2);
+    const rays = [raySprite(255, 140, 200), raySprite(150, 230, 255), raySprite(255, 235, 150), raySprite(200, 160, 255)];
+    const fa = FA.map((f, i) => ({ f, ord: Math.random(), ang: rand(0, TAU), dist: rand(220, 460), rot0: rand(-3.5, 3.5), ph: rand(0, 6), sh: rand(-.18, .18), vx: 0, vy: 0, vr: rand(-5, 5) }));
+    fa.forEach(a => { const dx = a.f.cx, dy = a.f.cy, d = Math.hypot(dx, dy) || 1, sp = rand(260, 700); a.vx = dx / d * sp; a.vy = dy / d * sp - rand(80, 320); });
+    const NG = 34, og = [];
+    for (let i = 0; i < NG; i++) og.push({ a: rand(0, TAU), r: rand(.8, 1.7), w: rand(1.4, 3.2) * (Math.random() < .5 ? -1 : 1), y: rand(.5, .8), s: rand(17, 32), c: (Math.random() * 4) | 0, ph: rand(0, 6), fr: rand(2, 5) });
+    const sp = [];
+    for (let i = 0; i < 32; i++) sp.push({ x: rand(0, W), y: rand(0, H), ph: rand(0, 6), tw: rand(.8, 2.4) });
+    const bursts = [];
+    let burst = false;
+    const FORM0 = 900, FORM1 = 1900;
+
+    introSE('shiny', 250); introSE('shiny', 1100); introSE('shiny', FORM1); introSE('skillk', RV); introSE('shiny', RV);
+    introShake(FORM1, 3, 380);
+    introShake(RV, 11, 720);
+
+    introRun(st, T, (t, dt) => {
+      M.tick(dt);
+      const q = M.q(), fade = 1 - sstep(t, T - 800, T - 150);
+      const d = sstep(t, 0, 500) * (1 - sstep(t, RV + 250, T - 300));
+      attrVignette(ctx, W, H, cx, cy, '170,50,120', .22 * d, '22,4,26', .8 * d);
+      ctx.globalCompositeOperation = 'lighter';
+      const aura = sstep(t, 500, 1900) * (1 - sstep(t, RV, RV + 300));
+      blob(ctx, glowP, cx, dcy, D * 2.6, .4 * aura);
+      // 虹色の光の筋（ゆっくりまわる）
+      for (let i = 0; i < 12; i++) xf(ctx, dpr, rays[i % 4], cx, dcy, 26 + 8 * Math.sin(t * .003 + i), D * (1.1 + .35 * Math.sin(t * .002 + i * 2)) * (.6 + .4 * aura), i / 12 * TAU + t * .0002, .14 * aura * d, 1, 0);
+      // きらきらの粒
+      for (const s of sp) {
+        const tw = .5 + .5 * Math.pow(Math.sin(t * .004 * s.tw + s.ph), 2), al = tw * d * fade * sstep(t, 200, 900);
+        if (tw > .7) glint(ctx, s.x, s.y, 2 + 4 * tw, al * .8, '255,236,248');
+      }
+
+      // 宝石のかけらが渦をまいて集まる
+      const ng = Math.round(NG * Math.max(.6, q));
+      for (let i = 0; i < ng; i++) {
+        const g = og[i], pull = sstep(t, 700, 1900), a = g.a + g.w * t * .001 * (1 + pull), r = g.r * D * .6 * (1 - .6 * pull);
+        const al = sstep(t, 100 + i * 15, 700 + i * 15) * (1 - sstep(t, 1750, 1950)) * d;
+        if (al <= .01) continue;
+        const x = cx + Math.cos(a) * r, y = dcy + Math.sin(a) * r * g.y, fl = Math.cos(t * .001 * g.fr + g.ph);
+        blob(ctx, glowW, x, y, g.s * 1.8, .14 * al);
+        ctx.globalCompositeOperation = 'source-over';
+        xf(ctx, dpr, gems[g.c], x, y, g.s, g.s * (.5 + .5 * Math.abs(fl)), Math.sin(t * .002 + g.ph) * .5, al, 1, .5);
+        ctx.globalCompositeOperation = 'lighter';
+      }
+
+      // 大きなダイヤ：面がひとつずつ飛んできて組み上がる → きらめく → 砕ける
+      const sweep = ((t * .0009) % 2.2) - 1.1;
+      const post = t >= RV;
+      ctx.globalCompositeOperation = 'source-over';
+      const assembled = sstep(t, FORM1 - 200, FORM1 + 200);
+      for (const a of fa) {
+        const k = ramp(t, FORM0 + a.ord * 700, FORM0 + a.ord * 700 + 520), e = 1 - Math.pow(1 - k, 3);
+        if (k <= 0 && !post) continue;
+        let X = cx + a.f.cx * D, Y = dcy + a.f.cy * D * 1.12, rot = 0, al = Math.min(1, k * 2.2), sc = 1;
+        if (!post) { X += Math.cos(a.ang) * a.dist * (1 - e); Y += Math.sin(a.ang) * a.dist * (1 - e); rot = a.rot0 * (1 - e); sc = .6 + .4 * e; }
+        else { const tau = (t - RV) / 1000; X += a.vx * tau; Y += a.vy * tau + 800 * tau * tau; rot = a.vr * tau; al = 1 - ramp(tau, .2, 1); sc = 1 - .1 * tau; al *= 1; }
+        if (al <= .01) continue;
+        const lum = clamp01(.55 + .3 * Math.sin(a.f.pi * 2 + a.f.cx * 5 + t * .0026 + a.ph) + a.sh + .75 * Math.exp(-Math.pow((a.f.cx * .8 + a.f.cy * .6 - sweep) / .16, 2)) * assembled);
+        const r = Math.round(lerp(236, 255, lum)), g = Math.round(lerp(96, 246, lum * lum)), b = Math.round(lerp(168, 252, lum));
+        ctx.save();
+        ctx.translate(X, Y); ctx.rotate(rot); ctx.scale(sc, sc);
+        ctx.beginPath();
+        a.f.pts.forEach((p, i) => { const px = (p[0] - a.f.cx) * D, py = (p[1] - a.f.cy) * D * 1.12; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+        ctx.closePath();
+        ctx.globalAlpha = al * .93; ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = al * (.5 + .4 * assembled); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+        if (post) { ctx.globalAlpha = al * .5; ctx.fillStyle = 'rgba(255,240,250,.3)'; ctx.fill(); }
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      if (!post) {
+        // 組み上がったダイヤのきらめき
+        const sh = assembled * (1 - sstep(t, RV - 80, RV));
+        blob(ctx, glowW, cx, dcy, D * 1.5, .22 * sh);
+        for (let i = 0; i < 5; i++) { const k = (t * .0012 + i * .21) % 1, gx = cx + (Math.sin(i * 2.7 + 1) * .38) * D, gy = dcy + (-.4 + k * .9) * D; glint(ctx, gx, gy, 10 + 8 * Math.sin(t * .02 + i), sh * (.5 + .5 * Math.sin(k * Math.PI)), '255,248,252'); }
+      }
+
+      // 砕け散る：宝石のかけら・虹色の光
+      if (!burst && t >= RV) {
+        burst = true;
+        for (let i = 0; i < M.n(80); i++) { const an = rand(0, TAU), v = rand(320, 960); bursts.push({ x: cx + Math.cos(an) * rand(0, D * .3), y: dcy + Math.sin(an) * rand(0, D * .3), vx: Math.cos(an) * v, vy: Math.sin(an) * v - rand(0, 260), s: rand(10, 24), c: (Math.random() * 4) | 0, ph: rand(0, 6), fr: rand(3, 8), age: 0, life: rand(1, 1.9) }); }
+      }
+      if (t >= RV) {
+        const u = ramp(t - RV, 0, 900), ba = Math.pow(1 - u, 1.3) * .8 * fade;
+        for (let i = 0; i < 16; i++) xf(ctx, dpr, rays[i % 4], cx, cy, 24 * (1.1 - .5 * u), lerp(base * .5, W, 1 - (1 - u) * (1 - u)), i / 16 * TAU + .15, ba, 1, 0);
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const p = bursts[i]; p.age += dt;
+          if (p.age >= p.life) { bursts.splice(i, 1); continue; }
+          p.vy += 760 * dt; p.vx *= Math.exp(-.9 * dt); p.x += p.vx * dt; p.y += p.vy * dt;
+          const a = (1 - p.age / p.life) * fade, fl = Math.cos(t * .001 * p.fr + p.ph);
+          blob(ctx, glowW, p.x, p.y, p.s * 1.9, .16 * a);
+          ctx.globalCompositeOperation = 'source-over';
+          xf(ctx, dpr, gems[p.c], p.x, p.y, p.s, p.s * (.45 + .55 * Math.abs(fl)), p.age * 3 + p.ph, a, 1, .5);
+          ctx.globalCompositeOperation = 'lighter';
+          if (i % 3 === 0) glint(ctx, p.x, p.y, 8 * (.6 + .4 * Math.sin(t * .02 + p.ph)), a, '255,240,250');
+        }
+        blob(ctx, glowP, cx, cy, base * 2.4, .3 * Math.exp(-(t - RV) / 420));
+        blob(ctx, glowC, cx, cy, base * 1.6, .18 * Math.exp(-(t - RV) / 520));
+      }
+      attrFlash(ctx, W, H, cx, cy, base, flashS, '255,226,244', t, RV, .95);
+      attrRing(ctx, cx, cy, base, W, t, RV, 840, '255,120,190', '255,240,250', .5);
+      attrRing(ctx, cx, cy, base * .7, W, t - 130, RV, 760, '140,220,255', '240,252,255', .4);
+    });
+    setTimeout(() => { try { st.ov.remove(); } catch (e) {} }, T + 700);
+  }
+
   // ── ダンジョン設定ツールで選べる「特別な登場演出」の設定（ms … 演出の長さ ／ bgmAt … ボスBGMを流す（＝姿があらわれる）瞬間、どちらもミリ秒）──
   //   ms や bgmAt を変えたら、frames の exFrames の数字（2つめが ms、3つめが bgmAt）も同じ値にします
   Object.assign(INTROS, {
@@ -3148,10 +4037,16 @@ const BossCloud = (() => {
     exSwords:    { ms: 4500, bgmAt: 3200, easing: 'linear', fx: lightSwordsFx, frames: exFrames('255,236,160', 4500, 3200, { b: 2.4, s: .15, show: 2600, ghost: .55 }) },  // 光の剣
     exSandstorm: { ms: 3600, bgmAt: 2300, easing: 'linear', fx: sandstormFx,  frames: exFrames('255,190,100', 3600, 2300, { b: .3, s: .5, show: 1800, ghost: .35 }) },    // 砂嵐
     exVoid:      { ms: 3900, bgmAt: 2500, easing: 'linear', fx: voidMistFx,    frames: exFrames('170,90,255',  3900, 2500, { soft: true, b: .1, s: 0 }) },                // 虚空の霧
-    exTwinSlash: { ms: 3200, bgmAt: 2050, easing: 'linear', fx: twinSlashFx,   frames: exFrames('255,236,170', 3200, 2050, { b: .2, s: .3, show: 1930, ghost: .3 }) }     // 二刀の一閃
+    exTwinSlash: { ms: 3200, bgmAt: 2050, easing: 'linear', fx: twinSlashFx,   frames: exFrames('255,236,170', 3200, 2050, { b: .2, s: .3, show: 1930, ghost: .3 }) },    // 二刀の一閃
+    exMilky:     { ms: 4300, bgmAt: 2900, easing: 'linear', fx: milkyWayFx,    frames: exFrames('190,130,255', 4300, 2900, { b: .2, s: .5, show: 2200, ghost: .4 }) },     // 天の川
+    exMeteor:    { ms: 3900, bgmAt: 2750, easing: 'linear', fx: shootingStarsFx, frames: exFrames('255,230,170', 3900, 2750, { b: .25, s: .4, show: 2600, ghost: .3 }) },  // 流れ星
+    exGlass:     { ms: 4300, bgmAt: 3100, easing: 'linear', fx: glassCrackFx,  frames: exFrames('200,230,255', 4300, 3100, { b: .3, s: .5, show: 2600, ghost: .3 }) },    // ガラスのヒビ
+    exSakura:    { ms: 3900, bgmAt: 2500, easing: 'linear', fx: sakuraFx,      frames: exFrames('255,190,215', 3900, 2500, { b: .5, s: .6, show: 2100, ghost: .35 }) },   // 桜吹雪
+    exMoon:      { ms: 5000, bgmAt: 3700, easing: 'linear', fx: fullMoonFx,    frames: exFrames('255,246,205', 5000, 3700, { b: .1, s: .2, show: 3600, ghost: .25 }) },   // 満月斬り
+    exGems:      { ms: 4200, bgmAt: 2800, easing: 'linear', fx: gemsFx,        frames: exFrames('255,170,225', 4200, 2800, { b: .25, s: .4, show: 2600, ghost: .3 }) }     // 宝石
   });
   // ダンジョン設定ツールの「特別な登場演出」で選ぶ名前（敵データの bossIntro）→ 演出
-  const EX_INTRO_KEY = { water_tornado: 'exTornado', blizzard: 'exBlizzard', light_swords: 'exSwords', sandstorm: 'exSandstorm', void_mist: 'exVoid', twin_slash: 'exTwinSlash', fire: 'fire', freezer: 'freezer', thunder: 'thunder' };
+  const EX_INTRO_KEY = { water_tornado: 'exTornado', blizzard: 'exBlizzard', light_swords: 'exSwords', sandstorm: 'exSandstorm', void_mist: 'exVoid', twin_slash: 'exTwinSlash', milky_way: 'exMilky', shooting_stars: 'exMeteor', glass_crack: 'exGlass', sakura: 'exSakura', full_moon: 'exMoon', gems: 'exGems', fire: 'fire', freezer: 'freezer', thunder: 'thunder' };
   const introByName = name => (Object.prototype.hasOwnProperty.call(EX_INTRO_KEY, name) && INTROS[EX_INTRO_KEY[name]]) || null;
   const ATTR_INTRO_KEY = { fire: 'attrFire', water: 'attrWater', wood: 'attrWood', light: 'attrLight', dark: 'attrDark' };
   // 属性別のボス登場演出。専用の演出があるダンジョン（BOSS_CLOUD_STAGES／BOSS_INTRO_STAGES）と、skip したダンジョンでは null
