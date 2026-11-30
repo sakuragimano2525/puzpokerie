@@ -659,7 +659,7 @@
       const e = uid !== null && box.find(b => b.uid === uid), m = e && MONSTER_DATA[e.monsterId];
       return (m && m.leaderSkill && m.leaderSkill.desc) || '（なし）';
     });
-    return { s, rw: myRewardEffects(), hp: Math.round(playerCurrentHP), mx: Math.round(playerMaxHP), sp: partySp, cap: getSpCap(), mem: partyMemory, bd, as, se, ls, seal: isSkillSealed() ? 1 : 0 };
+    return { sty: (typeof activeStyle === 'function' ? activeStyle() : 0), ac: (typeof atelierCount === 'number' ? atelierCount : 3), s, rw: myRewardEffects(), hp: Math.round(playerCurrentHP), mx: Math.round(playerMaxHP), sp: partySp, cap: getSpCap(), mem: partyMemory, bd, as, se, ls, seal: isSkillSealed() ? 1 : 0 };
   };
   // 自分のリーダー／フレンドの「報酬系」スキル（経験値・エナ倍率、タマゴ／チップドロップ率UP）を相手にも知らせる
   //   → マルチでは、2人分（リーダー2＋フレンド2）の効果が両方の報酬にかかる
@@ -781,7 +781,7 @@
     [0, 1].forEach(i => { try { setLeaderSkillText(i, (p.ls && p.ls[i]) || '（なし）'); } catch (e) {} });
   }
   MS.paintRemoteParty = paintRemoteParty; MS.paintRemoteHp = paintRemoteHp; MS.paintRemoteSp = paintRemoteSp; MS.paintRemoteLs = paintRemoteLs;
-  MS.paintRemote = function () { paintRemoteParty(); paintRemoteHp(); paintRemoteSp(); paintRemoteLs(); try { renderBuffIcons(); } catch (e) {} };
+  MS.paintRemote = function () { paintRemoteParty(); paintRemoteHp(); paintRemoteSp(); paintRemoteLs(); try { renderBuffIcons(); } catch (e) {} try { updateStyleHud(); } catch (e) {} };
 
   // ---- 自分⇄相手の切り替え：いまのパーティーが左へ消えて、右から次のパーティーが入ってくる ----
   const VIEW_IDS = ['party-grid', 'sp-common-wrap', 'hp-row'];
@@ -797,7 +797,7 @@
     if (g) g.classList.toggle('mt-remote', remote);
     if (pa && window.MultiTurn) pa.setAttribute('data-who', MultiTurn.name(1 - (MultiTurn.localId === null ? 0 : MultiTurn.localId)) + ' のパーティー');
     if (remote) MS.paintRemote();
-    else { try { renderParty(); updateLeaderSkill2(); } catch (e) {} }
+    else { try { renderParty(); updateLeaderSkill2(); } catch (e) {} try { updateStyleHud(); } catch (e) {} }
     if (animate) {
       els.forEach(el => { try { el.getAnimations().forEach(a => a.cancel()); } catch (e) {} });
       await play([{ transform: 'translateX(70%)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 240, easing: 'ease-out' });
@@ -822,6 +822,7 @@
       try { updateSpGaugeUI(); } catch (e) {}
       try { updateLeaderSkill2(); } catch (e) {}
       try { renderBuffIcons(); } catch (e) {}
+      try { updateStyleHud(); } catch (e) {}
     });
   };
   // remote=true：相手のパーティーを見せる／false：自分のに戻す
@@ -966,7 +967,7 @@
     if (prev) (prev.bd || []).forEach(b => { prevBd[b[0]] = b[1]; });
     const prevSeal = prev ? !!prev.seal : false;
     if (!prev) MS.onParty(Object.assign({}, pt));   // まだ相手のパーティー情報が届いていなかった：これを最初の情報にする
-    else { prev.bd = nbd; prev.as = nas; prev.se = nse; prev.seal = nseal; if (MS.remoteView) MS.paintRemote(); }
+    else { prev.bd = nbd; prev.as = nas; prev.se = nse; prev.seal = nseal; if (pt.sty !== undefined) prev.sty = pt.sty; if (pt.ac !== undefined) prev.ac = pt.ac; if (MS.remoteView) MS.paintRemote(); }
     if (!MS.remoteView) return;
     const newBind = nbd.filter(b => b[1] > 0 && !(prevBd[b[0]] > 0)).map(b => b[0]);
     const sealNew = !!nseal && !prevSeal;
@@ -1373,6 +1374,13 @@
     },
     // 相手のSP
     sp(d) { if (!MS.rp) return; MS.rp.sp = d.sp; MS.rp.mem = d.mem; paintRemoteSp(); },
+    // 相手のアトリエスタイル：カウントの更新／発動（見ている間は、カウントと「何が発動したか」を本人と同じように出す）
+    sty(d) {
+      if (!MS.rp || !d) return;
+      MS.rp.sty = 5; MS.rp.ac = d.ac;
+      try { updateStyleHud(true); } catch (_) {}
+      if (d.text) { try { showStylePop(String(d.text)); } catch (_) {} }
+    },
     // スキル発動
     // 相手のスキル発動：スキル音＋上のトースト。カットイン付きのスキルなら、相手と同じカットイン（画像 mp{ID}.png・ボイス {ID}.mp3）も出す
     //   ※ 終わるまで待つので、カットインの間は次の演出（盤面・敵HPの変化）が後ろに回る＝相手の画面と同じ順番になる

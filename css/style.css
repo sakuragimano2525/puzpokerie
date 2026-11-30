@@ -213,6 +213,34 @@ body {
 #drop-display {
   display:flex; align-items:center; gap:4px;
 }
+/* パーティースタイル（itembox の左）。アトリエスタイルのときだけ、アイコンの左にスキル回数のカウント */
+#style-display { display:flex; align-items:center; gap:3px; }
+#style-display[hidden], #style-count[hidden] { display:none; }
+.style-icon { width:20px; height:20px; object-fit:contain; flex-shrink:0; display:block; }
+#style-count {
+  min-width:0.7em; text-align:right;
+  font-size:0.82rem; font-weight:bold; color:#ffd24d;
+  text-shadow:0 0 8px rgba(255,210,77,0.6);
+}
+#style-count.pulse { animation:style-count-pulse .5s ease-out; }
+@keyframes style-count-pulse { 0%{ transform:scale(1.7); color:#fff; } 100%{ transform:scale(1); } }
+/* アトリエスタイル発動の知らせ */
+.style-pop {
+  position:absolute; left:50%; top:16%; transform:translateX(-50%);
+  z-index:60; pointer-events:none; white-space:nowrap;
+  padding:6px 14px; border-radius:999px;
+  background:rgba(20,16,50,0.88); border:2px solid #ffd24d; color:#fff;
+  font-size:0.85rem; font-weight:bold; letter-spacing:0.04em;
+  box-shadow:0 0 14px rgba(255,210,77,0.55);
+  animation:style-pop-anim 1.8s ease-out forwards;
+}
+.style-pop img { width:20px; height:20px; vertical-align:-5px; margin-right:6px; }
+@keyframes style-pop-anim {
+  0%{ opacity:0; transform:translate(-50%,10px) scale(.8); }
+  12%{ opacity:1; transform:translate(-50%,0) scale(1); }
+  80%{ opacity:1; }
+  100%{ opacity:0; transform:translate(-50%,-14px) scale(1); }
+}
 .drop-icon {
   width:20px; height:20px; object-fit:contain;
   flex-shrink:0; display:block;

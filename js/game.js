@@ -4510,6 +4510,7 @@ const TEAMS_STORAGE_KEY = 'pdlike_teams_v1';
 let teams = Array.from({ length: TEAM_COUNT }, () => [null, null, null, null, null, null]);
 teams[0] = [1, 2, 3, null, null, null];   // はじめてのパーティー（BOXの1番目〜3番目 = ID1・4・7）
 let currentTeamNo = 0;
+let teamStyles = Array.from({ length: TEAM_COUNT }, () => 0);   // パーティーごとのスタイル（0=ノーマル）
 try {
   const raw = localStorage.getItem(TEAMS_STORAGE_KEY);
   if (raw) {
@@ -4523,6 +4524,7 @@ try {
           return (u !== null && u !== undefined && box.some(b => b.uid === u)) ? u : null;   // 存在しないuidは空き枠に
         });
       }
+      if (Array.isArray(d.styles)) for (let n = 0; n < TEAM_COUNT; n++) { const s = parseInt(d.styles[n], 10); teamStyles[n] = (s >= 0 && s < 6) ? s : 0; }
       const no = parseInt(d.current, 10);
       if (no >= 0 && no < TEAM_COUNT) currentTeamNo = no;
     }
@@ -4535,7 +4537,7 @@ let partyUids = teams[currentTeamNo].slice();
 // 今のパーティーを teams に反映して保存
 function persistTeams() {
   teams[currentTeamNo] = currentTeam.slice();
-  try { localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify({ current: currentTeamNo, teams })); } catch (e) {}
+  try { localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify({ current: currentTeamNo, teams, styles: teamStyles })); } catch (e) {}
 }
 // 合成などで消えたモンスターを全パーティーから外す
 function purgeUidsFromTeams(uids) {
@@ -4544,8 +4546,122 @@ function purgeUidsFromTeams(uids) {
   for (let i = 0; i < partyUids.length; i++) if (uids.includes(partyUids[i])) partyUids[i] = null;
   persistTeams();
 }
+
+// ============================================================
+// パーティースタイル（パーティーごとに1つ選ぶ。画像は sy1〜sy6.png）
+//   0 ノーマル / 1 ウィッチ / 2 ナイト / 3 ゴースト / 4 カフェ / 5 アトリエ
+// ============================================================
+const STYLE_DATA = [
+  { name: 'ノーマル',   desc: '効果なし' },
+  { name: 'ウィッチ',   desc: '操作時間 +0.5秒' },
+  { name: 'ナイト',     desc: '全員の攻撃力 +5%' },
+  { name: 'ゴースト',   desc: '操作時間 -0.5秒／SP3で開始' },
+  { name: 'カフェ',     desc: '全員の回復力 +10%' },
+  { name: 'アトリエ',   desc: 'スキル3回ごとにランダム効果' }
+];
+const STYLE_ATELIER = 5;
+let battleStyleId = null;   // ダンジョン中のスタイル（入場時に決定。null = ダンジョン外）
+const ATELIER_MAX = 3;
+let atelierCount = ATELIER_MAX;   // アトリエ：発動までのカウント（3→2→1。1のときにスキルを使うと0になって3に戻り発動）
+function styleIconSrc(id) { return 'sy' + ((id | 0) + 1) + '.png'; }
+function activeStyle() { return battleStyleId !== null ? battleStyleId : (teamStyles[currentTeamNo] || 0); }
+function styleAtkMult()  { return activeStyle() === 2 ? 1.05 : 1; }
+function styleRecMult()  { return activeStyle() === 4 ? 1.1 : 1; }
+function styleMoveMs()   { const s = activeStyle(); return s === 1 ? 500 : (s === 3 ? -500 : 0); }
+// 編成画面・出撃準備のスタイルボタンのアイコンを今のパーティーのものに
+function updateStyleBtns() {
+  document.querySelectorAll('.team-nav .tn-style-img').forEach(img => { img.src = styleIconSrc(teamStyles[currentTeamNo]); });
+}
+// ダンジョン中の表示（itembox の左のアイコン／アトリエのときだけ左にカウント）
+function updateStyleHud(pulse) {
+  const box = document.getElementById('style-display'), icon = document.getElementById('style-icon'), cnt = document.getElementById('style-count');
+  if (!box || !icon || !cnt) return;
+  let id = activeStyle(), count = atelierCount;
+  const rp = (window.MultiShare && MultiShare.remoteView && MultiShare.rp) ? MultiShare.rp : null;   // マルチ：相手のパーティーを見ている間は相手のスタイル
+  if (rp) { id = (rp.sty | 0); count = (rp.ac === undefined || rp.ac === null) ? ATELIER_MAX : (rp.ac | 0); }
+  box.hidden = false;
+  icon.src = styleIconSrc(id);
+  cnt.hidden = id !== STYLE_ATELIER;
+  cnt.textContent = String(count);
+  if (pulse) { cnt.classList.remove('pulse'); void cnt.offsetWidth; cnt.classList.add('pulse'); }
+}
+function showStylePop(text) {
+  const host = document.getElementById('dungeon');
+  if (!host) return;
+  const el = document.createElement('div');
+  el.className = 'style-pop';
+  const im = document.createElement('img'); im.src = styleIconSrc(STYLE_ATELIER); im.alt = '';
+  el.append(im, document.createTextNode(text));
+  host.appendChild(el);
+  setTimeout(() => el.remove(), 1900);
+}
+// アトリエスタイル：スキルを使うたびに呼ぶ。カウントは 3→2→1。1のときに使うと0になって3に戻り、ランダム効果が発動
+function atelierOnSkillUsed(entry, mon) {
+  if (battleStyleId !== STYLE_ATELIER) return;
+  if (atelierCount > 1) {
+    atelierCount--;
+    updateStyleHud(true);
+    if (window.MultiShare) MultiShare.fx('sty', { ac: atelierCount });
+    return;
+  }
+  atelierCount = ATELIER_MAX;
+  const cntEl = document.getElementById('style-count');
+  if (cntEl) { cntEl.textContent = '0'; cntEl.classList.remove('pulse'); void cntEl.offsetWidth; cntEl.classList.add('pulse'); }   // 一瞬「0」を見せてから3に戻す
+  setTimeout(() => updateStyleHud(true), 600);
+  const picks = [
+    { text: '最大HP20%回復',       effects: [{ type: 'heal', value: 0.2 }] },
+    { text: '全属性の攻撃 ×1.2',   effects: [{ type: 'atkBuff', value: 1.2, turns: 1 }] },
+    { text: '操作時間 +1秒',       effects: [{ type: 'moveTimeBuff', mult: 1, seconds: 1, turns: 1 }] },
+    { text: 'ダメージ20%軽減',     effects: [{ type: 'dmgReductionBuff', value: 0.2, turns: 1 }] }
+  ];
+  const pk = picks[Math.floor(Math.random() * picks.length)];
+  const slot = entry ? partyUids.indexOf(entry.uid) : -1;
+  if (window.BattleLog) BattleLog.caster(slot);
+  try { runSkillEffects(pk.effects, entry, mon); }
+  finally { if (window.BattleLog) BattleLog.caster(-1); }
+  showStylePop(pk.text);
+  if (window.MultiShare) { MultiShare.fx('sty', { ac: atelierCount, text: pk.text }); MultiShare.fxStatus(); }   // マルチ：相手の画面にもカウント・発動・バフを
+}
+// スタイル選択シート
+function openStyleSheet(btn) {
+  const host = (btn.closest && btn.closest('.ui-screen')) || document.body;
+  host.querySelectorAll('.team-jump-sheet').forEach(el => el.remove());
+  const sheet = document.createElement('div');
+  sheet.className = 'team-jump-sheet';
+  const box = document.createElement('div');
+  box.className = 'tj-box';
+  const title = document.createElement('div');
+  title.className = 'tj-title';
+  title.textContent = 'スタイル';
+  const list = document.createElement('div');
+  list.className = 'sty-list';
+  const close = () => sheet.remove();
+  STYLE_DATA.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sty-row' + (i === (teamStyles[currentTeamNo] || 0) ? ' now' : '');
+    const im = document.createElement('img'); im.src = styleIconSrc(i); im.alt = ''; im.draggable = false;
+    const tx = document.createElement('span');
+    const nm = document.createElement('span'); nm.className = 'sty-name'; nm.textContent = s.name;
+    const ds = document.createElement('span'); ds.className = 'sty-desc'; ds.textContent = s.desc;
+    tx.append(nm, ds);
+    b.append(im, tx);
+    b.addEventListener('click', e => { e.stopPropagation(); teamStyles[currentTeamNo] = i; persistTeams(); updateStyleBtns(); close(); playTapSound(); });
+    list.appendChild(b);
+  });
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn btn-sm tj-close';
+  cancel.textContent = 'とじる';
+  cancel.addEventListener('click', e => { e.stopPropagation(); close(); });
+  box.append(title, list, cancel);
+  sheet.appendChild(box);
+  sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  host.appendChild(sheet);
+}
 function updateTeamNavLabels() {
   document.querySelectorAll('.team-nav .tn-no').forEach(el => { el.textContent = currentTeamNo + 1; });
+  updateStyleBtns();
 }
 // dir: 1=次(1→2) / -1=前(1→20)
 function switchTeam(dir) {
@@ -4927,7 +5043,7 @@ let timeStopRAF = null;
 let moveTimeFixed = null;
 let leaderMoveAddMs = 0;   // リーダースキルの「操作時間○秒延長／短縮」（ms。マイナス＝短縮）
 // リーダースキル分を足した、基本の操作時間(ms)。最短1秒
-function leaderBaseMoveMs() { return Math.max(1000, baseMoveMs + leaderMoveAddMs); }
+function leaderBaseMoveMs() { return Math.max(1000, baseMoveMs + leaderMoveAddMs + styleMoveMs()); }
 
 // ============================================================
 // HP計算（partyUids + レベルをキーにキャッシュ）
@@ -7724,6 +7840,9 @@ document.querySelectorAll('.team-nav .tn-btn[data-dir]').forEach(btn => {
 document.querySelectorAll('.team-nav .tn-jump').forEach(btn => {
   btn.addEventListener('click', () => openTeamJump(btn));
 });
+document.querySelectorAll('.team-nav .tn-style').forEach(btn => {
+  btn.addEventListener('click', () => openStyleSheet(btn));
+});
 attachTeamSwipe(document.getElementById('te-party-area'), t => teSwapMode && t.closest && t.closest('.te-party-slot'));
 attachTeamSwipe(document.getElementById('de-team-panel'), t => t.closest && t.closest('.btn, .team-nav'));
 updateTeamNavLabels();
@@ -8672,7 +8791,7 @@ function runSkillEffect(eff, context) {
     case 'damagePartyAtkMult':   // （旧）味方全員の攻撃力合計 × 倍率
     case 'damageSelfAtkMult':    // 自分（スキルを使ったモンスター）の攻撃力 × 倍率
     case 'damageAttrAtkMult': {  // 指定属性（srcAttr）の味方の攻撃力合計 × 倍率
-      const atkOf = (e) => (e && MONSTER_DATA[e.monsterId]) ? calcMonsterStats(e).atk : 0;
+      const atkOf = (e) => (e && MONSTER_DATA[e.monsterId]) ? calcMonsterStats(e).atk * styleAtkMult() : 0;
       let baseAtk = 0, label = '攻撃力';
       if (eff.type === 'damageSelfAtkMult') {
         baseAtk = atkOf(context && context.entry);
@@ -9129,6 +9248,7 @@ async function confirmSkill() {
   renderBuffIcons();
   await orbSpawnFx;   // ドロップ生成の演出が終わるまで待つ（busy のままなので、この間は盤面を動かせない）
   if (window.EnemyAttrChange) await EnemyAttrChange.done();   // 敵の属性変化の演出
+  atelierOnSkillUsed(entry, mon);   // アトリエスタイル：スキル3回ごとにランダム効果（本来のスキルの演出が終わってから）
   isUsingSkill = false;
 
   await runPendingTransforms();   // 「ランダム変身」の演出と入れ替え
@@ -10915,6 +11035,10 @@ async function startGameFromHome() {
 
   partySp = 0;
   partyMemory = 0;
+  battleStyleId = teamStyles[currentTeamNo] || 0;   // このダンジョンのスタイルを確定
+  atelierCount = ATELIER_MAX;
+  if (battleStyleId === 3) partySp = 3;   // ゴースト：SP3で開始
+  updateStyleHud();
   _skillStage = {};   // 変化スキルは、ダンジョンに入るたびにスキル1から
   _liftedSkillUids = new Set();   // 前のダンジョンの「持ち上がり」状態を持ち越さない
   _skillCondSig = '';
@@ -12373,7 +12497,7 @@ async function _evaluateInner() {
         if (bindTimers[uid] && bindTimers[uid] > 0) { temp.push(0); continue; }
 
         const orbBonus = 1 + 0.25 * (count - 3);
-        const entryAtk = calcMonsterStats(entry).atk;
+        const entryAtk = calcMonsterStats(entry).atk * styleAtkMult();
         let dmg = Math.floor(entryAtk * orbBonus * enemyAtkDownMult(color));   // 敵の攻撃力ダウンを反映（その色の攻撃力ダウン）
         if (dmg > 2147483647) dmg = 2147483647;
         temp.push(isMainColor ? dmg : 0);
@@ -12518,7 +12642,7 @@ async function _evaluateInner() {
           const entry = box.find(b => b.uid === uid);
           const mon = entry && MONSTER_DATA[entry.monsterId];
           if (!mon) continue;
-          let rec = calcMonsterStats(entry).rec;
+          let rec = calcMonsterStats(entry).rec * styleRecMult();
           let _rM = 1, _rS = 1;
           for (const eff of recEffects) {
             const apply = isRarityCond(eff.condition) ? rarityEffApplies(eff, mon.attr, mon.type, subAttrOf(mon)) : (eff.condition === 'type' ? mon.type === eff.attr : attrTargetOk(eff.attr, mon.attr, subAttrOf(mon)));
@@ -12678,7 +12802,7 @@ async function _evaluateInner() {
         if (entry) {
           const mon = MONSTER_DATA[entry.monsterId];
           if (mon) {
-            let rec = calcMonsterStats(entry).rec;
+            let rec = calcMonsterStats(entry).rec * styleRecMult();
             let _rM = 1, _rS = 1;
             for (const eff of recEffects) {
               const apply = isRarityCond(eff.condition) ? rarityEffApplies(eff, mon.attr, mon.type, subAttrOf(mon)) : (eff.condition === 'type' ? mon.type === eff.attr : attrTargetOk(eff.attr, mon.attr, subAttrOf(mon)));

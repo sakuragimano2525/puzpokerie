@@ -116,6 +116,7 @@ kourini: {both: true,name: 'クマティア降臨', desc: '氷獄熊が登場！
 kourinj: {both: true,name: 'ドラグーン降臨', desc: '翠翅竜が登場！', bg: 'dungeon2.png', hue: 200,stageNames: { boss: 'ドラグーン降臨'} , stageLevels: { boss: '超級' }},
 kourink: {both: true,name: 'ロトルゲ降臨', desc: 'ロトルゲが登場！', bg: 'dungeon11.png', hue: 200,stageNames: { boss: 'ロトルゲ降臨'} , stageLevels: { boss: '超級' }},
 kourinl: {both: true,name: 'ネ・ラ降臨', desc: '虚竜が登場！', bg: 'dungeon20-4.png', hue: 200,stageNames: { boss: 'ネ・ラ降臨'} , stageLevels: { boss: '地獄級' }},
+kourinm: {both: true,name: 'ゲッコウガ降臨', desc: 'ゲッコウガが登場！', bg: 'dungeon9.png', hue: 200,stageNames: { boss: 'ゲッコウガ降臨'} , stageLevels: { boss: '超級' }},
 epi: {both: true,name: '悪魔の刀', desc: 'エピローグが登場！', bg: 'epi.png', hue: 200,stageNames: { boss: 'エピローグ降臨'} , stageLevels: { boss: '地獄級' }},
 
 denky: {both: true, name: 'イベルタル降臨', desc: 'イベルタルがドロップするチャンス！', bg: 'dungeon16.png', hue: 200,stageNames: { boss: '死の化身'} , stageLevels: { boss: '超級' }},
@@ -127,7 +128,7 @@ soph: { name: 'ソフィーのアトリエコラボ', desc: 'コラボキャラ�
 tou: { both: true, name: '東方コラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'campus.png', hue: 200,stageNames: { boss: '東方Project-1'} , stageLevels: { boss: '上級' }},
 suguha: {name: 'ステラソラコラボ4', desc: 'コラボキャラがドロップするチャンス！', bg: 'dungeon20.png', hue: 200,stageNames: { boss: 'VS.スグハ'} , stageLevels: { boss: '地獄級' }},
 under: { both: true, name: 'アンダーテールコラボ', desc: 'コラボキャラがドロップするチャンス！', bg: 'under.png', hue: 200,stageNames: { boss: 'アンダーテールコラボ'} , stageLevels: { boss: '???級' }},
-monhan: { both: true, name: 'モンスターハンター', desc: 'コラボキャラがドロップするチャンス！', bg: 'stadium.png', hue: 200,stageNames: { 1: 'VS.ディノバルド',2: 'VS.ジンオウガ',3: 'VS.バルファルク',4: 'VS.ゴア・マガラ',5: 'VS.ブラキディオス,',boss: 'Vs.ブラキディオス+'} , stageLevels: { 1: '上級', 2: '上級',3: '上級',4: '超級',5: '超級',boss: '超上級'}},
+monhan: { both: true, name: 'モンスターハンター', desc: 'コラボキャラがドロップするチャンス！', bg: 'stadium.png', hue: 200,stageNames: { 1: 'VS.ディノバルド',2: 'VS.ジンオウガ',3: 'VS.バルファルク',4: 'VS.ゴア・マガラ',5: 'VS.ブラキディオス,',boss: 'Vs.ブラキディオス+'} , stageLevels: { 1: '上級', 2: '上級',3: '上級',4: '超級',5: '超級',boss: '地獄級'}},
 
 BLLU: { both: true, name: 'ブルーアーカイブコラボ', desc: 'ガチャコインがドロップするチャンス！', bg: 'stadium3.png', hue: 200,stageNames: { 1: 'ステージ1',2: 'ステージ2',boss: 'ステージ3'} , stageLevels: { 1: '上級', 2: '超級',boss: '超地獄級'}},
 
