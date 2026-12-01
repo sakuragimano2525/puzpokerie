@@ -229,7 +229,7 @@
     return { uid: HELPER_UID, monsterId: h.m, level: h.lv, exp: (typeof EXP_CUMULATIVE !== 'undefined' && EXP_CUMULATIVE[h.lv - 1]) || 0,
       sp: h.sp, memory: h.mem, plusHp: h.ph, plusAtk: h.pa, plusRec: h.pr, _helper: true, _helperPid: f.pid, _helperName: f.name };
   }
-  function dropHelperFromBox() { for (let i = box.length - 1; i >= 0; i--) if (box[i] && box[i]._helper) box.splice(i, 1); }
+  function dropHelperFromBox() { for (let i = box.length - 1; i >= 0; i--) if (box[i] && box[i]._helper && !box[i]._fixed) box.splice(i, 1); }   // 固定チームの仮モンスター（_fixed）は消さない
   function eject() {
     dropHelperFromBox();
     if (partyUids[5] === HELPER_UID) partyUids[5] = (currentTeam[5] !== undefined) ? currentTeam[5] : null;   // フレンド枠は、本当の自分の編成に戻す

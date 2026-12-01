@@ -4436,7 +4436,62 @@ let nextUid = 1;
 const HELPER_UID = 2000000001;
 function isHelperUid(uid) { return uid === HELPER_UID; }
 // 出撃準備〜ダンジョンで「実際に使う6枠」：助っ人を選んでいれば、フレンド枠（6枠目）がその助っ人になる（本物の編成 currentTeam は書き換えない）
-function effTeam() { return (window.Friends && Friends.injected()) ? Friends.team(currentTeam) : currentTeam; }
+function effTeam() { if (fixedUids) return fixedUids; return (window.Friends && Friends.injected()) ? Friends.team(currentTeam) : currentTeam; }
+
+// ★ 固定チーム（ダンジョン設定ツールの fixedTeam）★
+//   ダンジョンデータに fixedTeam: [id, id, id, id, id, id]（リーダー・2〜5・フレンド枠／空きは null）があると、そのダンジョンは必ずこの6枠で挑戦する。
+//   モンスターは全員「最大Lv」の仮のモンスターとして、出撃準備〜ダンジョン中だけ box に入る（_helper:true / _fixed:true）。
+//   セーブ・図鑑・経験値の対象にはならず、本物の編成（currentTeam）も手持ちも書き換えない。編成の変更も、助っ人の選択もできない。
+const FIXED_UID_BASE = 3000000001;
+let fixedUids = null;   // 固定チームを使っているときだけ、6枠の uid（なし枠は null）
+let fixedStyleId = 0;   // 固定チームのスタイル（0=ノーマル 1=ウィッチ 2=ナイト 3=ゴースト 4=カフェ 5=アトリエ。ダンジョンデータの fixedStyle）
+function isFixedUid(uid) { return typeof uid === 'number' && uid >= FIXED_UID_BASE && uid < FIXED_UID_BASE + 6; }
+function fixedTeamOf() {
+  const d = (typeof DUNGEON_DATA !== 'undefined') ? DUNGEON_DATA[`${currentAreaNum}-${currentStageType}`] : null;
+  const ft = d && d.fixedTeam;
+  if (!Array.isArray(ft)) return null;
+  const ids = Array.from({ length: 6 }, (_, i) => (ft[i] && MONSTER_DATA[ft[i]]) ? ft[i] : null);
+  return ids.some(x => x !== null) ? ids : null;
+}
+function fixedStyleOf() {
+  const d = (typeof DUNGEON_DATA !== 'undefined') ? DUNGEON_DATA[`${currentAreaNum}-${currentStageType}`] : null;
+  const v = d ? Number(d.fixedStyle) : 0;
+  return (Number.isInteger(v) && v >= 0 && v <= 5) ? v : 0;
+}
+function fixedDropFromBox() { for (let i = box.length - 1; i >= 0; i--) if (box[i] && box[i]._fixed) box.splice(i, 1); }
+function fixedEject() {
+  fixedDropFromBox();
+  if (fixedUids) {
+    fixedUids = null; fixedStyleId = 0;
+    for (let i = 0; i < 6; i++) partyUids[i] = (currentTeam[i] !== undefined) ? currentTeam[i] : null;   // 本当の編成に戻す
+    try { _hpCache.key = ''; } catch (e) {}
+  }
+}
+// いま挑むダンジョンに合わせて、固定チームを用意する／外す。固定チームなら true
+function fixedSync() {
+  const ids = fixedTeamOf();
+  fixedDropFromBox();
+  if (!ids) { if (fixedUids) fixedEject(); return false; }
+  if (window.Friends) { try { Friends.release(); } catch (e) {} }   // 助っ人は使えない（先に外しておく）
+  ids.forEach((mid, i) => {
+    if (mid === null) return;
+    const lv = getMonsterMaxLevel(MONSTER_DATA[mid]);
+    box.push({ uid: FIXED_UID_BASE + i, monsterId: mid, level: lv, exp: (typeof EXP_CUMULATIVE !== 'undefined' && EXP_CUMULATIVE[lv - 1]) || 0,
+      sp: 0, memory: 0, plusHp: 0, plusAtk: 0, plusRec: 0, _helper: true, _fixed: true });
+  });
+  fixedUids = ids.map((mid, i) => mid === null ? null : FIXED_UID_BASE + i);
+  fixedStyleId = fixedStyleOf();
+  for (let i = 0; i < 6; i++) partyUids[i] = fixedUids[i];
+  try { _hpCache.key = ''; } catch (e) {}
+  return true;
+}
+// 固定チームのまま、出撃準備・ダンジョン以外の画面に戻ったら自動で外す
+setInterval(() => {
+  if (!fixedUids) return;
+  const shown = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
+  if (shown('dungeon-entry') || shown('game')) return;
+  fixedEject();
+}, 700);
 
 // ============================================================
 // ★ セーブデータ（localStorage）★
@@ -4564,7 +4619,7 @@ let battleStyleId = null;   // ダンジョン中のスタイル（入場時に�
 const ATELIER_MAX = 3;
 let atelierCount = ATELIER_MAX;   // アトリエ：発動までのカウント（3→2→1。1のときにスキルを使うと0になって3に戻り発動）
 function styleIconSrc(id) { return 'sy' + ((id | 0) + 1) + '.png'; }
-function activeStyle() { return battleStyleId !== null ? battleStyleId : (teamStyles[currentTeamNo] || 0); }
+function activeStyle() { if (fixedUids) return fixedStyleId; return battleStyleId !== null ? battleStyleId : (teamStyles[currentTeamNo] || 0); }
 function styleAtkMult()  { return activeStyle() === 2 ? 1.05 : 1; }
 function styleRecMult()  { return activeStyle() === 4 ? 1.1 : 1; }
 function styleMoveMs()   { const s = activeStyle(); return s === 1 ? 500 : (s === 3 ? -500 : 0); }
@@ -4665,6 +4720,7 @@ function updateTeamNavLabels() {
 }
 // dir: 1=次(1→2) / -1=前(1→20)
 function switchTeam(dir) {
+  if (fixedUids) return;   // 固定チームのダンジョンでは、パーティーを切り替えられない
   goTeam(((currentTeamNo + dir) % TEAM_COUNT + TEAM_COUNT) % TEAM_COUNT, dir);
 }
 // 番号を直接えらんで移動（dir はスライドの向き。省略すると番号の大小で決める）
@@ -5395,7 +5451,7 @@ async function showResultScreen(silent = false) {
     grantDrops();                      // BOX・所持品へ実際に追加
   }
 
-  const partyMembers = partyUids.filter(uid => uid !== null && !isHelperUid(uid));   // 助っ人は借りものなので、経験値は入らない（分ける人数にも数えない）
+  const partyMembers = partyUids.filter(uid => uid !== null && !isHelperUid(uid) && !isFixedUid(uid));   // 助っ人は借りものなので、経験値は入らない（分ける人数にも数えない）
   const perExp = partyMembers.length > 0 ? Math.floor(totalExp / partyMembers.length) : 0;
   membersContainer.innerHTML = '';
   const members = [];   // 演出用：各モンスターの 前のレベル/経験値 → 今のレベル/経験値
@@ -6326,6 +6382,7 @@ function openTeamEdit() {
 }
 
 function openTeamEditFromDungeonEntry() {
+  if (fixedUids) { deToast('このダンジョンはチームが固定されています'); return; }
   teSetSwapMode(false);
   teSetFavMode(false);
   teamEditReturnTo = 'dungeon-entry';
@@ -6860,7 +6917,7 @@ function previewEntryDetail(entry, title) {
   document.getElementById('monster-detail').style.display = 'flex';
 }
 function openMonsterDetail(boxIdx, fromScreen, fromList) {
-  if (box[boxIdx] && box[boxIdx]._helper) { previewEntryDetail(box[boxIdx], '助っ人の詳細'); return; }   // 助っ人は借りものなので、見るだけ（レベルアップ・進化はできない）
+  if (box[boxIdx] && box[boxIdx]._helper) { previewEntryDetail(box[boxIdx], box[boxIdx]._fixed ? 'メンバーの詳細' : '助っ人の詳細'); return; }   // 助っ人は借りものなので、見るだけ（レベルアップ・進化はできない）
   detailPreview = null;
   detailBoxIndex = boxIdx;
   detailFromScreen = fromScreen || 'team-edit';
@@ -11020,6 +11077,7 @@ if (window.ResizeObserver) {
 async function startGameFromHome() {
   if (window.UnderIntro) UnderIntro.reset();   // under-boss：演出を最初からやり直せる状態に・壊れたメニューも元に戻す
   restoreTransforms();   // 念のため：前のダンジョンの変身が残っていたら戻す
+  fixedSync();           // 固定チームのダンジョンなら、固定メンバーで挑戦（そうでなければ外す）
   document.getElementById('home').style.display = 'none';
   document.getElementById('game').style.display = 'flex';
   stopMenuBGM();
@@ -11035,7 +11093,7 @@ async function startGameFromHome() {
 
   partySp = 0;
   partyMemory = 0;
-  battleStyleId = teamStyles[currentTeamNo] || 0;   // このダンジョンのスタイルを確定
+  battleStyleId = fixedUids ? fixedStyleId : (teamStyles[currentTeamNo] || 0);   // このダンジョンのスタイルを確定
   atelierCount = ATELIER_MAX;
   if (battleStyleId === 3) partySp = 3;   // ゴースト：SP3で開始
   updateStyleHud();
@@ -11043,12 +11101,12 @@ async function startGameFromHome() {
   _liftedSkillUids = new Set();   // 前のダンジョンの「持ち上がり」状態を持ち越さない
   _skillCondSig = '';
 
-  const newPartyUids = currentTeam.map(uid => uid);
+  const newPartyUids = fixedUids ? fixedUids.slice() : currentTeam.map(uid => uid);
   for (let i = 0; i < 6; i++) {
     if (i < partyUids.length) partyUids[i] = newPartyUids[i] !== undefined ? newPartyUids[i] : null;
     else partyUids.push(newPartyUids[i] !== undefined ? newPartyUids[i] : null);
   }
-  if (window.Friends) { try { Friends.syncParty(); } catch (e) { console.warn('[friends]', e); } }   // 助っ人を選んでいれば、フレンド枠（6枠目）をその助っ人に
+  if (!fixedUids && window.Friends) { try { Friends.syncParty(); } catch (e) { console.warn('[friends]', e); } }   // 助っ人を選んでいれば、フレンド枠（6枠目）をその助っ人に
   try { updateSpGaugeUI(); } catch (e) {}   // リーダー/フレンドのSP上限アップを、入場時にバーへ反映
   resetPlayerBuffs();
   moveTimeFixed = null;
@@ -11238,7 +11296,26 @@ function deToast(msg, ms = 2000) {
 }
 
 function renderDungeonEntry() {
-  if (window.Friends) { try { Friends.onRenderEntry(); } catch (e) { console.warn('[friends]', e); } }   // 助っ人：選んでいれば仮のモンスターを用意／「助っ人一覧」を描く
+  fixedSync();   // 固定チームのダンジョンなら、6枠をその固定メンバーにする
+  if (!fixedUids && window.Friends) { try { Friends.onRenderEntry(); } catch (e) { console.warn('[friends]', e); } }   // 助っ人：選んでいれば仮のモンスターを用意／「助っ人一覧」を描く
+  {
+    const fx = !!fixedUids, hs = document.getElementById('de-helper-section');
+    if (hs) hs.style.display = fx ? 'none' : '';
+    const eb = document.getElementById('de-edit-btn'), nv = document.getElementById('de-team-name');
+    if (eb) eb.style.display = fx ? 'none' : '';
+    if (nv) nv.style.display = fx ? 'none' : '';
+    let lb = document.getElementById('de-fixed-label');
+    if (fx && !lb && nv && nv.parentNode) {
+      lb = document.createElement('span'); lb.id = 'de-fixed-label';
+      lb.style.cssText = 'font-weight:800;color:#fde68a;letter-spacing:.05em;padding:4px 2px';
+      nv.parentNode.insertBefore(lb, nv);
+    }
+    if (lb) lb.style.display = fx ? '' : 'none';
+    if (lb && fx) {
+      const sid = fixedStyleId | 0;
+      lb.innerHTML = `固定チーム <img src="${styleIconSrc(sid)}" alt="" onerror="this.style.display='none'" style="width:22px;height:22px;vertical-align:middle;margin:0 2px"> ${STYLE_DATA[sid].name}`;
+    }
+  }
   updateDungeonEntryCost();
   updateRensenBtn();
   const stageLabel = stageShortLabel(currentAreaNum, currentStageType);
@@ -11262,7 +11339,7 @@ function renderDungeonEntry() {
       if (entry) {
         const mon = MONSTER_DATA[entry.monsterId];
         if (ATTR_BORDER[mon.attr]) card.classList.add(ATTR_BORDER[mon.attr]);
-        if (entry._helper) { card.classList.add('de-helper'); const tg = document.createElement('div'); tg.className = 'de-helper-tag'; tg.textContent = '助っ人'; card.appendChild(tg); }
+        if (entry._helper && !entry._fixed) { card.classList.add('de-helper'); const tg = document.createElement('div'); tg.className = 'de-helper-tag'; tg.textContent = '助っ人'; card.appendChild(tg); }
         const img = document.createElement('img');
         img.className = 'de-mon-img';
         img.src = monsterImg(mon);
@@ -11496,6 +11573,7 @@ function moOnDecide() {
   if (lob.ready) { lob.ready = false; MultiOnline.setReady(false, moTeamStr()); moRefreshBtn(); return; }
   if (lob.seen && !(lob.opp && lob.opp.present)) { deToast('あいてが退出しました。戻ってもういちど探してね', 2800); return; }
   if (partyMemberCount() === 0) { deToast('パーティーにモンスターがいません。編成してね', 2600); return; }
+  if (fixedUids && lob.opp && lob.opp.present && lob.opp.team && String(lob.opp.team) !== moTeamStr()) { deToast('あいての編成が固定チームになっていません。アプリを最新にしてもらってね', 3200); return; }   // お互い同じ固定チームでないと始められない
   if (dungeonRequiresAllAttr(currentAreaNum, currentStageType) && !teamHasAllAttrs()) { deToast('【全属性必須】火・水・木・光・闇（副属性も可）をそろえて編成してね', 3000); return; }
   lob.ready = true; lob.sig = moTeamStr();
   MultiOnline.setReady(true, lob.sig);
@@ -11595,6 +11673,7 @@ document.getElementById('de-back-btn').addEventListener('click', () => {
 });
 // パーティーにいるモンスターの数（BOXにいない・空き枠は数えない）
 function partyMemberCount() {
+  if (fixedUids) return fixedUids.filter(u => u !== null).length;
   return currentTeam.filter(uid => uid !== null && uid !== undefined && box.some(b => b.uid === uid)).length;
 }
 // ★連戦：クリア後、ホームではなく「同じダンジョンの出撃準備（編成）画面」に戻る

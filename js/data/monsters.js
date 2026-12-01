@@ -8616,18 +8616,12 @@ const MONSTER_DATA = {
     type: '神秘',
     maxLevel: 99,
     baseExp: 5000,
-    stats: { hp: { min: 310, max: 3100 }, atk: { min: 444, max: 2100 }, rec: { min: 0, max: 0 } },
+    stats: { hp: { min: 310, max: 3200 }, atk: { min: 444, max: 2100 }, rec: { min: 0, max: 0 } },
     skill: {
       name: 'エルドクロー',
       sp: 4,
-      desc: '敵単体に攻撃力×20倍の火属性攻撃。\n1ターンの間、たいりょくタイプ以外の攻撃が激減。',
-      effects: [
-        { type: 'damageSelfAtkMult', target: 'single', value: 15, attr: 'fire' },
-        { type: 'atkBuff', monType: 'バランス', value: 0.01, turns: 1 },
-        { type: 'atkBuff', monType: 'こうげき', value: 0.01, turns: 1 },
-        { type: 'atkBuff', monType: '神秘', value: 0.01, turns: 1 },
-        { type: 'atkBuff', monType: 'かいふく', value: 0.01, turns: 1 }
-      ]
+      desc: '敵単体に攻撃力×20倍の火属性攻撃。',
+      effects: [ { type: 'damageSelfAtkMult', target: 'single', value: 15, attr: 'fire' } ]
     },
     leaderSkill: {
       name: '亡き者を従える武者',
@@ -13219,7 +13213,7 @@ const MONSTER_DATA = {
     stats: { hp: { min: 2000, max: 5700 }, atk: { min: 200, max: 1400 }, rec: { min: 10, max: 200 } },
     skill: {
       name: 'ダブルチェンジハート・水',
-      sp: 5,
+      sp: 3,
       desc: '火と木ドロップを回復ドロップに変化。',
       effects: [ { type: 'orbConvert', from: 'wood', to: 'heal' }, { type: 'orbConvert', from: 'fire', to: 'heal' } ]
     },
@@ -13620,6 +13614,62 @@ const MONSTER_DATA = {
       }
     },
     bindImmune: true
+  },
+  5130: {
+    id: 5130,
+    name: '詠',
+    rarity: 5,
+    attr: 'dark',
+    sub: 'dark',
+    type: 'たいりょく',
+    maxLevel: 99,
+    baseExp: 50000,
+    stats: { hp: { min: 1000, max: 4500 }, atk: { min: 500, max: 1250 }, rec: { min: 20, max: 100 } },
+    skill: {
+      name: 'シグムンド',
+      sp: 1,
+      desc: 'HPが最大HPの25%減る。',
+      manga: true,
+      effects: [ { type: 'selfDamage', mode: 'percent', value: 0.25 } ]
+    },
+    leaderSkill: {
+      name: 'ニヴルヘイム',
+      desc: 'HP75%以下で攻撃2.5倍、受けるダメージ10%軽減。',
+      effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.75, value: 2.5, reduce: 0.1 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: 'HP75%以下で攻撃3倍、受けるダメージ10%軽減。',
+        effects: [ { type: 'atk', condition: 'hpBelow', threshold: 0.75, value: 3, reduce: 0.1 } ]
+      }
+    }
+  },
+  5131: {
+    id: 5131,
+    name: 'ゴルヴァナ',
+    rarity: 5,
+    attr: 'wood',
+    sub: 'wood',
+    type: '悪魔',
+    maxLevel: 50,
+    baseExp: 25500,
+    stats: { hp: { min: 500, max: 5000 }, atk: { min: 250, max: 2500 }, rec: { min: 50, max: 500 } },
+    skill: {
+      name: '粉砕',
+      sp: 2,
+      desc: '1ターンの間、自分の攻撃力が2.5倍。',
+      manga: true,
+      effects: [ { type: 'selfAtkBuff', target: 'self', value: 2, turns: 1 } ]
+    },
+    leaderSkill: {
+      name: '太古のMPL',
+      desc: 'ドロップをちょうど4個消す度に攻撃1.25倍。\n6コンボ以上で受けるダメージ20%軽減。',
+      effects: [
+        { type: 'atk', condition: 'exact4', value: 1.25, exponential: true },
+        { type: 'atk', condition: 'combo', count: 6, value: 1, reduce: 0.2 },
+        { type: 'spCharge', size: 'small' }
+      ]
+    }
   }
 };
 

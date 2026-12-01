@@ -239,7 +239,8 @@ const DUNGEON_BGM = {
   "kourinl-boss": {"field":"ASTRALb.mp3","boss":"ASTRALboss2.mp3"},
   "epi-boss": {"field":"b8.mp3","boss":"boss4.mp3"},
   "BLLU-2": {"field":"b11.mp3","boss":"boss9.mp3"},
-  "kourinm-boss": {"field":"b6.mp3","boss":"boss2.mp3"}
+  "kourinm-boss": {"field":"b6.mp3","boss":"boss2.mp3"},
+  "tosi-1": {"field":"b11.mp3","boss":"sei.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -42456,6 +42457,7 @@ const DUNGEON_DATA = {
   "denky-boss": {
     "bgImg": "dungeon16.png",
     "bgm": "b4.mp3",
+    "env": "swamp",
     "battles": [
       {
         "enemies": [
@@ -42463,8 +42465,8 @@ const DUNGEON_DATA = {
             "name": "イベルタル",
             "img": "mp717.png",
             "attr": "dark",
-            "hp": 717000,
-            "atk": 6000,
+            "hp": 777000,
+            "atk": 9000,
             "def": 500,
             "turnInterval": 1,
             "size": "XL",
@@ -42472,12 +42474,12 @@ const DUNGEON_DATA = {
             "coin": 100,
             "monsterDrop": {
               "enabled": true,
-              "rate": 0.5
+              "rate": 0.2
             },
             "drops": [
               {
                 "item": "puzzle53",
-                "rate": 0.1,
+                "rate": 0.05,
                 "count": 1
               }
             ],
@@ -42503,6 +42505,10 @@ const DUNGEON_DATA = {
                     "type": "rec_down",
                     "value": 0.5,
                     "turn": 99
+                  },
+                  {
+                    "type": "super_gut",
+                    "rate": 5
                   }
                 ]
               },
@@ -42558,7 +42564,7 @@ const DUNGEON_DATA = {
                   },
                   {
                     "type": "attack_buff",
-                    "rate": 1.5,
+                    "rate": 2,
                     "turn": -1
                   }
                 ]
@@ -42623,20 +42629,20 @@ const DUNGEON_DATA = {
           }
         },
         "m2": {
-          "name": "オーロット",
-          "img": "mp709.png",
+          "name": "ネイティオ",
+          "img": "mp178.png",
           "attr": "dark",
           "hp": 300000,
-          "atk": 2900,
+          "atk": 5000,
           "def": 0,
-          "turnInterval": 1,
+          "turnInterval": 2,
           "size": "L",
-          "exp": 500,
-          "coin": 50,
+          "exp": 0,
+          "coin": 0,
           "monsterDrop": {
             "enabled": true,
-            "rate": 0.15,
-            "monsterId": 708
+            "rate": 0.05,
+            "monsterId": 177
           },
           "drops": [
             {
@@ -42711,7 +42717,7 @@ const DUNGEON_DATA = {
       },
       "patterns": [
         {
-          "weight": 45,
+          "weight": 35,
           "enemies": [
             "m1",
             "m1"
@@ -42724,7 +42730,7 @@ const DUNGEON_DATA = {
           ]
         },
         {
-          "weight": 10,
+          "weight": 20,
           "enemies": [
             "m2"
           ]
@@ -58988,5 +58994,292 @@ const DUNGEON_DATA = {
         ]
       }
     ]
+  },
+  "tosi-1": {
+    "bgImg": "dungeon21.png",
+    "bgm": "b11.mp3",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "アイスアヒル",
+            "img": "mp5123.png",
+            "attr": "water",
+            "hp": 1000000,
+            "atk": 8000,
+            "def": 500,
+            "turnInterval": 2,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "ツーキック",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "アルデンテー",
+            "img": "mp5122.png",
+            "attr": "dark",
+            "hp": 2000000,
+            "atk": 90000,
+            "def": 0,
+            "turnInterval": 5,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              },
+              {
+                "name": "ビヨーン",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "board_change",
+                    "pattern": "exact",
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": "",
+                    "counts": {
+                      "fire": 4,
+                      "water": 8,
+                      "wood": 8,
+                      "light": 8,
+                      "heal": 2
+                    }
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": "water"
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "詠",
+            "img": "mp5130.png",
+            "attr": "dark",
+            "hp": 2000000,
+            "atk": 6000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 0,
+            "coin": 5000,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.2
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "ブラインド",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "blind"
+                  }
+                ]
+              },
+              {
+                "name": "こんらんのうた",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 1,
+                    "turn": 1
+                  }
+                ]
+              },
+              {
+                "name": "シグムンド",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "ニヴルヘイム",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  }
+                ]
+              },
+              {
+                "name": "⚠️アースガルズ",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.5
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 2,
+                    "turn": 3
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.03,
+              "count": 1
+            },
+            "subAttr": "",
+            "bossIntro": "glass_crack",
+            "actionMode": "sequence"
+          }
+        ]
+      }
+    ],
+    "fixedTeam": [
+      5131,
+      5119,
+      5120,
+      5118,
+      4004,
+      5131
+    ],
+    "fixedStyle": 1
   }
 };

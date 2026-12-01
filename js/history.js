@@ -80,7 +80,7 @@
         if (!ent) { team.push(0); continue; }
         var id = ent._tfFrom !== undefined ? ent._tfFrom : ent.monsterId;   // 変身していても、入った時の姿
         var m = monOf(id);
-        team.push(m ? [id, m.name || '', ent._helper ? 1 : 0] : 0);
+        team.push(m ? [id, m.name || '', (ent._helper && !ent._fixed) ? 1 : 0] : 0);
       }
       var nm = dungeonNames(), multi = 0;
       try { multi = isMultiArea(currentAreaNum) ? 1 : 0; } catch (e) {}
