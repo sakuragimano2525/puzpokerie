@@ -9029,12 +9029,12 @@ const MONSTER_DATA = {
     },
     soulUpgrades: {
       '2': {
-        desc: '火と光ドロップを同時に6個以上つなげて消すと攻撃2.1倍。',
-        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 6, value: 2, attr2: 'light' } ]
+        desc: '火と光ドロップを同時に6個以上つなげて消すと攻撃2.2倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 6, value: 2.2, attr2: 'light' } ]
       },
       '5': {
-        desc: '火と光ドロップを同時に5個以上つなげて消すと攻撃2.1倍。',
-        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 5, value: 2, attr2: 'light' } ]
+        desc: '火と光ドロップを同時に5個以上つなげて消すと攻撃2.3倍。',
+        effects: [ { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 5, value: 2.3, attr2: 'light' } ]
       }
     }
   },
@@ -9101,36 +9101,33 @@ const MONSTER_DATA = {
     stats: { hp: { min: 410, max: 2650 }, atk: { min: 300, max: 2000 }, rec: { min: 25, max: 50 } },
     skill: {
       name: 'シルバーチャリオッツ',
-      sp: 5,
+      sp: 3,
       desc: '2ターンの間、敵単体の防御力を80%ダウン。',
-      effects: [ { type: 'defenseDown', target: 'single', value: 0.8, turns: 2, message: '💥 防御力ダウン！' } ]
+      effects: [ { type: 'defenseDown', target: 'single', value: 0.75, turns: 2, message: '💥 防御力ダウン！' } ]
     },
     leaderSkill: {
       name: '「戦車」のタロット',
-      desc: '【落ちコンなし】水をちょうど5個消すと攻撃1.5倍。\n残りドロップ3個以下で攻撃2倍。',
+      desc: '【落ちコンなし】水をちょうど5個消すと攻撃1.5倍、受けるダメージ10%軽減。',
       effects: [
-        { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 1.5 },
+        { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 1.5, reduce: 0.1 },
         { type: 'noDrop', value: true },
-        { type: 'atk', condition: 'remainingOrbs', threshold: 3, value: 2 },
         { type: 'hp', value: 0.9 }
       ]
     },
     soulUpgrades: {
       '2': {
-        desc: '【落ちコンなし】水をちょうど5個消すと攻撃1.6倍。\n残りドロップ3個以下で攻撃2倍。',
+        desc: '【落ちコンなし】水をちょうど5個消すと攻撃1.8倍、受けるダメージ10%軽減。',
         effects: [
-          { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 1.6 },
+          { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 1.8, reduce: 0.1 },
           { type: 'noDrop', value: true },
-          { type: 'atk', condition: 'remainingOrbs', threshold: 3, value: 2 },
           { type: 'hp', value: 0.9 }
         ]
       },
       '5': {
-        desc: '【落ちコンなし】水をちょうど5個消すと攻撃1.7倍。\n残りドロップ3個以下で攻撃2.1倍。',
+        desc: '【落ちコンなし】水をちょうど5個消すと攻撃2倍、受けるダメージ10%軽減。',
         effects: [
-          { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 1.6 },
+          { type: 'atk', condition: 'exactCount', attr: 'water', count: 5, value: 2, reduce: 0.1 },
           { type: 'noDrop', value: true },
-          { type: 'atk', condition: 'remainingOrbs', threshold: 3, value: 2 },
           { type: 'hp', value: 0.9 }
         ]
       }
@@ -13663,9 +13660,9 @@ const MONSTER_DATA = {
     },
     leaderSkill: {
       name: '太古のMPL',
-      desc: 'ドロップをちょうど4個消す度に攻撃1.25倍。\n6コンボ以上で受けるダメージ20%軽減。',
+      desc: 'ドロップをちょうど4個消す度に攻撃1.28倍。\n6コンボ以上で受けるダメージ20%軽減。',
       effects: [
-        { type: 'atk', condition: 'exact4', value: 1.25, exponential: true },
+        { type: 'atk', condition: 'exact4', value: 1.28, exponential: true },
         { type: 'atk', condition: 'combo', count: 6, value: 1, reduce: 0.2 },
         { type: 'spCharge', size: 'small' }
       ]
