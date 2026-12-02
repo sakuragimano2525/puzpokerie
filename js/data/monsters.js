@@ -5065,7 +5065,7 @@ const MONSTER_DATA = {
     type: 'たいりょく',
     maxLevel: 99,
     baseExp: 1000,
-    stats: { hp: { min: 670, max: 4470 }, atk: { min: 230, max: 1510 }, rec: { min: 33, max: 90 } },
+    stats: { hp: { min: 650, max: 4300 }, atk: { min: 250, max: 1500 }, rec: { min: 50, max: 150 } },
     skill: {
       name: 'てっぺき',
       sp: 4,
@@ -5073,9 +5073,9 @@ const MONSTER_DATA = {
       effects: [ { type: 'dmgReductionBuff', turns: 1, value: 0.5 } ]
     },
     leaderSkill: {
-      name: 'ハイシールド',
-      desc: 'HP満タン時、受けるダメージ50%軽減。',
-      effects: [ { type: 'atk', condition: 'hpFull', value: 1, reduce: 0.5 } ]
+      name: 'ウルトラシールド',
+      desc: 'HP満タン時、受けるダメージ80%軽減。',
+      effects: [ { type: 'atk', condition: 'hpFull', value: 1, reduce: 0.75 } ]
     }
   },
   653: {
@@ -5123,16 +5123,16 @@ const MONSTER_DATA = {
     stats: { hp: { min: 430, max: 2850 }, atk: { min: 320, max: 2140 }, rec: { min: 26, max: 73 } },
     skill: {
       name: '裏ドロップチェンジ・火',
-      sp: 3,
+      sp: 2,
       desc: '水ドロップを火ドロップに変化。',
       effects: [ { type: 'orbConvert', from: 'water', to: 'fire' } ]
     },
     leaderSkill: {
       name: 'マジカルフレイム',
-      desc: '【操作時間1秒短縮】火属性の回復力1.25倍。\n火ドロップの2コンボ以上で攻撃1.8倍。',
+      desc: '火属性の回復力1.25倍。\n火ドロップの2コンボ以上で攻撃3倍、受けるダメージ5%軽減。',
       effects: [
         { type: 'rec', attr: 'fire', value: 1.25 },
-        { type: 'atk', condition: 'attrCombos', attr: 'fire', count: 2, value: 1.8 },
+        { type: 'atk', condition: 'attrCombos', attr: 'fire', count: 2, value: 3, reduce: 0.05 },
         { type: 'moveTimeAdd', value: -0.5 }
       ]
     }
@@ -5181,10 +5181,10 @@ const MONSTER_DATA = {
     type: 'バランス',
     maxLevel: 99,
     baseExp: 1000,
-    stats: { hp: { min: 480, max: 3230 }, atk: { min: 250, max: 1840 }, rec: { min: 73, max: 200 } },
+    stats: { hp: { min: 480, max: 3230 }, atk: { min: 250, max: 1870 }, rec: { min: 73, max: 300 } },
     skill: {
       name: 'みずしゅりけん',
-      sp: 5,
+      sp: 4,
       desc: '水ドロップを十字の形に2つ生成。',
       effects: [
         { type: 'orbChangeCross', row: 1, col: 1, attr: 'water' },
@@ -6167,7 +6167,7 @@ const MONSTER_DATA = {
     type: 'かいふく',
     maxLevel: 99,
     baseExp: 5000,
-    stats: { hp: { min: 470, max: 3000 }, atk: { min: 180, max: 1470 }, rec: { min: 153, max: 450 } },
+    stats: { hp: { min: 500, max: 3000 }, atk: { min: 150, max: 1500 }, rec: { min: 200, max: 500 } },
     skill: { name: 'ハートエンハンス・改', sp: 5, desc: '2ターンの間、回復力が1.5倍。', effects: [ { type: 'recMult', turns: 2, value: 1.5 } ] },
     leaderSkill: {
       name: 'アルレアパワー18',
@@ -13650,7 +13650,7 @@ const MONSTER_DATA = {
     type: '悪魔',
     maxLevel: 50,
     baseExp: 25500,
-    stats: { hp: { min: 500, max: 5000 }, atk: { min: 250, max: 2500 }, rec: { min: 50, max: 500 } },
+    stats: { hp: { min: 500, max: 5000 }, atk: { min: 500, max: 3500 }, rec: { min: 50, max: 500 } },
     skill: {
       name: '粉砕',
       sp: 2,
@@ -13660,11 +13660,61 @@ const MONSTER_DATA = {
     },
     leaderSkill: {
       name: '太古のMPL',
-      desc: 'ドロップをちょうど4個消す度に攻撃1.28倍。\n6コンボ以上で受けるダメージ20%軽減。',
+      desc: 'ドロップをちょうど4個消す度に攻撃1.3倍。\n6コンボ以上で受けるダメージ20%軽減。',
       effects: [
-        { type: 'atk', condition: 'exact4', value: 1.28, exponential: true },
+        { type: 'atk', condition: 'exact4', value: 1.3, exponential: true },
         { type: 'atk', condition: 'combo', count: 6, value: 1, reduce: 0.2 },
         { type: 'spCharge', size: 'small' }
+      ]
+    }
+  },
+  5132: {
+    id: 5132,
+    name: '鸙',
+    rarity: 5,
+    attr: 'fire',
+    sub: 'dark',
+    type: 'バランス',
+    maxLevel: 99,
+    baseExp: 50000,
+    stats: { hp: { min: 1500, max: 3500 }, atk: { min: 400, max: 1800 }, rec: { min: 20, max: 200 } },
+    skill: { name: '『華眼』', sp: 4, desc: '15秒間、時を止める。', manga: true, effects: [ { type: 'timeStop', seconds: 15 } ] },
+    leaderSkill: {
+      name: '運命の絲',
+      desc: '【操作時間3秒延長】7コンボ以上で攻撃1.2倍。',
+      effects: [ { type: 'moveTimeAdd', value: 3 }, { type: 'atk', condition: 'combo', count: 7, value: 1.2 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【操作時間3秒延長】7コンボ以上で攻撃1.4倍。',
+        effects: [ { type: 'moveTimeAdd', value: 3 }, { type: 'atk', condition: 'combo', count: 7, value: 1.4 } ]
+      }
+    }
+  },
+  5133: {
+    id: 5133,
+    name: 'ヴヴデルル',
+    rarity: 5,
+    attr: 'light',
+    sub: 'water',
+    type: 'かいふく',
+    maxLevel: 50,
+    baseExp: 25500,
+    stats: { hp: { min: 500, max: 4500 }, atk: { min: 1300, max: 3000 }, rec: { min: 100, max: 650 } },
+    skill: {
+      name: 'アマツボシ',
+      sp: 3,
+      desc: '5ターンの間、光ドロップが少し落ちやすくなる。',
+      manga: true,
+      effects: [ { type: 'orbSpawnBoost', attr: 'light', rate: 0.1, turns: 5 } ]
+    },
+    leaderSkill: {
+      name: '欲望のMPL',
+      desc: 'ドロップをちょうど5個つなげて消す度に攻撃1.6倍。\nスキル使用時、受けるダメージ25%軽減。',
+      effects: [
+        { type: 'atk', condition: 'connectEach', attr: '', count: 5, value: 1.6, exponential: true, exact: true },
+        { type: 'spCharge', size: 'small' },
+        { type: 'atk', condition: 'skillUsed', value: 1, reduce: 0.25 }
       ]
     }
   }

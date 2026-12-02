@@ -54,6 +54,10 @@
 //   【全属性必須】: requireAllAttr: true   火・水・木・光・闇の5属性が、パーティーに1匹以上いないと入れない（書かなければ制限なし）。ステージ選択でステージ名の上に表示される
 //   【天候・環境エフェクト】: env: 'volcano'   バトル画面の敵エリアに、控えめな霧・雪・火の粉・稲妻などを重ねる（js/env-fx.js）。書かなければ何も出ない。
 //     種類: volcano 火山 / snowfield 雪原 / forest 森 / autumn 秋の森 / grassland 草原 / desert 砂漠 / wasteland 荒地 / swamp 沼地 / tower 塔 / cave 洞窟 / icecave 冷たい洞窟 / powerplant 発電所 / beach ビーチ / mountain 山道 / crystal 水晶の洞窟 / arena 闘技場
+//       天候・空: rain 雨 / storm 嵐 / fog 濃霧 / blizzard 吹雪 / hail ひょう / sunset 夕暮れ / aurora オーロラ / nightsky 星月夜 / meteor 流星群
+//       自然: sakura 桜吹雪 / bamboo 竹林 / jungle 密林 / waterfall 滝つぼ / underwater 水中 / deepsea 深海 / ashfall 降灰
+//       場所・戦場: ruins 遺跡 / graveyard 墓地 / abyss 魔界 / sanctuary 聖域 / factory 工場 / battlefield 戦場 / skyrealm 雲海 / space 宇宙
+//       白黒ノイズ・デジタル: static 砂嵐 / filmgrain 古いフィルム / monofog 白黒の霧 / glitch グリッチ / crt ブラウン管 / cyber サイバー空間
 //     バトル（階層）ごとに変えたいときは、そのバトルに env: 'cave' と書く（バトルの設定がダンジョン全体より優先）。
 //   乱入モンスター: intrusion: { rate: 20, monsters: [ {敵データ}, {敵データ} ] }
 //     ダンジョンに入った時に1回だけ rate(%) で抽選。当たると monsters に登録した全員が乱入する。
@@ -240,7 +244,8 @@ const DUNGEON_BGM = {
   "epi-boss": {"field":"b8.mp3","boss":"boss4.mp3"},
   "BLLU-2": {"field":"b11.mp3","boss":"boss9.mp3"},
   "kourinm-boss": {"field":"b6.mp3","boss":"boss2.mp3"},
-  "tosi-1": {"field":"b11.mp3","boss":"sei.mp3"}
+  "tosi-1": {"field":"b11.mp3","boss":"sei.mp3"},
+  "tosi-2": {"field":"b11.mp3","boss":"sei.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -58998,6 +59003,7 @@ const DUNGEON_DATA = {
   "tosi-1": {
     "bgImg": "dungeon21.png",
     "bgm": "b11.mp3",
+    "env": "rain",
     "battles": [
       {
         "enemies": [
@@ -59150,7 +59156,7 @@ const DUNGEON_DATA = {
             "name": "詠",
             "img": "mp5130.png",
             "attr": "dark",
-            "hp": 2000000,
+            "hp": 1800000,
             "atk": 6000,
             "def": 0,
             "turnInterval": 1,
@@ -59163,6 +59169,30 @@ const DUNGEON_DATA = {
             },
             "drops": [],
             "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
               {
                 "name": "通常攻撃",
                 "condition": "normal",
@@ -59281,5 +59311,312 @@ const DUNGEON_DATA = {
       5131
     ],
     "fixedStyle": 1
+  },
+  "tosi-2": {
+    "bgImg": "kalosy.png",
+    "bgm": "b11.mp3",
+    "env": "ashfall",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "ジジーロン",
+            "img": "mp780.png",
+            "attr": "light",
+            "hp": 1200000,
+            "atk": 8000,
+            "def": 500,
+            "turnInterval": 2,
+            "size": "L",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "spuzzle_42",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "りゅうのいぶき",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "ゼッフチョウ",
+            "img": "mp5124.png",
+            "attr": "dark",
+            "hp": 2000000,
+            "atk": 90000,
+            "def": 0,
+            "turnInterval": 5,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              },
+              {
+                "name": "ドロップリフレッシュ",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "board_change",
+                    "pattern": "exact",
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": "",
+                    "counts": {
+                      "fire": 5,
+                      "water": 5,
+                      "wood": 5,
+                      "light": 5,
+                      "dark": 5,
+                      "heal": 5
+                    }
+                  },
+                  {
+                    "type": "no_fall",
+                    "turn": 1
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": "water"
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "鸙",
+            "img": "mp5132.png",
+            "attr": "fire",
+            "hp": 2500000,
+            "atk": 6000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 0,
+            "coin": 5000,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.2
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "『華眼』",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "roulette",
+                    "count": 1,
+                    "turn": 1,
+                    "sec": 1
+                  }
+                ]
+              },
+              {
+                "name": "『華眼』",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "roulette",
+                    "count": 2,
+                    "turn": 1,
+                    "sec": 1
+                  }
+                ]
+              },
+              {
+                "name": "拘束の糸",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "time_reduce",
+                    "seconds": 2,
+                    "turn": 1
+                  }
+                ]
+              },
+              {
+                "name": "ためる",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  }
+                ]
+              },
+              {
+                "name": "⚠️告天",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 100
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.1,
+              "count": 1
+            },
+            "subAttr": "dark",
+            "bossIntro": "glass_crack",
+            "actionMode": "sequence"
+          }
+        ]
+      }
+    ],
+    "fixedTeam": [
+      5133,
+      655,
+      658,
+      652,
+      700,
+      5133
+    ],
+    "fixedStyle": 4
   }
 };

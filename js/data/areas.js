@@ -131,7 +131,7 @@ under: { both: true, name: 'アンダーテールコラボ', desc: 'コラボキ
 monhan: { both: true, name: 'モンスターハンター', desc: 'コラボキャラがドロップするチャンス！', bg: 'stadium.png', hue: 200,stageNames: { 1: 'VS.ディノバルド',2: 'VS.ジンオウガ',3: 'VS.バルファルク',4: 'VS.ゴア・マガラ',5: 'VS.ブラキディオス,',boss: 'Vs.ブラキディオス+'} , stageLevels: { 1: '上級', 2: '上級',3: '上級',4: '超級',5: '超級',boss: '地獄級'}},
 BLLU: { both: true, name: 'ブルーアーカイブコラボ', desc: 'ガチャコインがドロップするチャンス！', bg: 'stadium3.png', hue: 200,stageNames: { 1: 'ステージ1',2: 'ステージ2',boss: 'ステージ3'} , stageLevels: { 1: '上級', 2: '超級',boss: '超地獄級'}},
 
-tosi: {both: true,name: '都市伝説MPL', desc: '都市伝説のMPLが登場！', bg: 'dungeon21.png', hue: 200,stageNames: { 1: '詠の哥'} , stageLevels: { 1: '固定チーム' }},
+tosi: {both: true,name: '都市伝説MPL', desc: '都市伝説のMPLが登場！', bg: 'dungeon21.png', hue: 200,stageNames: { 1: '詠の哥', 2: '鸙の絲'} , stageLevels: { 1: '固定チーム',2: '固定チーム' }},
 
   // ── 蓮ノ空コラボ（ホーム「イベント」の「蓮ノ空コラボ」ボタンから js/hasunosora.js の画面で遊ぶ。一覧には出さない = hidden） ──
   //   ダンジョンのキーは hasu-1 / hasu-2 / hasu-boss（ダンジョン設定ツールで作る）
