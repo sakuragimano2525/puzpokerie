@@ -13717,6 +13717,65 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'skillUsed', value: 1, reduce: 0.25 }
       ]
     }
+  },
+  5134: {
+    id: 5134,
+    name: '黯',
+    rarity: 5,
+    attr: 'none',
+    sub: 'dark',
+    type: 'こうげき',
+    maxLevel: 99,
+    baseExp: 50000,
+    stats: { hp: { min: 1500, max: 3500 }, atk: { min: 2500, max: 8000 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: '『凶夢』',
+      sp: 5,
+      desc: '毒と闇ドロップをランダムで6つずつ生成。\n1ターンの間、闇属性の攻撃が1.5倍。',
+      manga: true,
+      effects: [
+        { type: 'orbChangeRandom', attr: 'poison', count: 6 },
+        { type: 'orbChangeRandom', attr: 'dark', count: 6 },
+        { type: 'atkBuff', attr: 'dark', value: 1.5, turns: 1 }
+      ]
+    },
+    leaderSkill: {
+      name: '頸攫い',
+      desc: '毒ドロップの2コンボ以上で攻撃3倍、受けるダメージ25%軽減。',
+      effects: [ { type: 'atk', condition: 'attrCombos', attr: 'poison', count: 2, value: 3, reduce: 0.25 } ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '毒ドロップの2コンボ以上で攻撃3.5倍、受けるダメージ25%軽減。',
+        effects: [ { type: 'atk', condition: 'attrCombos', attr: 'poison', count: 2, value: 3.5, reduce: 0.25 } ]
+      }
+    }
+  },
+  5135: {
+    id: 5135,
+    name: 'アグナビス',
+    rarity: 5,
+    attr: 'fire',
+    sub: 'light',
+    type: '悪魔',
+    maxLevel: 50,
+    baseExp: 25500,
+    stats: { hp: { min: 1500, max: 2500 }, atk: { min: 444, max: 3444 }, rec: { min: 0, max: 0 } },
+    skill: {
+      name: 'ブラッドドリル',
+      sp: 5,
+      desc: 'ドロップをリフレッシュ。\n1ターンの間、自分の攻撃力が2.5倍。',
+      manga: true,
+      effects: [ { type: 'orbChange5ColorHeal' }, { type: 'selfAtkBuff', target: 'self', value: 2, turns: 1 } ]
+    },
+    leaderSkill: {
+      name: '殺戮のMPL',
+      desc: '7コンボ以上で攻撃5倍。\nスキル使用時、回復力2倍。',
+      effects: [
+        { type: 'atk', condition: 'combo', count: 7, value: 5 },
+        { type: 'atk', condition: 'skillUsed', value: 1, recValue: 2 }
+      ]
+    }
   }
 };
 

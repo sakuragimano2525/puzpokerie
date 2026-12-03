@@ -245,7 +245,8 @@ const DUNGEON_BGM = {
   "BLLU-2": {"field":"b11.mp3","boss":"boss9.mp3"},
   "kourinm-boss": {"field":"b6.mp3","boss":"boss2.mp3"},
   "tosi-1": {"field":"b11.mp3","boss":"sei.mp3"},
-  "tosi-2": {"field":"b11.mp3","boss":"sei.mp3"}
+  "tosi-2": {"field":"b11.mp3","boss":"sei.mp3"},
+  "tosi-3": {"field":"b4.mp3","boss":"sei.mp3"}
 };
 
 const DUNGEON_DATA = {
@@ -59618,5 +59619,291 @@ const DUNGEON_DATA = {
       5133
     ],
     "fixedStyle": 4
+  },
+  "tosi-3": {
+    "bgImg": "dungeon22.png",
+    "bgm": "b4.mp3",
+    "env": "nightsky",
+    "battles": [
+      {
+        "enemies": [
+          {
+            "name": "バクガメス",
+            "img": "mp776.png",
+            "attr": "fire",
+            "hp": 1300000,
+            "atk": 8000,
+            "def": 500,
+            "turnInterval": 2,
+            "size": "L",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.05
+            },
+            "drops": [
+              {
+                "item": "spuzzle_12",
+                "rate": 0.1,
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "かえん",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.5
+                  },
+                  {
+                    "type": "combo_absorb",
+                    "turn": 1,
+                    "combo": 4
+                  }
+                ],
+                "hpBelow": 50
+              }
+            ],
+            "isBoss": false
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "カタストリー",
+            "img": "mp5119.png",
+            "attr": "light",
+            "hp": 2000000,
+            "atk": 90000,
+            "def": 0,
+            "turnInterval": 5,
+            "size": "M",
+            "exp": 0,
+            "coin": 0,
+            "monsterDrop": {
+              "enabled": false,
+              "rate": 0.05
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpAbove": 51
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  },
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ],
+                "hpBelow": 50
+              },
+              {
+                "name": "ドロップリフレッシュ",
+                "condition": "battle_start",
+                "once": true,
+                "skills": [
+                  {
+                    "type": "board_change",
+                    "pattern": "exact",
+                    "counts.fire": 1,
+                    "counts.water": 1,
+                    "counts.wood": 1,
+                    "counts.light": 1,
+                    "counts.dark": 1,
+                    "counts.heal": 1,
+                    "counts.poison": 1,
+                    "counts.ojama": 1,
+                    "orb_fire": "",
+                    "orb_water": "",
+                    "orb_wood": "",
+                    "orb_light": "",
+                    "orb_dark": "",
+                    "orb_heal": "",
+                    "orb_poison": "",
+                    "orb_ojama": "",
+                    "counts": {
+                      "fire": 6,
+                      "water": 6,
+                      "wood": 6,
+                      "light": 6,
+                      "dark": 6
+                    }
+                  }
+                ]
+              }
+            ],
+            "isBoss": false,
+            "subAttr": ""
+          }
+        ]
+      },
+      {
+        "enemies": [
+          {
+            "name": "黯",
+            "img": "mp5134.png",
+            "attr": "dark",
+            "hp": 3000000,
+            "atk": 6000,
+            "def": 0,
+            "turnInterval": 1,
+            "size": "XL",
+            "exp": 0,
+            "coin": 5000,
+            "monsterDrop": {
+              "enabled": true,
+              "rate": 0.2
+            },
+            "drops": [],
+            "actions": [
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "通常攻撃",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "name": "真っ黒な悪夢",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "orb_boost",
+                    "attr": "ojama",
+                    "rate": 15,
+                    "attr2": "none",
+                    "rate2": 15,
+                    "turn": 3
+                  }
+                ]
+              },
+              {
+                "name": "暗転",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 1.2
+                  },
+                  {
+                    "type": "blind"
+                  }
+                ]
+              },
+              {
+                "name": "ためる",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "attack_buff",
+                    "rate": 2,
+                    "turn": -1
+                  }
+                ]
+              },
+              {
+                "name": "⚠️凶夢",
+                "condition": "normal",
+                "weight": 100,
+                "once": false,
+                "skills": [
+                  {
+                    "type": "damage_mult",
+                    "value": 100
+                  }
+                ]
+              }
+            ],
+            "isBoss": true,
+            "ofudaDrop": {
+              "enabled": true,
+              "item": "ohuda1",
+              "rate": 0.1,
+              "count": 1
+            },
+            "subAttr": "",
+            "bossIntro": "glass_crack",
+            "actionMode": "sequence"
+          }
+        ],
+        "env": "glitch"
+      }
+    ],
+    "fixedTeam": [
+      5135,
+      793,
+      795,
+      796,
+      799,
+      5135
+    ],
+    "fixedStyle": 3
   }
 };
