@@ -9177,22 +9177,22 @@ const MONSTER_DATA = {
     skill: {
       name: 'アークブラスト',
       sp: 4,
-      desc: '火ドロップをランダムで6つ生成。\n火と回復ドロップをロックし、1ターンの間、敵全体に攻撃。',
-      cutin: true,
+      desc: 'ロックを解除し、ドロップを火・回復ドロップに変化。\n1ターンの間、敵全体が木属性に変化。',
       condition: { type: 'orbBoost', attr: 'fire' },
       effects: [
-        { type: 'orbChangeRandom', attr: 'fire', count: 6, message: '☠️ 毒ドロップ生成！' },
-        { type: 'orbLock', target: 'attrs', orb_fire: true, orb_heal: true },
-        { type: 'allAttackBuff', turns: 1 }
+        { type: 'orbUnlock', target: 'all' },
+        { type: 'orbChangeMulti', orb_fire: true, orb_heal: true },
+        { type: 'enemyAttrChange', turns: 1, attr: 'wood' }
       ]
     },
     leaderSkill: {
       name: 'デュアルファイア',
-      desc: '火ドロップを消す度に攻撃1.1倍、受けるダメージ5%軽減。\nスキル使用時、攻撃1.3倍。',
+      desc: '火ドロップを消す度に攻撃1.1倍、受けるダメージ5%軽減。\nスキル使用時、攻撃1.3倍、受けるダメージ20%軽減。',
       effects: [
         { type: 'atk', condition: 'eraseAttr', attr: 'fire', value: 1.15, reduce: 0.05 },
-        { type: 'atk', condition: 'skillUsed', value: 1.3 },
-        { type: 'expMult', value: 1.3 }
+        { type: 'atk', condition: 'skillUsed', value: 1.3, reduce: 0.2 },
+        { type: 'expMult', value: 1.3 },
+        { type: 'spCharge', size: 'medium' }
       ]
     }
   },
@@ -10327,7 +10327,7 @@ const MONSTER_DATA = {
     stats: { hp: { min: 600, max: 3000 }, atk: { min: 200, max: 1600 }, rec: { min: 150, max: 450 } },
     skill: {
       name: '散火の舞',
-      sp: 4,
+      sp: 3,
       desc: '最上段横2列を火と水ドロップに変化。\n1ターンの間、敵単体の防御力を50%ダウン。',
       cutin: true,
       effects: [
@@ -10338,7 +10338,7 @@ const MONSTER_DATA = {
     },
     leaderSkill: {
       name: '追魂の華',
-      desc: '【落ちコンなし】火と水ドロップを同時に6個以上つなげて消すと攻撃2.5倍、受けるダメージ10%軽減、1コンボ加算。',
+      desc: '【落ちコンなし】火と水ドロップを同時に6個以上つなげて消すと攻撃2.5倍、受けるダメージ25%軽減、1コンボ加算。',
       effects: [
         {
           type: 'atk',
@@ -10348,10 +10348,11 @@ const MONSTER_DATA = {
           value: 2.5,
           attr2: 'water',
           comboAdd: 1,
-          reduce: 0.1
+          reduce: 0.25
         },
         { type: 'noDrop', value: true },
-        { type: 'spCharge', size: 'small' }
+        { type: 'spCharge', size: 'medium' },
+        { type: 'moveTimeAdd', value: 1 }
       ]
     }
   },
@@ -12016,13 +12017,13 @@ const MONSTER_DATA = {
   5098: {
     id: 5098,
     name: '錦上 マイカ',
-    rarity: 4,
+    rarity: 5,
     attr: 'fire',
     sub: 'water',
     type: 'かいふく',
     maxLevel: 99,
     baseExp: 10000,
-    stats: { hp: { min: 100, max: 4000 }, atk: { min: 100, max: 1819 }, rec: { min: 0, max: 0 } },
+    stats: { hp: { min: 100, max: 4000 }, atk: { min: 100, max: 1819 }, rec: { min: 0, max: 100 } },
     skill: {
       name: 'レッドカラミティ',
       sp: 2,
@@ -13776,6 +13777,91 @@ const MONSTER_DATA = {
         { type: 'atk', condition: 'skillUsed', value: 1, recValue: 2 }
       ]
     }
+  },
+  5136: {
+    id: 5136,
+    name: '[キャッチミー]島村 卯月',
+    rarity: 5,
+    attr: 'fire',
+    sub: 'light',
+    type: 'かいふく',
+    maxLevel: 99,
+    baseExp: 75000,
+    stats: { hp: { min: 1300, max: 3900 }, atk: { min: 300, max: 1800 }, rec: { min: 424, max: 424 } },
+    skill: {
+      name: 'もっともっとドキドキしたいんです',
+      sp: 3,
+      desc: '3ターンの間、火属性の攻撃が2倍。\n3ターンの間、属性吸収を無効化。',
+      yumekawa: true,
+      condition: { type: 'orbCount', attr: 'fire', value: 9 },
+      effects: [ { type: 'atkBuff', attr: 'fire', value: 2, turns: 3 }, { type: 'absorbVoid', turns: 3 } ]
+    },
+    leaderSkill: {
+      name: 'ヒロイン・センセーション',
+      desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+      effects: [
+        { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+        { type: 'noDrop', value: true },
+        { type: 'spCapUp', value: 5 }
+      ]
+    },
+    soulUpgrades: {
+      '2': {
+        desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+          { type: 'noDrop', value: true },
+          { type: 'spCapUp', value: 5 },
+          { type: 'atk', attr: 'fire', value: 1.2 }
+        ]
+      },
+      '5': {
+        desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+        effects: [
+          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+          { type: 'noDrop', value: true },
+          { type: 'spCapUp', value: 5 },
+          { type: 'atk', attr: 'fire', value: 1.5 }
+        ]
+      }
+    },
+    bindImmune: true,
+    evolutions: [ { to: 5137, materials: [ { item: 'puzzle14', count: 3 }, { item: 'puzzle44', count: 3 } ] } ]
+  },
+  5137: {
+    id: 5137,
+    name: '［普通の私に特別な魔法を］島村卯月',
+    rarity: 5,
+    attr: 'fire',
+    sub: 'water',
+    type: 'かいふく',
+    maxLevel: 99,
+    baseExp: 50000,
+    stats: { hp: { min: 1000, max: 3400 }, atk: { min: 200, max: 2000 }, rec: { min: 424, max: 424 } },
+    skill: {
+      name: 'トリコロール・ユニゾン',
+      sp: 4,
+      desc: 'ロックを解除し、左上に回復を逆L字型に生成。\n1ターンの間、ダメージを75%軽減。',
+      yumekawa: true,
+      effects: [
+        { type: 'orbUnlock', target: 'all' },
+        { type: 'orbChangeReverseL', attr: 'heal' },
+        { type: 'dmgReductionBuff', turns: 1, value: 0.75 }
+      ]
+    },
+    leaderSkill: {
+      name: '魔法使いのあなたと',
+      desc: 'チームのレア度が全員同じ場合、HP1.5倍。\n火を9個以上つなげて消すと攻撃5倍。',
+      effects: [
+        { type: 'rarity', condition: 'allSame', value: 1.5 },
+        { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 5 },
+        { type: 'eggDropUp', value: 20 },
+        { type: 'coinMult', value: 2 },
+        { type: 'spCharge', size: 'medium' },
+        { type: 'moveTimeFixed', value: 5000 }
+      ]
+    },
+    bindImmune: true
   }
 };
 

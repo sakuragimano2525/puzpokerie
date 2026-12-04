@@ -21,6 +21,8 @@
 .cvy-stack { position:absolute; inset:0; opacity:0; }
 .cvy-back { position:absolute; left:0; top:0; display:block; }
 .cvy-drift { position:absolute; left:0; top:0; display:block; }
+/* 特殊演出：cut{ID}.png（段いっぱい） */
+.cvy-cut { position:absolute; left:0; top:0; display:block; }
 .cvy-art { position:absolute; }
 .cvy-art > * { position:absolute; display:block; }
 .cvy-art > .cvy-mon { left:0; top:0; width:100%; height:100%; object-fit:contain; }

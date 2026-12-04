@@ -15,8 +15,13 @@
 //     （動いているものに filter / clip-path / blur は使いません。iPhone でも落ちにくい作りです）
 //   ・スキル名が長くても、①縮める ②2行にする ③横に潰す、の順で必ず収めます。
 //
+//   ★ 特殊演出：o.cut（cut{ID}.png を読み込んだもの）が渡された時は、②が次のように変わります。
+//       ・2枚目の段が、いつもより「少し大きめ」に開く（CUT_STAGE_H）
+//       ・立ち絵＋ゆめかわ背景の代わりに、cut{ID}.png が段いっぱいに（はみ出す分は中央寄りで切って）ドーンと出る
+//       ・スキル名は今までどおり（モンスター名のリボンは出さない。出したい時は CUT_SHOW_LABEL を true に）
+//       ・①の「★の線が走る → タイトルカードが少し開く」までは今までと同じ
 //   ※ js/cutin.js から呼ばれます。単体では何もしません。
-//       CutInYume.run({ host, W, DH, anchor, T, theme, name, label, info, face, IOS, shake }, onDone) → 途中で止める関数
+//       CutInYume.run({ host, W, DH, anchor, T, theme, name, label, info, face, cut, IOS, shake }, onDone) → 途中で止める関数
 //         anchor＝{ top, bottom, board }：敵エリアの上端・下端と盤面の上端（host の中での位置）。あれば、2枚目の段の下端が盤面の一番上に少しかかる
 // ============================================================
 (function () {
@@ -46,6 +51,12 @@
   const NAME_ONE_MIN = 0.12;  // これより小さくなるなら2行にする
   const NAME_TWO_MAX = 0.15;  // スキル名（2行）の最大の大きさ
   const NAME_TWO_MIN = 0.09;  // これより小さくなるなら横に潰す
+  // ── cut{ID}.png があるときの特殊演出 ──
+  const CUT_STAGE_H    = 0.86;   // 2枚目の段の高さ（画面幅に対する割合。ふだんの STAGE_H より大きめ）
+  const CUT_STAGE_MAX  = 0.88;   // その上限（見えている画面の高さに対する割合）
+  const CUT_FOCUS_X    = 0.50;   // 絵が段より横長/縦長で切れる時の、残す位置（0＝左寄り 〜 1＝右寄り）
+  const CUT_FOCUS_Y    = 0.38;   // 同じく縦（0＝上寄り 〜 1＝下寄り。顔は上のほうにあることが多いので少し上寄り）
+  const CUT_SHOW_LABEL = false;  // true にすると、cut の時もモンスター名のリボンを出す（false＝スキル名だけ）
   const NAME_AREA_W  = 0.62;  // スキル名が使える横幅（画面幅に対する割合。右寄せ）
 
   // 属性ごとの色（ぜんぶパステル）
@@ -387,6 +398,25 @@
     return { cv, w: w + 8, h: h + 8 };
   }
 
+  // ── 特殊演出：cut{ID}.png を段いっぱいに（cover）描く。下側だけうっすら暗くして、スキル名を読みやすくする（1回だけ描く）──
+  function paintCut(cut, W, H, pal, dpr) {
+    const { cv, g } = mkCanvas(W, H, dpr);
+    if (!g) return cv;
+    try {
+      const sc = Math.max(W / cut.nw, H / cut.nh), dw = cut.nw * sc, dh = cut.nh * sc;
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(cut.im, (W - dw) * CUT_FOCUS_X, (H - dh) * CUT_FOCUS_Y, dw, dh);
+    } catch (e) { /* 描けなければ、後ろのゆめかわ背景がそのまま見える */ }
+    const sh = g.createLinearGradient(0, H * .52, 0, H);
+    sh.addColorStop(0, 'rgba(60,24,100,0)'); sh.addColorStop(1, 'rgba(60,24,100,.34)');
+    g.fillStyle = sh; g.fillRect(0, H * .52, W, H * .48);
+    // 上下のふちを、ほんの少しだけ光らせて「窓」らしく
+    const hl = g.createLinearGradient(0, 0, 0, H * .12);
+    hl.addColorStop(0, 'rgba(255,255,255,.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hl; g.fillRect(0, 0, W, H * .12);
+    return cv;
+  }
+
   // 絵の置き場所（段の中での位置と大きさ）
   function layoutArt(info, face, W, H) {
     const nw = info.nw, nh = info.nh;
@@ -409,7 +439,8 @@
 
     // 大きさ：1枚目のカード（細め）と、2枚目の段（大きく、盤面に少しはみ出す）
     const H1 = Math.round(Math.min(W * CARD_H, DH * .36));
-    const H2 = Math.max(H1 + 20, Math.round(Math.min(W * STAGE_H, DH * STAGE_MAX)));
+    const cut = (o.cut && o.cut.im && o.cut.nw > 0 && o.cut.nh > 0) ? o.cut : null;   // 特殊演出（cut{ID}.png あり）
+    const H2 = Math.max(H1 + 20, Math.round(cut ? Math.min(W * CUT_STAGE_H, DH * CUT_STAGE_MAX) : Math.min(W * STAGE_H, DH * STAGE_MAX)));
     const hHalf = H2 / 2;
     let stageTop;
     if (o.anchor) {
@@ -460,16 +491,23 @@
     const drift = paintDrift(W, H2, pal, dpr); drift.className = 'cvy-drift';
     stack.append(back, drift);
 
-    const info = o.info, L = layoutArt(info, o.face, W, H2);
-    const stk = paintSticker(info.im, L.w, L.h, pal, dpr);
-    const art = el('div', 'cvy-art');
-    art.style.cssText = 'left:' + L.left + 'px;top:' + L.top + 'px;width:' + L.w + 'px;height:' + L.h + 'px;transform-origin:' + L.ox + '% ' + L.oy + '%;';
-    stk.cv.className = 'cvy-sticker';
-    stk.cv.style.cssText = 'left:' + (-stk.pad) + 'px;top:' + (-stk.pad) + 'px;width:' + (L.w + stk.pad * 2) + 'px;height:' + (L.h + stk.pad * 2) + 'px;';
-    const mon = el('img', 'cvy-mon');
-    mon.alt = ''; mon.draggable = false; mon.src = info.url;
-    art.append(stk.cv, mon);
-    stack.appendChild(art);
+    let art = null, cutCv = null;
+    if (cut) {
+      // 特殊演出：cut{ID}.png が段いっぱいに（立ち絵は出さない）
+      cutCv = paintCut(cut, W, H2, pal, dpr); cutCv.className = 'cvy-cut';
+      stack.insertBefore(cutCv, drift);   // 背景のすぐ上・流れるきらきらの下
+    } else {
+      const info = o.info, L = layoutArt(info, o.face, W, H2);
+      const stk = paintSticker(info.im, L.w, L.h, pal, dpr);
+      art = el('div', 'cvy-art');
+      art.style.cssText = 'left:' + L.left + 'px;top:' + L.top + 'px;width:' + L.w + 'px;height:' + L.h + 'px;transform-origin:' + L.ox + '% ' + L.oy + '%;';
+      stk.cv.className = 'cvy-sticker';
+      stk.cv.style.cssText = 'left:' + (-stk.pad) + 'px;top:' + (-stk.pad) + 'px;width:' + (L.w + stk.pad * 2) + 'px;height:' + (L.h + stk.pad * 2) + 'px;';
+      const mon = el('img', 'cvy-mon');
+      mon.alt = ''; mon.draggable = false; mon.src = info.url;
+      art.append(stk.cv, mon);
+      stack.appendChild(art);
+    }
 
     // きらきら（段の中で瞬く）
     const twinkles = [];
@@ -485,7 +523,7 @@
     const lineH = plan.fs * 1.08;
     const blockH = plan.lines.length * lineH;
     const labelFs = Math.max(9, Math.round(H2 * .042));
-    const hasLabel = !!o.label;
+    const hasLabel = !!o.label && (!cut || CUT_SHOW_LABEL);
     const bottomGap = Math.max(8, H2 * .07);
     const nameRight = Math.round(W * .03);
     const lineEls = [];
@@ -612,8 +650,17 @@
     ], { duration: total });
     A(drift, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-W * .3) + 'px)' }], { duration: total, easing: 'linear' });
 
+    // 特殊演出：cut の絵が、ぐっと寄った状態からすーっと引いて収まり、そのあとゆっくり寄っていく
+    if (cutCv) {
+      A(cutCv, [
+        { transform: 'scale(1.18)' },
+        { transform: 'scale(1.18)', offset: f(tOpen2) },
+        { transform: 'scale(1.02)', offset: f(tFace + 220), easing: 'cubic-bezier(.2,.9,.25,1)' },
+        { transform: 'scale(1.07)' }
+      ], { duration: total });
+    }
     // キャラ：右からぽよんと入って、ふわふわ浮かぶ
-    A(art, [
+    if (art) A(art, [
       { opacity: 0, transform: 'translateX(14%) scale(.82)' },
       { opacity: 0, transform: 'translateX(14%) scale(.82)', offset: f(tOpen2 + 40) },
       { opacity: 1, transform: 'translateX(-1%) scale(1.06)', offset: f(tOpen2 + OPEN2_MS + 120), easing: 'cubic-bezier(.2,.9,.3,1.2)' },

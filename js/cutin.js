@@ -28,6 +28,9 @@
 //       モンスターエディターの「ゆめかわふわカットインにする」にチェック（skill.yumekawa === true）したモンスターは、
 //       スキル発動・へんしんのカットインが、ID5000以降の新カットインや従来のカットインの代わりに「ゆめかわふわ」になります。
 //       show(…, { yume:true, label:'モンスター名' }) で直接呼ぶこともできます。（チェックなしが初期状態）
+//       ★ 同じフォルダ（mp{ID}.png と同じ場所）に cut{ID}.png があるモンスターは、2枚目の段が「少し大きめ」に開いて、
+//         キャラの立ち絵の代わりに cut{ID}.png（カード絵・横長推奨）がドーンと出る「特殊演出」になります（スキル名はそのまま）。
+//         cut{ID}.png が無ければ、今までのゆめかわふわのままです。
 //
 //   ■ レース額縁カットイン（js/cutin-lace.js・css/cutin-lace.css）
 //       モンスターエディターの「レース額縁カットインにする」にチェック（skill.lace === true）したモンスターは、
@@ -299,6 +302,39 @@
       loadOne(main).then(r => r || (fb && fb !== main ? loadOne(fb) : null)).then(done, () => done(null));
     });
   }
+  // ── ゆめかわふわの特殊演出用：cut{ID}.png（mp{ID}.png と同じフォルダ）を探して読み込む ──
+  //   ある → { im, nw, nh, url }（ゆめかわふわが、立ち絵の代わりにこの絵を大きく出す）／ 無い・読めない → null（今までどおり）
+  //   無かった場合は 30秒だけ覚えておく（毎回404を取りにいかないため。ファイルを足したあとは30秒で拾う）。読み込みが遅い時は、今回は今までどおり。
+  const _cutCache = {};
+  const _cutMiss = {};
+  function cutUrlOf(enemy, opts) {
+    let id = opts && opts.id != null ? String(opts.id) : '';
+    const img = (enemy && enemy.img) || '';
+    if (!/^\d+$/.test(id)) { const m = /(?:^|\/)mp(\d+)\.png/.exec(img); id = m ? m[1] : ''; }
+    if (!id) return '';
+    return img.replace(/[^\/]*$/, '').replace(/[?#].*$/, '') + 'cut' + id + '.png';
+  }
+  function prepareCut(enemy, opts) {
+    const url = cutUrlOf(enemy, opts);
+    if (!url) return Promise.resolve(null);
+    if (_cutCache[url]) return Promise.resolve(_cutCache[url]);
+    if (_cutMiss[url] && Date.now() - _cutMiss[url] < 30000) return Promise.resolve(null);
+    return new Promise(res => {
+      let fin = false;
+      const done = v => { if (fin) return; fin = true; res(v); };
+      setTimeout(() => done(null), 1500);   // 遅ければ今回は今までの演出（読み込み自体は続けて、次回から使える）
+      try {
+        const im = new Image();
+        im.onload = () => {
+          if (!(im.naturalWidth > 0 && im.naturalHeight > 0)) { _cutMiss[url] = Date.now(); done(null); return; }
+          const r = _cutCache[url] = { im, nw: im.naturalWidth, nh: im.naturalHeight, url };
+          done(r);
+        };
+        im.onerror = () => { _cutMiss[url] = Date.now(); done(null); };
+        im.src = url;
+      } catch (e) { done(null); }
+    });
+  }
   // 顔アップの配置を計算。縦長でなければ null（＝今までどおり）
   function faceLayout(info, focus) {
     if (!info || !(info.bw > 0) || !(info.bh > 0)) return null;
@@ -342,7 +378,8 @@
     const wantImg = wantFace || ns || ym || lc || mg;
     const shortSkill = !!(opts && opts.skill) && !file;   // 味方のスキル発動 ＋ オリジナル音声なし → 新カットインを短め（NEW_STYLE_SKILL_MS）に
     const isSkill = !!(opts && opts.skill);   // 味方のスキル発動（音声あり・なしに関係なく、新カットインの長さを同じにするための目印）
-    const mkV2 = (img, face) => (img && (ns || ym || lc || mg)) ? { info: img, face, yume: ym, lace: lc, manga: mg, label: opts && opts.label, shortSkill, isSkill } : null;
+    // cut：cut{ID}.png（ゆめかわふわの特殊演出用。無ければ null）。cut だけあって mp 画像が無い時も、ゆめかわふわなら出せる
+    const mkV2 = (img, face, cut) => ((img || (cut && window.CutInYume)) && (ns || ym || lc || mg)) ? { info: img, face, cut: ym ? (cut || null) : null, yume: ym, lace: lc, manga: mg, label: opts && opts.label, shortSkill, isSkill } : null;
     const AF = window.AudioFast;
     if (AF && AF.IS_IOS && AF.loadCutBuf) {
       // iPhone：<audio> ではなく AudioBuffer で鳴らす（前半の繰り返し・音切れ対策）
@@ -350,18 +387,18 @@
       const pick = (file ? Promise.race([AF.loadCutBuf(file), wait(900)]) : Promise.resolve(null))
         .then(b => b ? { buf: b, gain: CUTIN_SE_GAIN, duck: true }
                      : Promise.race([AF.loadCutBuf('cutin.mp3'), wait(500)]).then(b2 => b2 ? { buf: b2, gain: 1, duck: false } : null));
-      return Promise.all([pick, wantImg ? prepareImg(enemy) : null]).then(r => {
+      return Promise.all([pick, wantImg ? prepareImg(enemy) : null, ym ? prepareCut(enemy, opts) : null]).then(r => {
         const sb = r[0], face = r[1] ? faceLayout(r[1], opts && opts.focus) : null;
-        const v2 = mkV2(r[1], face);
+        const v2 = mkV2(r[1], face, r[2]);
         if (sb) return _show(enemy, rawName, null, face, sb, v2);
         return prepareSE(file).then(c => _show(enemy, rawName, c, face, null, v2));   // 読めなかった時は今までの方法
       });
     }
     if (!file && !wantImg) return _show(enemy, rawName, null, null);
-    return Promise.all([prepareSE(file), wantImg ? prepareImg(enemy) : null])
+    return Promise.all([prepareSE(file), wantImg ? prepareImg(enemy) : null, ym ? prepareCut(enemy, opts) : null])
       .then(r => {
         const face = r[1] ? faceLayout(r[1], opts && opts.focus) : null;
-        return _show(enemy, rawName, r[0], face, null, mkV2(r[1], face));
+        return _show(enemy, rawName, r[0], face, null, mkV2(r[1], face, r[2]));
       });
   }
 
@@ -430,7 +467,7 @@
           }
         } catch (e) {}
         const stopY = window.CutInYume.run({
-          host: yHost, W: yW, DH: yDH, anchor, T: Ty, IOS, theme: key, name, label: v2.label, info: v2.info, face: v2.face,
+          host: yHost, W: yW, DH: yDH, anchor, T: Ty, IOS, theme: key, name, label: v2.label, info: v2.info, face: v2.face, cut: v2.cut,
           shake: typeof battleShake === 'function' ? battleShake : null
         }, () => { if (_active === stopY) _active = null; resolve(); });
         _active = stopY;
