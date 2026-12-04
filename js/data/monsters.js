@@ -13791,37 +13791,69 @@ const MONSTER_DATA = {
     skill: {
       name: 'もっともっとドキドキしたいんです',
       sp: 3,
-      desc: '3ターンの間、火属性の攻撃が2倍。\n3ターンの間、属性吸収を無効化。',
+      desc: '3ターンの間、火属性の攻撃が2倍、属性吸収を無効化。\n3ターンの間、高速ルーレットを1つ生成。',
       yumekawa: true,
       condition: { type: 'orbCount', attr: 'fire', value: 9 },
-      effects: [ { type: 'atkBuff', attr: 'fire', value: 2, turns: 3 }, { type: 'absorbVoid', turns: 3 } ]
+      effects: [
+        { type: 'atkBuff', attr: 'fire', value: 2, turns: 3 },
+        { type: 'absorbVoid', turns: 3 },
+        { type: 'roulette', turns: 3, count: 1, sec: '0.5' }
+      ]
     },
     leaderSkill: {
       name: 'ヒロイン・センセーション',
-      desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+      desc: '【落ちコンなし】火を9個ちょうど消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
       effects: [
-        { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+        {
+          type: 'atk',
+          condition: 'connectEach',
+          attr: 'fire',
+          count: 9,
+          value: 3,
+          exponential: true,
+          comboAdd: 2,
+          reduce: 0.35,
+          exact: true
+        },
         { type: 'noDrop', value: true },
         { type: 'spCapUp', value: 5 }
       ]
     },
     soulUpgrades: {
       '2': {
-        desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+        desc: '【落ちコンなし】火を9個ちょうど消すと攻撃3.5倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
         effects: [
-          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+          {
+            type: 'atk',
+            condition: 'connectEach',
+            attr: 'fire',
+            count: 9,
+            value: 3.5,
+            exponential: true,
+            comboAdd: 2,
+            reduce: 0.35,
+            exact: true
+          },
           { type: 'noDrop', value: true },
-          { type: 'spCapUp', value: 5 },
-          { type: 'atk', attr: 'fire', value: 1.2 }
+          { type: 'spCapUp', value: 5 }
         ]
       },
       '5': {
-        desc: '【落ちコンなし】火を9個以上つなげて消すと攻撃3倍、受けるダメージ35%軽減、2コンボ加算。\nSPの上限が5アップ。',
+        desc: '【落ちコンなし】火を9個ちょうど消すと攻撃3.5倍、受けるダメージ40%軽減、2コンボ加算。\nSPの上限が5アップ。',
         effects: [
-          { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 3, comboAdd: 2, reduce: 0.35 },
+          {
+            type: 'atk',
+            condition: 'connectEach',
+            attr: 'fire',
+            count: 9,
+            value: 3.5,
+            exponential: true,
+            comboAdd: 2,
+            reduce: 0.4,
+            exact: true
+          },
           { type: 'noDrop', value: true },
-          { type: 'spCapUp', value: 5 },
-          { type: 'atk', attr: 'fire', value: 1.5 }
+          { type: 'spCapUp', value: 5 }
         ]
       }
     },
@@ -13851,14 +13883,15 @@ const MONSTER_DATA = {
     },
     leaderSkill: {
       name: '魔法使いのあなたと',
-      desc: 'チームのレア度が全員同じ場合、HP1.5倍。\n火を9個以上つなげて消すと攻撃5倍。',
+      desc: 'チームのレア度が全員同じ場合、HP1.5倍。\n火をちょうど9個つなげて消すと攻撃5倍。',
       effects: [
         { type: 'rarity', condition: 'allSame', value: 1.5 },
-        { type: 'atk', condition: 'orbConnect', attr: 'fire', count: 9, value: 5 },
+        { type: 'atk', condition: 'connectEach', attr: 'fire', count: 9, value: 5, exponential: true, exact: true },
         { type: 'eggDropUp', value: 20 },
         { type: 'coinMult', value: 2 },
         { type: 'spCharge', size: 'medium' },
-        { type: 'moveTimeFixed', value: 5000 }
+        { type: 'moveTimeFixed', value: 6000 },
+        { type: 'monCond', ids: [ 5136 ], pos: 'leader' }
       ]
     },
     bindImmune: true
